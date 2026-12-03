@@ -2697,7 +2697,9 @@
   function pickPraise(explicit){
     var nk = nameKey();
     if(nk && (!explicit || /^praise\d+$/.test(explicit))) return "nm-"+nk+"-c"+rand(1,10);
-    if(!explicit && STRATEGY_PRAISE[state.mode] && rand(0,2)===0) return STRATEGY_PRAISE[state.mode];
+    /* ch-built says "You built it, ten and more!" — only for Build It targets of 10 or more (Starter can be as low as 2) */
+    if(!explicit && STRATEGY_PRAISE[state.mode] && rand(0,2)===0
+       && (state.mode!=="build" || (state.buildTarget||0)>=10)) return STRATEGY_PRAISE[state.mode];
     return explicit || "praise"+rand(1,7);
   }
   function winRound(lead, praiseClip){
