@@ -81,3 +81,9 @@ assert.match(speakPrompt, /humbertoArismendi: "IvXILleF0UhlyqiuUo87"/);
 
 // Dre Lacey (East Oakland, ES->EN) voice is allowlisted.
 assert.match(speakPrompt, /dreLacey: "MAPMuGNkK84YjEK5kMBn"/);
+
+// Gen Z, Millennial, Gen X helpers use distinct ElevenLabs premade voices and are allowlisted.
+assert.match(speakPrompt, /genZ: "cgSgspJ2msm6clMCkdW9"/);
+assert.match(speakPrompt, /millennial: "bIHbv24MWmeRgasZH58o"/);
+assert.match(speakPrompt, /genX: "CwhRBWXzGAHq8TQ4Fs17"/);
+assert.doesNotMatch(speakPrompt, /yvh7AEPIKjR3FJta17EZ/);

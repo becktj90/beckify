@@ -16,6 +16,9 @@ enum CrewDialectRewrite {
         case .pearl: return pearl(raw)
         case .sloaneMerritt: return sloane(raw)
         case .dreLacey: return dre(raw)
+        case .genZ: return genZ(raw)
+        case .millennial: return millennial(raw)
+        case .genX: return genX(raw)
         }
     }
 
@@ -454,6 +457,143 @@ enum CrewDialectRewrite {
         "bring more wire": "[laughs] Ay, blood, bring me some more motherfuckin' wire, that's hella important, fo shizzle! Quit bullshittin', we finna be done by lunch, you feel me? It's all good in the hood.",
         "we need more wire": "[laughs] Ay, blood, bring me some more motherfuckin' wire, that's hella important, fo shizzle! Quit bullshittin', we finna be done by lunch, you feel me? It's all good in the hood.",
     ]
+
+    // MARK: - Gen Z, Millennial, Gen X
+    //
+    // Workplace-clean generational voices for Spanish -> English. Style is flavor only:
+    // the ask, the sentence type, and every detail stay. No profanity, no insults, nothing
+    // about any group. Slang is used lightly and written the way a voice reads it aloud.
+    // Careful with leading words: the guard treats "No ..." or "Don't ..." in the first
+    // clause as a negation, so those markers sit in a later sentence.
+
+    /// Gen Z (Maddie): upbeat, casual, current slang used lightly (lowkey, no cap, for real,
+    /// it's giving, bet, say less).
+    static func genZ(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        let cleaned = scrub(trimmed)
+        guard !cleaned.isEmpty else { return "Okay, tell me what you need, for real." }
+        let fallback = "Okay, say that one more time, for real. I'm lowkey lost."
+        let timing = trimmed.lowercased().contains("lunch") ? " before lunch" : ""
+        let line: String
+        switch CrewRewriteGuard.intent(trimmed) {
+        case .cutPower:
+            line = "Okay, the power needs to be cut first, for real. No cap, that's the move."
+        case .conduit:
+            line = "Lowkey, pass me that conduit, for real. Bet, thanks."
+        case .ladder:
+            line = "Okay, slide that ladder over, for real. Say less, thanks."
+        case .head:
+            line = "Okay, mind your head up there, for real. No cap."
+        case .wire:
+            line = "Lowkey, we're short on wire over here, for real. Bet, thanks."
+        case .mess:
+            line = "Lowkey, it's a mess in here, for real. It's giving chaos."
+        case .feeder:
+            line = "Okay, that feeder needs to go in\(timing), for real. Say less."
+        case .breaker:
+            line = "Okay, let that breaker be, for real. No cap."
+        case .racks:
+            line = "Lowkey, those racks need a clean, for real. It's giving dusty."
+        case .hold:
+            line = "Okay, keep this steady for a sec, for real. Bet, thanks."
+        case .compliment:
+            line = "Lowkey, you're so good at this, for real. No cap."
+        case .greeting:
+            line = "Hey, hey, good to see you. Lowkey the best part of my day."
+        case .free:
+            line = "Okay, lowkey, \(voicedWords(cleaned)), for real. Say less."
+        case nil:
+            line = fallback
+        }
+        return guarded(line, raw: trimmed, fallback: fallback)
+    }
+
+    /// Millennial (Josh): friendly and slightly ironic, 2010s internet phrasing used lightly
+    /// (literally, honestly, totally, I can't even, adulting).
+    static func millennial(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        let cleaned = scrub(trimmed)
+        guard !cleaned.isEmpty else { return "Okay, so, honestly, tell me what you need." }
+        let fallback = "Okay, so, honestly, run that by me one more time. Totally my bad."
+        let timing = trimmed.lowercased().contains("lunch") ? " before lunch" : ""
+        let line: String
+        switch CrewRewriteGuard.intent(trimmed) {
+        case .cutPower:
+            line = "Okay, the power needs to be cut first, literally. Totally the move, honestly."
+        case .conduit:
+            line = "Okay, pass me that conduit, honestly. Totally appreciated."
+        case .ladder:
+            line = "Okay, move that ladder over, honestly. Totally appreciated."
+        case .head:
+            line = "Okay, mind your head up there, literally. Totally serious."
+        case .wire:
+            line = "Honestly, we're literally short on wire. I can't even."
+        case .mess:
+            line = "Okay, it's literally a mess in here. I can't even."
+        case .feeder:
+            line = "Honestly, that feeder needs to go in\(timing). Totally adulting over here."
+        case .breaker:
+            line = "Okay, let that breaker be, honestly. Totally important."
+        case .racks:
+            line = "Honestly, those racks need a good clean, literally."
+        case .hold:
+            line = "Okay, keep this steady for a second, honestly. Totally appreciated."
+        case .compliment:
+            line = "Honestly, you're literally so good at this. I can't even."
+        case .greeting:
+            line = "Hey, honestly, good to see you. Totally."
+        case .free:
+            line = "Okay, so, literally, \(voicedWords(cleaned)). Totally."
+        case nil:
+            line = fallback
+        }
+        return guarded(line, raw: trimmed, fallback: fallback)
+    }
+
+    /// Gen X (Todd): dry, laid-back, understated 80s and 90s phrasing used lightly
+    /// (whatever, no biggie, don't sweat it, bummer, rad).
+    static func genX(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        let cleaned = scrub(trimmed)
+        guard !cleaned.isEmpty else { return "Yeah, tell me what you need." }
+        let fallback = "Yeah, say that once more for me. Whatever works."
+        let timing = trimmed.lowercased().contains("lunch") ? " before lunch" : ""
+        let line: String
+        switch CrewRewriteGuard.intent(trimmed) {
+        case .cutPower:
+            line = "Yeah, the power needs to be cut first. No biggie, just do it."
+        case .conduit:
+            line = "Yeah, pass me that conduit. No biggie."
+        case .ladder:
+            line = "Yeah, shift that ladder over. Whatever works."
+        case .head:
+            line = "Yeah, mind your head up there. Take it easy."
+        case .wire:
+            line = "Yeah, we're short on wire. No biggie."
+        case .mess:
+            line = "Yeah, it's a mess in here. Bummer."
+        case .feeder:
+            line = "Yeah, that feeder needs to go in\(timing). Works for me."
+        case .breaker:
+            line = "Yeah, let that breaker be. Take it easy."
+        case .racks:
+            line = "Yeah, those racks need a clean. Whatever, it happens."
+        case .hold:
+            line = "Yeah, keep this steady for a sec. Appreciate it."
+        case .compliment:
+            line = "Yeah, you're pretty good at this. Rad."
+        case .greeting:
+            line = "Hey. Good to see you. Take it easy."
+        case .free:
+            line = "Yeah, so, \(voicedWords(cleaned)). No biggie."
+        case nil:
+            line = fallback
+        }
+        return guarded(line, raw: trimmed, fallback: fallback)
+    }
 
     // MARK: - Tito
 

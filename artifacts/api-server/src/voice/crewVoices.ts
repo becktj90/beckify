@@ -20,6 +20,9 @@ export type CrewVoiceKey =
   | "pearl"
   | "sloaneMerritt"
   | "dreLacey"
+  | "genZ"
+  | "millennial"
+  | "genX"
   | "cassianVale";
 
 export type VoiceEngineLang = "en-us" | "en-gb" | "es";
@@ -109,6 +112,27 @@ export const CREW_VOICE_PROFILES: Readonly<Record<CrewVoiceKey, CrewVoiceProfile
     brief: "East Oakland electrician: loud, quick, full of energy. Slang is in the words, not the voice.",
     say: [[/\bAy,/g, "Aye,"]],
   },
+  genZ: {
+    voices: [["af_jessica", 0.6], ["af_sky", 0.4]],
+    speed: 1.04,
+    pitchSemitones: 0.6,
+    lang: "en-us",
+    brief: "Maddie, Gen Z: bright, upbeat early-20s voice. Slang is in the words, not the voice.",
+  },
+  millennial: {
+    voices: [["am_liam", 0.6], ["am_eric", 0.4]],
+    speed: 1.0,
+    pitchSemitones: 0,
+    lang: "en-us",
+    brief: "Josh, Millennial: friendly, slightly ironic late-20s to 30s voice.",
+  },
+  genX: {
+    voices: [["am_adam", 0.5], ["am_echo", 0.5]],
+    speed: 0.92,
+    pitchSemitones: -1.0,
+    lang: "en-us",
+    brief: "Todd, Gen X: dry, laid-back, understated 40s-50s voice.",
+  },
   cassianVale: {
     voices: [["bm_george", 0.6], ["bm_fable", 0.4]],
     speed: 0.95,
@@ -130,6 +154,9 @@ export const LEGACY_CREW_VOICE_IDS: Readonly<Record<string, CrewVoiceKey>> = {
   iGXRQ0smdhSFlb6iV1Pr: "lupitaReyes",
   IvXILleF0UhlyqiuUo87: "humbertoArismendi",
   MAPMuGNkK84YjEK5kMBn: "dreLacey",
+  cgSgspJ2msm6clMCkdW9: "genZ",
+  bIHbv24MWmeRgasZH58o: "millennial",
+  CwhRBWXzGAHq8TQ4Fs17: "genX",
 };
 
 const KEYS = new Set<string>(Object.keys(CREW_VOICE_PROFILES));

@@ -17,7 +17,7 @@ final class CrewTalkConversationTests: XCTestCase {
         XCTAssertEqual(Set(CrewTalkConversationLanguage.spanish.roster), [.titoSolano, .lupitaReyes, .humbertoArismendi])
         XCTAssertEqual(
             Set(CrewTalkConversationLanguage.english.roster),
-            [.bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey]
+            [.bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .genZ, .millennial, .genX]
         )
         for language in CrewTalkConversationLanguage.allCases {
             for crew in language.roster {

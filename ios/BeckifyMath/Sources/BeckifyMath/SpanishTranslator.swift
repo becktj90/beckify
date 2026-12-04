@@ -16,6 +16,12 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
     case sloaneMerritt
     /// Dre Lacey: Spanish -> English in heavy, profane East Oakland / Bay Area slang.
     case dreLacey
+    /// Gen Z helper (Maddie Lowe): Spanish -> English in upbeat, casual, lightly current English.
+    case genZ
+    /// Millennial helper (Josh Tanner): Spanish -> English in friendly, slightly ironic 2010s phrasing.
+    case millennial
+    /// Gen X helper (Todd Kessler): Spanish -> English in dry, laid-back, understated 80s/90s phrasing.
+    case genX
 
     public static let storageKey = "crewTalk.member"
     /// Playback model sent to `/api/speak`. The key stays on the server.
@@ -37,6 +43,9 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .pearl: return "Pearl"
         case .sloaneMerritt: return "Sloane Merritt"
         case .dreLacey: return "Dre Lacey"
+        case .genZ: return "Maddie Lowe (Gen Z)"
+        case .millennial: return "Josh Tanner (Millennial)"
+        case .genX: return "Todd Kessler (Gen X)"
         }
     }
 
@@ -51,6 +60,10 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .pearl: return "Pearl"
         case .sloaneMerritt: return "Sloane"
         case .dreLacey: return "Dre"
+        // The generation is the visible label on the chips and under the sprite.
+        case .genZ: return "Gen Z"
+        case .millennial: return "Millennial"
+        case .genX: return "Gen X"
         }
     }
 
@@ -65,6 +78,10 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .pearl: return "xDnrPZyqSbomyfOcnNpu"
         case .sloaneMerritt: return "qMmZtYs7EKOOIm0u211n"
         case .dreLacey: return "MAPMuGNkK84YjEK5kMBn"
+        // ElevenLabs premade voices: Jessica, Will, Roger.
+        case .genZ: return "cgSgspJ2msm6clMCkdW9"
+        case .millennial: return "bIHbv24MWmeRgasZH58o"
+        case .genX: return "CwhRBWXzGAHq8TQ4Fs17"
         }
     }
 
@@ -79,6 +96,9 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .pearl: return "crewPearl"
         case .sloaneMerritt: return "crewSloaneMerritt"
         case .dreLacey: return "crewDreLacey"
+        case .genZ: return "crewGenZ"
+        case .millennial: return "crewMillennial"
+        case .genX: return "crewGenX"
         }
     }
 
@@ -93,6 +113,9 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .pearl: return "crewPearlTalk"
         case .sloaneMerritt: return "crewSloaneMerrittTalk"
         case .dreLacey: return "crewDreLaceyTalk"
+        case .genZ: return "crewGenZTalk"
+        case .millennial: return "crewMillennialTalk"
+        case .genX: return "crewGenXTalk"
         }
     }
 
@@ -107,6 +130,9 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .pearl: return "Warm English. Softens a blunt ask and still makes it."
         case .sloaneMerritt: return "A polished HR lead who turns a blunt ask into a meeting."
         case .dreLacey: return "East Oakland Bay slang. Loud, profane, and hella funny."
+        case .genZ: return "Gen Z (Maddie). Upbeat and casual, with current slang used lightly."
+        case .millennial: return "Millennial (Josh). Friendly and a little ironic, in 2010s internet phrasing."
+        case .genX: return "Gen X (Todd). Dry, laid-back, and understated, in 80s and 90s phrasing."
         }
     }
 
@@ -114,20 +140,20 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
     public var speakLanguage: String {
         switch self {
         case .titoSolano, .lupitaReyes, .humbertoArismendi: return "es"
-        case .bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey: return "en"
+        case .bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .genZ, .millennial, .genX: return "en"
         }
     }
 
     /// Shipped crew are on a direction roster. A hidden voice would be false.
     public var isReleased: Bool {
         switch self {
-        case .bodieHale, .titoSolano, .lupitaReyes, .humbertoArismendi, .humbertoArismendiEnglish, .juniePell, .pearl, .sloaneMerritt, .dreLacey:
+        case .bodieHale, .titoSolano, .lupitaReyes, .humbertoArismendi, .humbertoArismendiEnglish, .juniePell, .pearl, .sloaneMerritt, .dreLacey, .genZ, .millennial, .genX:
             return true
         }
     }
 
     public var prefersFemaleDeviceVoice: Bool {
-        self == .lupitaReyes || self == .juniePell || self == .pearl || self == .sloaneMerritt
+        self == .lupitaReyes || self == .juniePell || self == .pearl || self == .sloaneMerritt || self == .genZ
     }
 
     /// Apple fallback pace. Cloud voice is the real character.
@@ -141,6 +167,9 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .pearl: return 0.92
         case .sloaneMerritt: return 0.94
         case .dreLacey: return 0.98
+        case .genZ: return 1.0
+        case .millennial: return 0.96
+        case .genX: return 0.88
         }
     }
 
@@ -154,6 +183,9 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .pearl: return 1.0
         case .sloaneMerritt: return 1.0
         case .dreLacey: return 0.94
+        case .genZ: return 1.08
+        case .millennial: return 0.98
+        case .genX: return 0.90
         }
     }
 
@@ -170,6 +202,9 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case "pearl": return .pearl
         case "sloanemerritt", "sloane": return .sloaneMerritt
         case "drelacey", "dre": return .dreLacey
+        case "genz", "maddielowe", "maddie": return .genZ
+        case "millennial", "joshtanner", "josh": return .millennial
+        case "genx", "toddkessler", "todd": return .genX
         case "titosolano", "tito": return .titoSolano
         case "lupitareyes", "lupita": return .lupitaReyes
         case "humbertoarismendi", "humberto": return .humbertoArismendi

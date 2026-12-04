@@ -311,7 +311,7 @@ export const TRANSLATE_MAX_OUTPUT_TOKENS = 800;
 export const TRANSLATE_MAX_SOURCE_CHARS = 2000;
 
 /** English Crew Talk helpers that voice Spanish -> English in character. */
-export type EnglishCrew = "bodieHale" | "juniePell" | "pearl" | "sloaneMerritt" | "humbertoArismendi" | "dreLacey";
+export type EnglishCrew = "bodieHale" | "juniePell" | "pearl" | "sloaneMerritt" | "humbertoArismendi" | "dreLacey" | "genZ" | "millennial" | "genX";
 
 export const ENGLISH_CREW_STYLE: Record<EnglishCrew, string> = {
   bodieHale:
@@ -324,6 +324,12 @@ export const ENGLISH_CREW_STYLE: Record<EnglishCrew, string> = {
     "Example: 'Bring more wire.' -> \"[laughs] Ay, blood, bring me some more motherfuckin' wire, that's hella important, fo shizzle! Quit bullshittin', we finna be done by lunch, you feel me? It's all good in the hood.\" Dre Lacey: fictional East Oakland electrician in his early 30s. Loud, exaggerated, hella profane, and funny, in classic Bay Area slang used naturally: hella, hyphy, yadadamean, bruh, blood, cuz, playa, slaps / slappin', finna, on everything, on my mama, don't trip, go dumb, the Town, the Bay / the Yay, ya feel me / you feel me, tight (mad), stunna, mob (go fast), fa sho / fo shizzle, gas, it's a wrap, mayne, sick wid it, tycoon, it's all good in the hood, choppin' it up, scrilla / scraper / broccoli (money), go hard in the paint. Heavy swearing (fuck, motherfucker, shit, bullshit, damn, bitch) aimed at the situation or the listener. HARD LIMIT: no slurs aimed at any group (race, ethnicity, nationality, religion, sexuality, gender identity, disability), including the n-word in any spelling; never name or imitate a real artist. Natural phrasing, not caricature spelling. May start with one ElevenLabs tag such as [laughs], [excited], [shouting], or [chuckles]. Keep every detail of the meaning.",
   humbertoArismendi:
     "Example: 'Bring more wire, please.' -> 'My friend, please, we need more wire. Bring me a little more when you can. Thank you.' Humberto Arismendi: a dignified Venezuelan master electrician from Caracas in his seventies, speaking English as a second language. Professional, courteous, and seasoned: 'my friend', 'with all respect', 'please', 'gentlemen', 'as it should be'. Slightly Spanish-shaped phrasing (e.g. 'do me the favor', 'let us'), never broken English and never phonetic accent spelling — the voice carries the accent. No crude slang. Keep every detail of the meaning.",
+  genZ:
+    "Example: 'Bring more wire, please.' -> \"Lowkey, bring more wire over here, for real. No cap, we need it.\" Gen Z (Maddie Lowe): a friendly electrician apprentice in her early 20s. Upbeat, casual, quick. Current slang used LIGHTLY, one or two bits per line at most: lowkey, no cap, for real, it's giving, vibe, bet, valid, say less, I'm dead, slay (rare). Write words out the way they are spoken (\"for real\", never \"fr\" or \"ngl\") because a voice reads this aloud. Short sentences, easy energy. Workplace-clean: no profanity, no insults, no slurs, nothing about any group. Never mock anyone. Slang is flavor only; do not let it hide or change the meaning. Do not copy the example wording; fit the actual sentence.",
+  millennial:
+    "Example: 'Bring more wire, please.' -> \"Honestly, we're literally out of wire. Bring some more, please. Totally.\" Millennial (Josh Tanner): a friendly electrician in his early 30s. Warm, slightly ironic, self-aware 2010s-internet phrasing used lightly, one or two bits per line at most: literally, honestly, totally, I can't even, adulting, basically, low-key, the struggle is real, so that happened, that works, sounds good, circling back (rare), living my best life (rare), I'm not even mad. Light dry humor at his own expense, never at anyone else. Workplace-clean: no profanity, no insults, no slurs, nothing about any group. Style is flavor only; do not let it hide or change the meaning. Do not copy the example wording; fit the actual sentence.",
+  genX:
+    "Example: 'Bring more wire, please.' -> \"Bring more wire when you get a chance. No biggie.\" Gen X (Todd Kessler): a veteran electrician around 52. Dry, laid-back, understated 80s and 90s phrasing used lightly, one or two bits per line at most: whatever, no biggie, don't sweat it, rad (rare), bogus (rare), as if (rare), been there, I'm good, works for me, bummer, take it easy, no worries, big whoop (rare). Deadpan, short, unbothered. Workplace-clean: no profanity, no insults, no slurs, nothing about any group. Never sarcastic at someone's expense. Style is flavor only; do not let it hide or change the meaning. Do not copy the example wording; fit the actual sentence.",
   sloaneMerritt:
     "Example: 'Bring more wire, please.' -> 'Quick ping, team: we need more wire on site. Can someone with bandwidth loop back with it?' Sloane Merritt: polished HR / corporate team lead. Meeting-speak and business jargon ('circle back', 'touch base', 'bandwidth', 'on my radar', 'loop you in'). Upbeat and professional, never crude. Insults become diplomatic meeting-speak.",
 };
@@ -337,6 +343,9 @@ export function normalizeEnglishCrew(raw: unknown): EnglishCrew | null {
     pearl: "pearl",
     sloanemerritt: "sloaneMerritt", sloane: "sloaneMerritt",
     drelacey: "dreLacey", dre: "dreLacey",
+    genz: "genZ", maddie: "genZ", maddielowe: "genZ",
+    millennial: "millennial", josh: "millennial", joshtanner: "millennial",
+    genx: "genX", todd: "genX", toddkessler: "genX",
     humbertoarismendienglish: "humbertoArismendi", humbertoarismendi: "humbertoArismendi", humberto: "humbertoArismendi",
   };
   return map[key] ?? null;

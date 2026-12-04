@@ -165,6 +165,10 @@ export const CREW_TALK_ELEVEN_VOICES = {
   lupitaReyes: "iGXRQ0smdhSFlb6iV1Pr",
   humbertoArismendi: "IvXILleF0UhlyqiuUo87",
   dreLacey: "MAPMuGNkK84YjEK5kMBn",
+  // Generation helpers (ElevenLabs premade voices): Jessica, Will, Roger.
+  genZ: "cgSgspJ2msm6clMCkdW9",
+  millennial: "bIHbv24MWmeRgasZH58o",
+  genX: "CwhRBWXzGAHq8TQ4Fs17",
 } as const;
 
 /** Deterministic ElevenLabs seed for Sloane Merritt. Other crew voices omit seed. */

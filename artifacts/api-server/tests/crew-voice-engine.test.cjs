@@ -21,6 +21,12 @@ const LEGACY = {
   humbertoArismendi: "IvXILleF0UhlyqiuUo87",
   dreLacey: "MAPMuGNkK84YjEK5kMBn",
 };
+/** Generation helpers: checked by lookup only, because /api/speak allows 20 requests per window in this test. */
+const GENERATIONS = {
+  genZ: "cgSgspJ2msm6clMCkdW9",
+  millennial: "bIHbv24MWmeRgasZH58o",
+  genX: "CwhRBWXzGAHq8TQ4Fs17",
+};
 /** Kokoro v1.0 voice pack ids (voices-v1.0.bin). */
 const KOKORO_VOICES = new Set([
   "af_alloy", "af_aoede", "af_bella", "af_heart", "af_jessica", "af_kore", "af_nicole", "af_nova", "af_river", "af_sarah", "af_sky",
@@ -131,6 +137,13 @@ async function main() {
   const cases = [...enumBody.matchAll(/^\s*case (\w+)$/gm)].map((m) => m[1]);
   assert.ok(cases.length >= 9, "found CrewTalkMember cases");
   for (const c of cases) assert.ok(CREW_VOICE_PROFILES[c], `no voice profile for ${c}`);
+
+  for (const [name, id] of Object.entries(GENERATIONS)) {
+    assert.equal(LEGACY_CREW_VOICE_IDS[id], name);
+    assert.equal(resolveCrewVoiceKey(id, undefined, "en"), name);
+    assert.equal(resolveCrewVoiceKey(`crew:${name}`, undefined, "en"), name);
+    assert.equal(CREW_VOICE_PROFILES[name].lang, "en-us");
+  }
 
   // Humberto's shared id follows the request language.
   assert.equal(resolveCrewVoiceKey(LEGACY.humbertoArismendi, undefined, "en"), "humbertoArismendiEnglish");
