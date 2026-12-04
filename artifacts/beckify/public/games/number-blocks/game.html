@@ -157,6 +157,28 @@
   .blegs{display:flex;gap:calc(var(--cs,30px)*.2);margin-top:-2px;position:relative;z-index:1;}
   .blegs i{display:block;width:max(7px,calc(var(--cs,30px)*.4));height:max(5px,calc(var(--cs,30px)*.22));background:var(--foot,#cbd5e1);border:max(1.5px,calc(var(--cs,30px)*.08)) solid var(--out,#475569);border-radius:50% 50% 45% 45%;}
   .result-buddy{margin-top:6px;text-align:center;animation:pop .35s ease;}
+  /* fun review upgrade 1 (touch a buddy): a happy hop, and each block lights up as it is counted (a glow, not motion) */
+  .result-buddy{min-width:64px;min-height:64px;cursor:pointer;}
+  .group-box.drag-combine,.eq-visual > .group-box{min-width:64px;min-height:64px;box-sizing:border-box;} /* a tap on a group touches its buddy: 64 px+ */
+  .buddy.bt-hop{animation:btHop .55s cubic-bezier(.3,1.5,.5,1) 1 !important;}
+  @keyframes btHop{0%{transform:scale(1,1)}18%{transform:scale(1.12,.86)}45%{transform:translateY(calc(var(--cs,30px)*-.7)) scale(.94,1.08)}72%{transform:translateY(0) scale(1.08,.92)}100%{transform:scale(1,1)}}
+  .bcube.bt-lit{filter:brightness(1.22) saturate(1.25);outline:3px solid #fde047;outline-offset:-2px;}
+  @media(prefers-reduced-motion:reduce){.buddy.bt-hop{animation:none !important;}}
+  /* fun review upgrade 2 (pop the bubbles): 2-5 bubbles rise under the cheer between sticker cards; each tap pops one and leaves a
+     plain counted cube with its number. 64 px+ buttons; under reduced motion they just appear and pop without moving. */
+  .bb-row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:var(--sp-12);min-height:72px;}
+  .bb{position:relative;width:68px;height:68px;border-radius:50%;border:2px solid rgba(56,189,248,.65);padding:0;cursor:pointer;
+    background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0 12%,rgba(255,255,255,.35) 13% 30%,rgba(186,230,253,.35) 55%,rgba(125,211,252,.55) 100%);
+    box-shadow:inset -6px -8px 14px rgba(14,165,233,.25),0 6px 14px -6px rgba(14,116,144,.45);display:grid;place-items:center;
+    animation:bbRise .6s cubic-bezier(.2,1.3,.5,1) both, bbBob 2.6s ease-in-out .6s infinite;animation-delay:var(--bd,0s),calc(var(--bd,0s) + .6s);}
+  .bb .bb-cube{width:26px;height:26px;border-radius:7px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);opacity:.9;}
+  .bb.popped{background:none;border-color:transparent;box-shadow:none;animation:bbPop .28s ease-out 1;cursor:default;}
+  .bb.popped .bb-cube{width:44px;height:44px;border-radius:10px;opacity:1;display:grid;place-items:center;font-family:Fredoka,sans-serif;font-weight:700;font-size:22px;}
+  .bb-row.bb-done .bb.popped .bb-cube{animation:bounceChar .6s ease 1;}
+  @keyframes bbRise{0%{transform:translateY(40px) scale(.4);opacity:0}100%{transform:none;opacity:1}}
+  @keyframes bbBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  @keyframes bbPop{0%{transform:scale(1.25)}100%{transform:scale(1)}}
+  @media(prefers-reduced-motion:reduce){.bb,.bb.popped,.bb-row.bb-done .bb.popped .bb-cube{animation:none !important;}}
 
   /* Counting cubes */
   .count-grid{display:flex;flex-wrap:wrap;gap:var(--sp-8);justify-content:center;max-width:640px;}
@@ -322,6 +344,12 @@
   .st.locked svg{animation:none;}
   .st .newtag{position:absolute;top:-10px;right:-6px;background:#c45305;color:#fff;border-radius:999px;font-size:14px;font-weight:900;padding:1px 9px;border:2px solid #1e293b;}
   .st.new svg{animation:stPop .7s ease-out 1, buddySquash 3s ease-in-out .7s infinite;}
+  /* fun review upgrade 3 (sticker friends react): an earned sticker is a big button; a tap makes it wiggle and play its own note */
+  .st-tap{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-height:64px;cursor:pointer;border-radius:20px;-webkit-tap-highlight-color:transparent;}
+  .st-tap:focus-visible{outline:3px solid #2563eb;outline-offset:4px;}
+  .st.st-wig svg{animation:stWig .6s cubic-bezier(.3,1.4,.5,1) 1 !important;}
+  @keyframes stWig{0%{transform:none}20%{transform:translateY(-14px) rotate(-10deg) scale(1.08)}45%{transform:translateY(-4px) rotate(9deg)}70%{transform:rotate(-5deg) scale(1.03,.97)}100%{transform:none}}
+  @media(prefers-reduced-motion:reduce){.st.st-wig svg{animation:none !important;}}
   .twk{transform-box:fill-box;transform-origin:center;animation:bfTw 1.6s ease-in-out infinite;}
   @keyframes bfTw{0%,100%{transform:scale(.5) rotate(0);opacity:.6}50%{transform:scale(1.1) rotate(20deg);opacity:1}}
   @keyframes stPop{0%{transform:scale(.6) rotate(-8deg)}60%{transform:scale(1.12) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
@@ -2601,7 +2629,7 @@
     }
     var dur = (2.5+(n%4)*0.3).toFixed(2), del = (-((n*0.37)%3)).toFixed(2), k = Math.min(1, 4/tall).toFixed(2);
     var bob = ' style="--cs:'+cubeSize+'px;--arm:'+color+';--out:'+out+';--foot:'+foot+';--dur:'+dur+'s;--del:'+del+'s;--bd:'+del+'s;--k:'+k+'"';
-    return '<span class="buddy'+(cubeSize<22?' tiny':'')+'" role="img" aria-label="'+cubesLabel(n)+'"'+bob+'>'+badge+body+'<span class="blegs"><i></i><i></i></span></span>';
+    return '<span class="buddy'+(cubeSize<22?' tiny':'')+'" role="img" aria-label="'+cubesLabel(n)+'" data-n="'+n+'"'+bob+'>'+badge+body+'<span class="blegs"><i></i><i></i></span></span>';
   }
 
   function miniCubesHTML(n, color, crossedFrom, small){
@@ -2740,6 +2768,7 @@
       newRound();
     });
     nextRow.parentNode.classList.add("has-next"); document.body.classList.add("next-up"); /* QA #39 */
+    if(state.stars%5===BB_AT) bubblesShow(); /* fun review upgrade 2: once between sticker cards (stars 3, 8, 13 ...), never on a sticker win */
     /* phones: the Next button is fixed to the bottom of the screen, so scroll just enough that the cheer line ends above it */
     if(window.innerWidth<=520) setTimeout(function(){
       var r = feedbackEl.getBoundingClientRect(), limit = window.innerHeight-76;
@@ -2833,12 +2862,43 @@
   }
   $("celebBtn").addEventListener("click", function(){ $("celebrate").classList.remove("show"); setBackgroundInert(false); newRound(); });
 
+  /* ==POP-BUBBLES-BEGIN== fun review upgrade 2 (docs/FUN_REVIEW.md): a surprise on the win once between sticker cards (stars 3, 8, 13, ...).
+     2-5 bubbles (2-4 on a phone, one row) rise under the cheer; each tap pops one (synth pop) and leaves a plain counted cube showing its count, with the counting
+     note; the count is said with the existing number clips when no other line is playing, and the total is always said when the last one
+     pops. Optional: no star, nothing is lost, Next works at any time, and the next round clears them. 64 px+ buttons with VoiceOver labels
+     ("Bubble 1 of 3. Tap to pop."); no reading needed. Reduce motion: no rise, bob or pop motion (CSS). Session-only. */
+  var BB_AT = 3, bbRow = null;
+  function bubblesClear(){ if(bbRow){ bbRow.remove(); bbRow = null; } }
+  function bubblesShow(){
+    bubblesClear();
+    var k = rand(2, window.innerWidth<=430 ? 4 : 5), row = document.createElement("div"), h = ""; /* phones: 2-4, so they fit one row above Next */
+    row.className = "bb-row"; row.id = "bbRow"; row.setAttribute("role","group"); row.setAttribute("aria-label","Bubbles to pop");
+    row.setAttribute("data-k", String(k)); row.setAttribute("data-popped","0");
+    for(var i=0;i<k;i++) h += '<button class="bb" type="button" style="--bd:'+(i*0.12).toFixed(2)+'s" aria-label="Bubble '+(i+1)+' of '+k+'. Tap to pop."><span class="bb-cube" aria-hidden="true" style="background:'+colorFor(i+1)+';color:'+inkFor(colorFor(i+1))+'"></span></button>';
+    row.innerHTML = h;
+    var fbRow = feedbackEl.parentNode; fbRow.parentNode.insertBefore(row, fbRow); bbRow = row; /* its own row above the cheer line (the phone scroll keeps the cheer above Next) */
+    row.querySelectorAll(".bb").forEach(function(b){
+      b.addEventListener("click", function(){
+        if(bbRow!==row || b.classList.contains("popped")) return;
+        var n = +row.getAttribute("data-popped") + 1; row.setAttribute("data-popped", String(n));
+        var cube = b.querySelector(".bb-cube"), col = colorFor(n);
+        b.classList.add("popped"); b.setAttribute("aria-disabled","true"); b.setAttribute("aria-label","Popped. "+numWord(n)+".");
+        cube.style.background = col; cube.style.color = inkFor(col); cube.textContent = n;
+        popSound(); countSound(n);
+        if(n===k){ row.classList.add("bb-done"); row.setAttribute("data-done","1"); setTimeout(function(){ synthPlay("sparkle"); }, 160); speakClips(numClips(k)); }
+        else if(!voiceSeqActive) speakClips(numClips(n));
+      });
+    });
+  }
+  /* ==POP-BUBBLES-END== */
+
   /* ================= ROUNDS ================= */
   function newRound(){
     /* P1-4: a pending celebration belongs to the old round -- cancel it so
        the modal never pops over (or skips) a fresher round. */
     if(celebrateTimer){ clearTimeout(celebrateTimer); celebrateTimer=null; }
     celebWaiting = false;
+    bubblesClear(); /* fun review upgrade 2: bubbles belong to the win they came with */
     answerArea.innerHTML=""; visual.className="visual"; sd=null;
     if(state.mode==="count") roundCount();
     else if(state.mode==="build") roundBuild();
@@ -3185,10 +3245,46 @@
       enabled: function(){ return !state.locked; },
       accept: function(){ return !state.locked; },
       onGrab: squeakSound,
+      onTap: function(g){ buddyTouch(g.querySelector(".buddy")); }, /* fun review upgrade 1: a tap (not a drag) on a group touches its buddy */
       onDrop: function(a, t){ if(!state.locked && a.isConnected){ snapSound(); onCombine(a, t); } }, /* the click sounds once, on the drop (it used to repeat on every pointer move) */
       onMiss: function(){ if(!state.locked) boingSound(); }
     });
   }
+  /* ==BUDDY-TOUCH-BEGIN== fun review upgrade 1 (docs/FUN_REVIEW.md): touch a buddy in the play area and it hops, its blocks light up
+     one at a time from the bottom with the counting notes, then it says its own number (existing n* clips; only when no other line is
+     playing, so a question or a cheer is never cut off). Pure play: no star, no miss, no state change, never wins or locks a round.
+     The draggable groups (Add / Take Away / Times) call it from csDrag's onTap, so a drag stays a drag; every other buddy in #visual
+     (the result buddy after a win, Take Away's start buddy, Explorer buddies) through one click listener on its box, which is 64 px+ (CSS). VoiceOver
+     keeps the buddy's existing label ("five cubes"). Reduce motion: no hop (CSS); the glow still counts. data-bt-lit = blocks lit. */
+  var btTok = 0, BT_STEP_MS = 140;
+  function buddyTouch(b){
+    if(!b || !b.isConnected) return;
+    var n = parseInt(b.getAttribute("data-n"),10); if(!(n>=0)) return;
+    var cubes = [].slice.call(b.querySelectorAll(".bcube")); if(n===0) cubes = []; /* zero is one sleepy block with nothing to count */
+    if(b.querySelector(".bstack")) cubes.reverse(); /* a stack is drawn top block first: count from the bottom up */
+    var tok = ++btTok; b.__bt = tok;
+    cubes.forEach(function(c){ c.classList.remove("bt-lit"); });
+    b.classList.remove("bt-hop"); void b.offsetWidth; b.classList.add("bt-hop");
+    b.setAttribute("data-bt-lit","0"); b.removeAttribute("data-bt-done");
+    if(!cubes.length) sillyTap();
+    var k = 0;
+    (function step(){
+      if(!b.isConnected || b.__bt!==tok) return;
+      if(k<cubes.length){ cubes[k].classList.add("bt-lit"); k++; b.setAttribute("data-bt-lit", String(k)); countSound(k); setTimeout(step, BT_STEP_MS); return; }
+      if(!voiceSeqActive) speakClips(numClips(n));
+      b.setAttribute("data-bt-done","1");
+      setTimeout(function(){ if(b.__bt===tok) cubes.forEach(function(c){ c.classList.remove("bt-lit"); }); }, 900);
+    })();
+  }
+  visual.addEventListener("animationend", function(e){ if(e.target.classList && e.target.classList.contains("bt-hop")) e.target.classList.remove("bt-hop"); });
+  visual.addEventListener("click", function(e){
+    var t = e.target; if(!t.closest) return;
+    var box = t.closest(".result-buddy, .group-box"), b = t.closest(".buddy") || (box && box.querySelector(".buddy")); /* the whole box is the target */
+    if(!b || !visual.contains(b)) return;
+    if(b.closest(".drag-combine, button, a, [role=button]")) return; /* drag groups use onTap; buttons keep their own job */
+    buddyTouch(b);
+  });
+  /* ==BUDDY-TOUCH-END== */
   function combineAddVisual(a, b, ans){
     var inner = (ans<=20) ? buddyHTML(ans, ans<=10?28:18) : placeValueHTML(ans,{});
     visual.innerHTML='<div class="eq-visual"><div class="group-box"><small>'+a+' + '+b+'</small>'+inner+'</div><span class="eq-op">=</span><span class="eq-q">'+ans+'</span></div>'+(tfShow(state.level, "add", a, b) ? tfHTML("add", a, b) : ""); /* roadmap 8: the frames stay */
@@ -3524,7 +3620,7 @@
   function renderStickers(){
     var n=Math.min(state.stickers, STICKERS.length), html="";
     for(var i=0;i<STICKERS.length;i++){
-      if(i<n) html+='<li class="st'+(i>=stickersSeen?' new':'')+'" style="--del:'+(-i*0.45).toFixed(2)+'s">'+(i>=stickersSeen?'<span class="newtag">New!</span>':'')+stickerSVG(i,false)+'<span>'+STICKERS[i].n+'</span></li>';
+      if(i<n) html+='<li class="st'+(i>=stickersSeen?' new':'')+'" data-i="'+i+'" style="--del:'+(-i*0.45).toFixed(2)+'s">'+(i>=stickersSeen?'<span class="newtag">New!</span>':'')+'<button class="st-tap" type="button" aria-label="'+STICKERS[i].n+'. Tap to say hi.">'+stickerSVG(i,false)+'<span>'+STICKERS[i].n+'</span></button></li>'; /* fun review upgrade 3: a big button */
       else html+='<li class="st locked">'+stickerSVG(i,true)+'<span>Waiting to say hi</span></li>';
     }
     $("stickerGrid").innerHTML=html;
@@ -3535,6 +3631,18 @@
   function openStickers(){ renderStickers(); $("stickerSheet").classList.add("show"); setBackgroundInert(true); $("stickerSheet").scrollTop=0; try{ $("stickerClose").focus(); }catch(e){} }
   function closeStickers(){ $("stickerSheet").classList.remove("show"); setBackgroundInert(false); try{ $("stickerOpen").focus(); }catch(e){} }
   $("stickerOpen").addEventListener("click", openStickers);
+  /* ==STICKER-TOUCH-BEGIN== fun review upgrade 3 (docs/FUN_REVIEW.md): tap an earned sticker friend on the sheet and it wiggles (none under
+     reduce motion) and plays its own note on the counting scale (friend 1 the lowest), with a giggle: tapping along the row plays a little
+     tune. Synth only (no voice clip), nothing stored, no star; locked silhouettes stay plain. data-hi counts the hellos (session only). */
+  $("stickerGrid").addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest(".st-tap"); if(!b) return;
+    var li = b.closest(".st"), i = +li.getAttribute("data-i");
+    li.classList.remove("st-wig"); void li.offsetWidth; li.classList.add("st-wig");
+    li.setAttribute("data-hi", String((+li.getAttribute("data-hi")||0)+1));
+    countSound(i+1); synthPlay("giggle");
+  });
+  $("stickerGrid").addEventListener("animationend", function(e){ var li = e.target.closest && e.target.closest(".st.st-wig"); if(li && e.animationName==="stWig") li.classList.remove("st-wig"); });
+  /* ==STICKER-TOUCH-END== */
   $("stickerClose").addEventListener("click", closeStickers);
   document.addEventListener("keydown", function(e){ if(e.key==="Escape" && $("stickerSheet").classList.contains("show")) closeStickers(); });
 
