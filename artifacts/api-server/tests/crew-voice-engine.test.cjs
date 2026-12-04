@@ -26,6 +26,7 @@ const GENERATIONS = {
   genZ: "cgSgspJ2msm6clMCkdW9",
   millennial: "bIHbv24MWmeRgasZH58o",
   genX: "CwhRBWXzGAHq8TQ4Fs17",
+  genAlpha: "TX3LPaxmHKxFdv7VOQHJ",
 };
 /** Kokoro v1.0 voice pack ids (voices-v1.0.bin). */
 const KOKORO_VOICES = new Set([

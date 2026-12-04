@@ -775,9 +775,9 @@ enum ToolboxCatalog {
             id: .spanishTranslator,
             kind: .sensor,
             title: "Crew Talk",
-            subtitle: "Tito, Lupita, Humberto, Bodie, Junie, Pearl, Sloane, Dre, Gen Z, Millennial, or Gen X. The person, the line, and Speak.",
+            subtitle: "Tito, Lupita, Humberto, Bodie, Junie, Pearl, Sloane, Dre, Kaylee, Tyler, Gary, or Jaxon. The person, the line, and Speak.",
             symbol: "character.bubble",
-            synonyms: ["crew talk", "crew", "translator", "spanish translator", "spanish", "translate", "interpreter", "español", "speech", "speak", "tts", "jobsite", "clean", "hey", "attention", "english", "escuchar", "listen", "bodie hale", "tito solano", "junie pell", "pearl", "sloane merritt", "sloane", "bodie", "tito", "lupita reyes", "lupita", "junie", "humberto arismendi", "humberto", "venezuelan", "venezolano", "dre lacey", "dre", "oakland", "bay area", "gen z", "genz", "maddie lowe", "maddie", "millennial", "josh tanner", "josh", "gen x", "genx", "todd kessler", "todd"]
+            synonyms: ["crew talk", "crew", "translator", "spanish translator", "spanish", "translate", "interpreter", "español", "speech", "speak", "tts", "jobsite", "clean", "hey", "attention", "english", "escuchar", "listen", "bodie hale", "tito solano", "junie pell", "pearl", "sloane merritt", "sloane", "bodie", "tito", "lupita reyes", "lupita", "junie", "humberto arismendi", "humberto", "venezuelan", "venezolano", "dre lacey", "dre", "oakland", "bay area", "gen z", "genz", "kaylee", "maddie lowe", "maddie", "millennial", "tyler", "josh tanner", "josh", "gen x", "genx", "gary", "todd kessler", "todd", "gen alpha", "genalpha", "jaxon"]
         ),
         ToolDefinition(
             id: .magneticCircuit,

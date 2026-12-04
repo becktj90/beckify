@@ -552,7 +552,7 @@ final class SpanishTranslatorTests: XCTestCase {
 
 
     func testCrewTalkMembersAndSpeakBody() throws {
-        XCTAssertEqual(CrewTalkMember.allCases.count, 12)
+        XCTAssertEqual(CrewTalkMember.allCases.count, 13)
         XCTAssertEqual(CrewTalkMember.parse(nil), .titoSolano)
         XCTAssertEqual(CrewTalkMember.parse("bodie"), .bodieHale)
         XCTAssertEqual(CrewTalkMember.parse("Junie Pell"), .juniePell)
@@ -1417,14 +1417,15 @@ final class SpanishTranslatorTests: XCTestCase {
 
     func testGenerationHelpersAreSpanishToEnglishHelpers() {
         let expected: [(CrewTalkMember, String, String, String, String, String, String)] = [
-            (.genZ, "Maddie Lowe (Gen Z)", "Gen Z", "cgSgspJ2msm6clMCkdW9", "crewGenZ", "crewGenZTalk", "genZ"),
-            (.millennial, "Josh Tanner (Millennial)", "Millennial", "bIHbv24MWmeRgasZH58o", "crewMillennial", "crewMillennialTalk", "millennial"),
-            (.genX, "Todd Kessler (Gen X)", "Gen X", "CwhRBWXzGAHq8TQ4Fs17", "crewGenX", "crewGenXTalk", "genX"),
+            (.genZ, "Kaylee (Gen Z)", "Kaylee", "cgSgspJ2msm6clMCkdW9", "crewGenZ", "crewGenZTalk", "genZ"),
+            (.millennial, "Tyler (Millennial)", "Tyler", "bIHbv24MWmeRgasZH58o", "crewMillennial", "crewMillennialTalk", "millennial"),
+            (.genX, "Gary (Gen X)", "Gary", "CwhRBWXzGAHq8TQ4Fs17", "crewGenX", "crewGenXTalk", "genX"),
+            (.genAlpha, "Jaxon (Gen Alpha)", "Jaxon", "TX3LPaxmHKxFdv7VOQHJ", "crewGenAlpha", "crewGenAlphaTalk", "genAlpha"),
         ]
         var voices = Set<String>()
         for (member, name, label, voice, portrait, talk, key) in expected {
             XCTAssertEqual(member.displayName, name)
-            XCTAssertEqual(member.firstName, label, "the generation is the visible label")
+            XCTAssertEqual(member.firstName, label, "the short name is the visible chip label")
             XCTAssertEqual(member.voiceID, voice)
             XCTAssertNotEqual(member.voiceID, "yvh7AEPIKjR3FJta17EZ")
             XCTAssertEqual(member.speakLanguage, "en")
@@ -1442,7 +1443,7 @@ final class SpanishTranslatorTests: XCTestCase {
             XCTAssertEqual(body["crew"] as? String, key)
             XCTAssertTrue(voices.insert(voice).inserted, "each generation has its own voice")
         }
-        for existing in CrewTalkMember.allCases where ![.genZ, .millennial, .genX].contains(existing) {
+        for existing in CrewTalkMember.allCases where ![.genZ, .millennial, .genX, .genAlpha].contains(existing) {
             XCTAssertFalse(voices.contains(existing.voiceID), "\(existing) already uses this voice")
         }
     }
@@ -1456,8 +1457,8 @@ final class SpanishTranslatorTests: XCTestCase {
             ("Leave that breaker be.", "breaker"),
             ("Those racks are dirty.", "rack"),
         ]
-        let banned = ["fuck", "shit", "damn", "hell", "bitch", "ass", "idiot", "comedy"]
-        for crew in [CrewTalkMember.genZ, .millennial, .genX] {
+        let banned = ["fuck", "shit", "damn", "hell", "bitch", "ass", "idiot", "comedy", "gyatt"]
+        for crew in [CrewTalkMember.genZ, .millennial, .genX, .genAlpha] {
             var seen = Set<String>()
             for (ask, word) in asks {
                 let line = CrewDialectRewrite.rewrite(crew: crew, raw: ask)
@@ -1473,9 +1474,17 @@ final class SpanishTranslatorTests: XCTestCase {
             XCTAssertEqual(seen.count, asks.count, "\(crew) has one line per ask, never a stock line")
         }
         // Each voice has its own markers.
-        XCTAssertTrue(CrewDialectRewrite.fold(CrewDialectRewrite.rewrite(crew: .genZ, raw: "We need more wire.")).contains("lowkey"))
-        XCTAssertTrue(CrewDialectRewrite.fold(CrewDialectRewrite.rewrite(crew: .millennial, raw: "We need more wire.")).contains("literally"))
-        XCTAssertTrue(CrewDialectRewrite.fold(CrewDialectRewrite.rewrite(crew: .genX, raw: "We need more wire.")).contains("no biggie"))
+        let genZWire = CrewDialectRewrite.fold(CrewDialectRewrite.rewrite(crew: .genZ, raw: "We need more wire."))
+        XCTAssertTrue(genZWire.contains("lowkey") || genZWire.contains("no cap"))
+        XCTAssertTrue(genZWire.contains("for real for real"))
+        let millWire = CrewDialectRewrite.fold(CrewDialectRewrite.rewrite(crew: .millennial, raw: "We need more wire."))
+        XCTAssertTrue(millWire.contains("literally"))
+        XCTAssertTrue(millWire.contains("totes") || millWire.contains("i cant even") || millWire.contains("adulting"))
+        let genXWire = CrewDialectRewrite.fold(CrewDialectRewrite.rewrite(crew: .genX, raw: "We need more wire."))
+        XCTAssertTrue(genXWire.contains("whatever") || genXWire.contains("as if") || genXWire.contains("back in my day"))
+        let alphaWire = CrewDialectRewrite.fold(CrewDialectRewrite.rewrite(crew: .genAlpha, raw: "We need more wire."))
+        XCTAssertTrue(alphaWire.contains("ohio") || alphaWire.contains("sigma") || alphaWire.contains("aura"))
+        XCTAssertFalse(alphaWire.contains("gyatt"))
     }
 
     func testGenerationHelperPersonaLineIsTheEnglishResult() {

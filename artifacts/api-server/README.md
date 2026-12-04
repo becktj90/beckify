@@ -68,7 +68,7 @@ Cheap shared-CPU Machines with scale-to-zero. Config lives next to this package:
 
 - `Dockerfile` — multi-stage Node 20 build → `dist/index.mjs`
 - `fly.toml` — app name **`beckify-api`**, region `iad`, internal port `8080`, health check `GET /api/healthz`
-- `artifacts/api-server/ci/fly-api-server.yml` — workflow source (copy to `.github/workflows/fly-api-server.yml` once; OAuth deploys cannot create workflow files without the `workflow` scope). Deploys on push to `main` only when `artifacts/api-server/**` (or the workflow) changes
+- `.github/workflows/fly-api-deploy.yml` — **Deploy API to Fly**. Manual only (`workflow_dispatch`). Runs `flyctl deploy --remote-only` from this directory, using `fly.toml` and app **`beckify-api`**, with repository secret `FLY_API_TOKEN`. Start it with `gh workflow run "Deploy API to Fly" --ref main`. The older template at `ci/fly-api-server.yml` is unused.
 
 ### One-time setup (Trevor)
 
@@ -93,19 +93,12 @@ Cheap shared-CPU Machines with scale-to-zero. Config lives next to this package:
    # fly secrets set SHARE_HMAC_SECRET="$(openssl rand -base64 32)"
    ```
 
-4. First deploy (local CLI or wait for Actions after step 5):
+4. First deploy can be a local `fly deploy --remote-only` from this directory, or the Actions workflow once the secret is set.
+
+5. The deploy workflow is already in the repo at `.github/workflows/fly-api-deploy.yml`. It is manual only. After the secret below is set, run:
 
    ```bash
-   fly deploy --remote-only
-   ```
-
-5. Install the deploy workflow (one-time; GitHub blocks creating `.github/workflows/*` without the `workflow` OAuth scope):
-
-   ```bash
-   cp artifacts/api-server/ci/fly-api-server.yml .github/workflows/fly-api-server.yml
-   git add .github/workflows/fly-api-server.yml
-   git commit -m "ci(api): enable Fly.io deploy workflow"
-   git push
+   gh workflow run "Deploy API to Fly" --ref main
    ```
 
 6. Add the GitHub Actions secret (repo Settings → Secrets and variables → Actions):

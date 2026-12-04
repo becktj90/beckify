@@ -169,6 +169,8 @@ export const CREW_TALK_ELEVEN_VOICES = {
   genZ: "cgSgspJ2msm6clMCkdW9",
   millennial: "bIHbv24MWmeRgasZH58o",
   genX: "CwhRBWXzGAHq8TQ4Fs17",
+  // Jaxon (Gen Alpha): Liam, bright young premade.
+  genAlpha: "TX3LPaxmHKxFdv7VOQHJ",
 } as const;
 
 /** Deterministic ElevenLabs seed for Sloane Merritt. Other crew voices omit seed. */
