@@ -552,7 +552,7 @@ final class SpanishTranslatorTests: XCTestCase {
 
 
     func testCrewTalkMembersAndSpeakBody() throws {
-        XCTAssertEqual(CrewTalkMember.allCases.count, 9)
+        XCTAssertEqual(CrewTalkMember.allCases.count, 12)
         XCTAssertEqual(CrewTalkMember.parse(nil), .titoSolano)
         XCTAssertEqual(CrewTalkMember.parse("bodie"), .bodieHale)
         XCTAssertEqual(CrewTalkMember.parse("Junie Pell"), .juniePell)
@@ -1413,6 +1413,77 @@ final class SpanishTranslatorTests: XCTestCase {
         XCTAssertFalse(CrewTalkMember.roster(for: .englishToSpanish).contains(dre))
         let body = SpanishTranslatorAPI.requestBody(text: "Hola", sourceLanguage: "es", targetLanguage: "en", crew: dre)
         XCTAssertEqual(body["crew"] as? String, "dreLacey")
+    }
+
+    func testGenerationHelpersAreSpanishToEnglishHelpers() {
+        let expected: [(CrewTalkMember, String, String, String, String, String, String)] = [
+            (.genZ, "Maddie Lowe (Gen Z)", "Gen Z", "cgSgspJ2msm6clMCkdW9", "crewGenZ", "crewGenZTalk", "genZ"),
+            (.millennial, "Josh Tanner (Millennial)", "Millennial", "bIHbv24MWmeRgasZH58o", "crewMillennial", "crewMillennialTalk", "millennial"),
+            (.genX, "Todd Kessler (Gen X)", "Gen X", "CwhRBWXzGAHq8TQ4Fs17", "crewGenX", "crewGenXTalk", "genX"),
+        ]
+        var voices = Set<String>()
+        for (member, name, label, voice, portrait, talk, key) in expected {
+            XCTAssertEqual(member.displayName, name)
+            XCTAssertEqual(member.firstName, label, "the generation is the visible label")
+            XCTAssertEqual(member.voiceID, voice)
+            XCTAssertNotEqual(member.voiceID, "yvh7AEPIKjR3FJta17EZ")
+            XCTAssertEqual(member.speakLanguage, "en")
+            XCTAssertEqual(member.portraitAssetName, portrait)
+            XCTAssertEqual(member.talkAssetName, talk)
+            XCTAssertEqual(member.spriteSheetAssetName, portrait + "Sheet")
+            XCTAssertTrue(member.isReleased)
+            XCTAssertEqual(CrewTalkMember.parse(key), member)
+            XCTAssertEqual(CrewTalkMember.parse(label), member)
+            XCTAssertTrue(CrewTalkMember.roster(for: .spanishToEnglish).contains(member))
+            XCTAssertFalse(CrewTalkMember.roster(for: .englishToSpanish).contains(member))
+            XCTAssertFalse(member.blurb.lowercased().contains("comedy"))
+            XCTAssertFalse(member.blurb.lowercased().contains("funny"))
+            let body = SpanishTranslatorAPI.requestBody(text: "Hola", sourceLanguage: "es", targetLanguage: "en", crew: member)
+            XCTAssertEqual(body["crew"] as? String, key)
+            XCTAssertTrue(voices.insert(voice).inserted, "each generation has its own voice")
+        }
+        for existing in CrewTalkMember.allCases where ![.genZ, .millennial, .genX].contains(existing) {
+            XCTAssertFalse(voices.contains(existing.voiceID), "\(existing) already uses this voice")
+        }
+    }
+
+    func testGenerationHelpersStayWorkplaceCleanAndKeepTheAsk() {
+        let asks: [(String, String)] = [
+            ("Kill the power.", "power"),
+            ("Hand me that conduit.", "conduit"),
+            ("Move the ladder.", "ladder"),
+            ("We need more wire.", "wire"),
+            ("Leave that breaker be.", "breaker"),
+            ("Those racks are dirty.", "rack"),
+        ]
+        let banned = ["fuck", "shit", "damn", "hell", "bitch", "ass", "idiot", "comedy"]
+        for crew in [CrewTalkMember.genZ, .millennial, .genX] {
+            var seen = Set<String>()
+            for (ask, word) in asks {
+                let line = CrewDialectRewrite.rewrite(crew: crew, raw: ask)
+                let folded = CrewDialectRewrite.fold(line)
+                XCTAssertTrue(folded.contains(word), "\(crew) dropped \(word): \(line)")
+                XCTAssertFalse(folded.contains(CrewDialectRewrite.fold(ask)), "\(crew) echoed the raw line: \(line)")
+                XCTAssertFalse(line.contains("["), "no audio tags in clean generation lines")
+                for bad in banned {
+                    XCTAssertNil(folded.range(of: "\\b\(bad)\\b", options: .regularExpression), "\(crew): \(line)")
+                }
+                seen.insert(line)
+            }
+            XCTAssertEqual(seen.count, asks.count, "\(crew) has one line per ask, never a stock line")
+        }
+        // Each voice has its own markers.
+        XCTAssertTrue(CrewDialectRewrite.fold(CrewDialectRewrite.rewrite(crew: .genZ, raw: "We need more wire.")).contains("lowkey"))
+        XCTAssertTrue(CrewDialectRewrite.fold(CrewDialectRewrite.rewrite(crew: .millennial, raw: "We need more wire.")).contains("literally"))
+        XCTAssertTrue(CrewDialectRewrite.fold(CrewDialectRewrite.rewrite(crew: .genX, raw: "We need more wire.")).contains("no biggie"))
+    }
+
+    func testGenerationHelperPersonaLineIsTheEnglishResult() {
+        var draft = SpanishTranslationDraft(translation: "We need more wire.", dialect: "english_persona")
+        draft.personaLine = "Lowkey, we need more wire over here, for real. Bet, thanks."
+        XCTAssertEqual(SpanishTranslatorAPI.englishResultLine(draft: draft, crew: .genZ), draft.personaLine)
+        draft.personaLine = nil
+        XCTAssertEqual(SpanishTranslatorAPI.englishResultLine(draft: draft, crew: .genX), "We need more wire.")
     }
 
     private func tagRanges(_ line: String) -> [Range<String.Index>] {

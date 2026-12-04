@@ -172,3 +172,17 @@ console.log("translate-direction.test.cjs: ok");
   assert.match(tp, /juniePell:\s*\n\s*"Example: 'Bring more wire\.' -> \\"\[cackles\] Sugar, tote me a mess more/);
   assert.match(tp, /nothing that mocks poverty/);
 }
+
+// Gen Z, Millennial, Gen X: workplace-clean generational styles, meaning-first, no group insults.
+{
+  const tp = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "src", "prompts", "translatePrompt.ts"), "utf8");
+  for (const key of ["genZ", "millennial", "genX"]) {
+    assert.match(tp, new RegExp(`${key}:\\s*\\n\\s*"Example`));
+    assert.ok(tp.includes(`${key.toLowerCase()}: "${key}"`), `${key} normalizes`);
+  }
+  assert.match(tp, /lowkey, no cap/);
+  assert.match(tp, /literally, honestly, totally/);
+  assert.match(tp, /whatever, no biggie, don't sweat it/);
+  assert.match(tp, /Workplace-clean: no profanity, no insults, no slurs/);
+  assert.doesNotMatch(tp, /comedy/i);
+}
