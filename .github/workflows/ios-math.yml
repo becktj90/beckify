@@ -3,7 +3,8 @@
 # Runs the pure-Swift BeckifyMath package on Ubuntu.
 # This is not an iOS Simulator, Xcode, or SwiftUI UI build.
 # App and Xcode project changes run the same suite so a compile-only
-# Beckify fix still gets a green swift test check.
+# Beckify fix still gets a green swift test check. APP_STORE.md edits run it too:
+# AppStoreListingCatalogTests checks the listing against the shipped catalog.
 
 name: iOS math (Linux)
 
@@ -13,6 +14,7 @@ on:
       - "ios/BeckifyMath/**"
       - "ios/Beckify/**"
       - "ios/Beckify.xcodeproj/**"
+      - "ios/docs/APP_STORE.md"
       - ".github/workflows/ios-math.yml"
   push:
     branches:
@@ -21,6 +23,7 @@ on:
       - "ios/BeckifyMath/**"
       - "ios/Beckify/**"
       - "ios/Beckify.xcodeproj/**"
+      - "ios/docs/APP_STORE.md"
       - ".github/workflows/ios-math.yml"
   workflow_dispatch:
 
