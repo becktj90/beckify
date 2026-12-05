@@ -1487,6 +1487,18 @@ final class SpanishTranslatorTests: XCTestCase {
         XCTAssertFalse(alphaWire.contains("gyatt"))
     }
 
+    func testGenerationHelperScrubsUserSuppliedGyatt() {
+        let raw = "Everyone keeps making gyatt comments around the workshop."
+        for crew in [CrewTalkMember.genZ, .millennial, .genX, .genAlpha] {
+            let line = CrewDialectRewrite.rewrite(crew: crew, raw: raw)
+            let folded = CrewDialectRewrite.fold(line)
+            XCTAssertFalse(folded.contains("gyatt"), "\(crew) echoed gyatt: \(line)")
+            XCTAssertFalse(folded.contains("gyat"), "\(crew) echoed gyat: \(line)")
+            XCTAssertTrue(folded.contains("workshop") || folded.contains("comment"), "\(crew) dropped the ask: \(line)")
+            XCTAssertFalse(line.lowercased().contains("say that one more time"), "\(crew) fell back: \(line)")
+        }
+    }
+
     func testGenerationHelperPersonaLineIsTheEnglishResult() {
         var draft = SpanishTranslationDraft(translation: "We need more wire.", dialect: "english_persona")
         draft.personaLine = "Lowkey, we need more wire over here, for real. Bet, thanks."

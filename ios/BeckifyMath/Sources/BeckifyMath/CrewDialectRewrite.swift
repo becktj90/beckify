@@ -768,6 +768,7 @@ enum CrewDialectRewrite {
         "dick", "cock", "piss", "pissed", "whore", "slut", "hell",
         "nigger", "nigga", "spic", "chink", "kike", "fag", "faggot", "tranny", "wetback",
         "maricon", "maricón", "mayate", "sudaca",
+        "gyatt", "gyat",
     ]
 
     static func fold(_ raw: String) -> String {
