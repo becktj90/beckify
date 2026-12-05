@@ -184,7 +184,10 @@ public enum ConduitFill {
         for group in groups {
             let qty = try WholeCount.parse(Double(group.quantity), name: "Conductor quantity")
             guard let wireArea = NECTables.conductorArea(size: group.size, insulation: group.insulation) else {
-                throw CalcError.notListed("No \(group.insulation.displayName) area listed for \(NECTables.wireLabel(group.size)).")
+                throw CalcError.notListed(
+                    ConduitFillAvailability.conductorNotice(size: group.size, insulation: group.insulation)
+                        ?? "No \(group.insulation.displayName) area listed for \(NECTables.wireLabel(group.size))."
+                )
             }
             let groupArea = Double(qty) * wireArea
             totalCount += qty
@@ -194,7 +197,10 @@ public enum ConduitFill {
         }
 
         guard let conduitArea = NECTables.racewayInternalArea(kind: raceway, trade: tradeSize) else {
-            throw CalcError.notListed("Unknown \(raceway.displayName) trade size \(tradeSize).")
+            throw CalcError.notListed(
+                ConduitFillAvailability.tradeNotice(raceway: raceway, trade: tradeSize)
+                    ?? "Unknown \(raceway.displayName) trade size \(tradeSize)."
+            )
         }
 
         let maxPct = NECTables.table1FillPercent(conductorCount: totalCount, nipple: nipple)
@@ -250,7 +256,10 @@ public enum ConduitFill {
         for group in groups {
             let qty = try WholeCount.parse(Double(group.quantity), name: "Conductor quantity")
             guard let wireArea = NECTables.conductorArea(size: group.size, insulation: group.insulation) else {
-                throw CalcError.notListed("No \(group.insulation.displayName) area listed for \(NECTables.wireLabel(group.size)).")
+                throw CalcError.notListed(
+                    ConduitFillAvailability.conductorNotice(size: group.size, insulation: group.insulation)
+                        ?? "No \(group.insulation.displayName) area listed for \(NECTables.wireLabel(group.size))."
+                )
             }
             total += Double(qty) * wireArea
         }
