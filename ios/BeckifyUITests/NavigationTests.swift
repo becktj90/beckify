@@ -133,7 +133,11 @@ final class LargeTextLayoutTests: XCTestCase {
         tool.tap()
         XCTAssertTrue(app.buttons.matching(identifier: "howItWorksToolbar.voltageDrop").firstMatch.waitForExistence(timeout: 5))
 
-        let calculate = app.buttons.matching(identifier: "calculateButton").firstMatch
+        // ToolScaffold hoists Calculate into `StickyCalculateBar`, whose outer identifier
+        // ("stickyCalculateBar") overrides the inner "calculateButton"; accept either.
+        let calculate = app.buttons
+            .matching(NSPredicate(format: "identifier IN %@", ["stickyCalculateBar", "calculateButton"]))
+            .firstMatch
         XCTAssertTrue(calculate.waitForExistence(timeout: 5), "sticky Calculate is missing at AX XXXL")
         XCTAssertTrue(calculate.isHittable, "sticky Calculate is clipped at AX XXXL")
 
