@@ -184,7 +184,16 @@ struct SpanishTranslatorView: View {
     /// The pinned header shrinks when the keyboard is up, at accessibility text sizes, and on short screens,
     /// so it never squeezes the answer and Quick Lines out of view.
     private var crewIsCompact: Bool {
-        composerFocused || dynamicTypeSize.isAccessibilitySize || layoutHeight < 640
+        CrewTalkScreenLayout.headerIsCompact(
+            keyboardUp: composerFocused,
+            accessibilityTextSize: dynamicTypeSize.isAccessibilitySize,
+            availableHeight: Double(layoutHeight)
+        )
+    }
+
+    /// Typing on a very short screen hides the chip row; the picked helper's name stays visible.
+    private var showsHelperChips: Bool {
+        CrewTalkScreenLayout.showsHelperChips(keyboardUp: composerFocused, availableHeight: Double(layoutHeight))
     }
 
     /// D1: the picker and stored helper stay on this direction's roster.
@@ -523,7 +532,7 @@ struct SpanishTranslatorView: View {
                 .foregroundStyle(answer.isEmpty ? Theme.muted : Theme.foreground)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
-                .accessibilityIdentifier("spanishTranslator.answer")
+                .accessibilityIdentifier(CrewTalkAccessibilityID.answer)
             if !helper.isEmpty {
                 Text(helper)
                     .font(.system(size: 14, weight: .medium, design: .rounded))
@@ -600,11 +609,22 @@ struct SpanishTranslatorView: View {
                 .tracking(0.8)
                 .foregroundStyle(Theme.muted)
                 .accessibilityAddTraits(.isHeader)
+            if !CrewTalkScreenLayout.showsAttentionButton(direction: direction) {
+                Text(SpanishTranslatorAPI.reverseAttentionHelp)
+                    .font(Theme.TypeRole.help)
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier(CrewTalkAccessibilityID.reverseAttentionHelp)
+            }
             LazyVGrid(
-                columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
+                columns: Array(
+                    repeating: GridItem(.flexible(), spacing: 8),
+                    count: CrewTalkScreenLayout.quickLineColumns(accessibilityTextSize: dynamicTypeSize.isAccessibilitySize)
+                ),
                 spacing: 8
             ) {
-                if !direction.listensInSpanish {
+                if CrewTalkScreenLayout.showsAttentionButton(direction: direction) {
                     Button {
                         let phrase = SpanishTranslatorAPI.nextAttentionCallPhrase(excluding: lastAttentionPhrase)
                         lastAttentionPhrase = phrase
@@ -623,7 +643,7 @@ struct SpanishTranslatorView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(engine.isBusyForNewInput)
-                    .accessibilityIdentifier("spanishTranslator.attention")
+                    .accessibilityIdentifier(CrewTalkAccessibilityID.attention)
                     .accessibilityLabel(SpanishTranslatorAPI.attentionButtonAccessibilityLabel)
                 }
                 ForEach(Array(quickPhrases.enumerated()), id: \.offset) { index, phrase in
@@ -635,9 +655,11 @@ struct SpanishTranslatorView: View {
                             .font(.system(size: 15, weight: .semibold, design: .rounded))
                             .foregroundStyle(Theme.foreground)
                             .multilineTextAlignment(.center)
-                            .lineLimit(2)
+                            .lineLimit(CrewTalkScreenLayout.quickLineLineLimit(accessibilityTextSize: dynamicTypeSize.isAccessibilitySize))
                             .minimumScaleFactor(0.85)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 8)
+                            .padding(.vertical, 6)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .background(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -651,7 +673,7 @@ struct SpanishTranslatorView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(engine.isBusyForNewInput)
-                    .accessibilityIdentifier("spanishTranslator.quickPhrase.\(index)")
+                    .accessibilityIdentifier(CrewTalkAccessibilityID.quickPhrase(index))
                     .accessibilityLabel("Quick translate: \(phrase)")
                 }
             }
@@ -708,7 +730,7 @@ struct SpanishTranslatorView: View {
                     RoundedRectangle(cornerRadius: 22, style: .continuous)
                         .stroke(Theme.border, lineWidth: 1)
                 )
-                .accessibilityIdentifier("spanishTranslator.composer")
+                .accessibilityIdentifier(CrewTalkAccessibilityID.composer)
             Button(action: primaryTapped) {
                 Image(systemName: primarySymbol)
                     .font(.system(size: 22, weight: .bold))
@@ -720,7 +742,7 @@ struct SpanishTranslatorView: View {
             .disabled(engine.isBusyForNewInput && engine.phase != .listening)
             .opacity(engine.isBusyForNewInput && engine.phase != .listening ? 0.5 : 1)
             .accessibilityLabel(primaryLabel)
-            .accessibilityIdentifier("spanishTranslator.record")
+            .accessibilityIdentifier(CrewTalkAccessibilityID.record)
         }
         .padding(.horizontal, Theme.Space.lg)
         .padding(.vertical, 10)
@@ -742,7 +764,7 @@ struct SpanishTranslatorView: View {
     /// Direction, Conversation, and the person on screen. One compact block, so the answer and
     /// Quick Lines keep most of the screen. The sprite shrinks while the keyboard is up.
     private var crewHelperBar: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: crewIsCompact ? 6 : 8) {
             HStack(spacing: 8) {
                 Picker("Direction", selection: $directionRaw) {
                     ForEach(SpanishTranslateDirection.allCases, id: \.rawValue) { way in
@@ -750,7 +772,7 @@ struct SpanishTranslatorView: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .accessibilityIdentifier("spanishTranslator.direction")
+                .accessibilityIdentifier(CrewTalkAccessibilityID.direction)
                 NavigationLink {
                     CrewTalkConversationView()
                 } label: {
@@ -762,7 +784,7 @@ struct SpanishTranslatorView: View {
                 }
                 .accessibilityLabel("Conversation")
                 .accessibilityHint("Two people take turns, or link two phones")
-                .accessibilityIdentifier("spanishTranslator.conversation")
+                .accessibilityIdentifier(CrewTalkAccessibilityID.conversation)
             }
             HStack(spacing: 12) {
                 CrewTalkSprite(
@@ -773,8 +795,11 @@ struct SpanishTranslatorView: View {
                 .frame(width: crewIsCompact ? 64 : 92, height: crewIsCompact ? 48 : 70)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(crew.firstName)
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .font(.system(size: crewIsCompact ? 18 : 20, weight: .bold, design: .rounded))
                         .foregroundStyle(Theme.foreground)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .accessibilityIdentifier(CrewTalkAccessibilityID.helperName)
                     if !crewIsCompact {
                         Text(crew.blurb)
                             .font(Theme.TypeRole.help)
@@ -785,34 +810,41 @@ struct SpanishTranslatorView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(CrewTalkMember.roster(for: direction), id: \.rawValue) { member in
-                        Button {
-                            crewRaw = member.rawValue
-                        } label: {
-                            Text(member.firstName)
-                                .font(.system(size: 16, weight: .bold, design: .rounded))
-                                .foregroundStyle(member == crew ? Theme.background : Theme.foreground)
-                                .frame(minWidth: Theme.touchTarget, minHeight: 40)
-                                .padding(.horizontal, 12)
-                                .background(
-                                    Capsule(style: .continuous)
-                                        .fill(member == crew ? Theme.accent : Theme.surfaceRaised)
-                                )
-                                .overlay(
-                                    Capsule(style: .continuous)
-                                        .stroke(Theme.border, lineWidth: 1)
-                                )
+            if showsHelperChips {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(CrewTalkMember.roster(for: direction), id: \.rawValue) { member in
+                            Button {
+                                crewRaw = member.rawValue
+                            } label: {
+                                Text(member.firstName)
+                                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                                    .foregroundStyle(member == crew ? Theme.background : Theme.foreground)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .frame(minWidth: Theme.touchTarget, minHeight: 40)
+                                    .padding(.horizontal, 12)
+                                    .background(
+                                        Capsule(style: .continuous)
+                                            .fill(member == crew ? Theme.accent : Theme.surfaceRaised)
+                                    )
+                                    .overlay(
+                                        Capsule(style: .continuous)
+                                            .stroke(Theme.border, lineWidth: 1)
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(member.displayName)
+                            .accessibilityAddTraits(member == crew ? .isSelected : [])
+                            .accessibilityIdentifier(CrewTalkAccessibilityID.crewChip(member))
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(member.displayName)
-                        .accessibilityAddTraits(member == crew ? .isSelected : [])
                     }
                 }
+                .accessibilityIdentifier(CrewTalkAccessibilityID.crewRow)
             }
-            .accessibilityIdentifier("spanishTranslator.crew")
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(CrewTalkAccessibilityID.header)
         .padding(.horizontal, Theme.Space.lg)
         .padding(.top, Theme.Space.xs)
         .padding(.bottom, Theme.Space.sm)
