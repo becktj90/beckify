@@ -135,10 +135,16 @@ final class MotorNameplateTests: XCTestCase {
         XCTAssertEqual(r.scpd.percent, 800)
         XCTAssertEqual(r.scpd.rawAmps, 112, accuracy: 1e-9)
         XCTAssertNil(r.scpd.nextStandardAmps)
+        XCTAssertEqual(r.scpd.displayAmpsText, "112.0 A maximum setting")
+        XCTAssertEqual(r.scpd.displayCaption, "SCPD maximum setting")
+        XCTAssertEqual(r.scpd.resultRowText, "112.0 A maximum setting")
 
         let inv = try MotorNameplate.analyze(fla: 14, phases: 3, tableFullLoadAmps: 14)
         XCTAssertEqual(inv.scpd.rawAmps, 35, accuracy: 1e-9)
         XCTAssertEqual(inv.scpd.nextStandardAmps, 35)
+        XCTAssertEqual(inv.scpd.displayAmpsText, "35 A")
+        XCTAssertEqual(inv.scpd.displayCaption, "SCPD")
+        XCTAssertEqual(inv.scpd.resultRowText, "35.0 A → 35 A")
     }
 }
 

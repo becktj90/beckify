@@ -478,7 +478,8 @@ struct MotorNameplateView: View {
                     horsepower: r.horsepower,
                     overloadAmps: r.overload.amps,
                     overloadPercent: r.overload.percent,
-                    scpdAmps: r.scpd.nextStandardAmps,
+                    scpdValue: r.scpd.displayAmpsText,
+                    scpdCaption: r.scpd.displayCaption,
                     conductorSize: r.suggestedConductorSize
                 )
                 .opacity(session.isStale ? 0.72 : 1)
@@ -491,7 +492,7 @@ struct MotorNameplateView: View {
                     ResultRow(label: "OL next higher", value: "\(Format.number(r.overloadNext.amps, digits: 1)) A (\(Format.number(r.overloadNext.percent, digits: 0))%)")
                     ResultRow(
                         label: "SCPD max",
-                        value: r.scpd.nextStandardAmps.map { "\(Format.number(r.scpd.rawAmps, digits: 1)) A → \($0) A" } ?? "\(Format.number(r.scpd.rawAmps, digits: 1)) A maximum setting",
+                        value: r.scpd.resultRowText,
                         emphasis: true,
                         tone: Theme.copper
                     )
@@ -571,7 +572,7 @@ struct MotorNameplateView: View {
 
     private var sticky: String? {
         guard let r = session.displayedResult else { return nil }
-        return "OL \(Format.number(r.overload.amps, digits: 1)) A · SCPD \(r.scpd.nextStandardAmps.map { "\($0) A" } ?? "—")"
+        return "OL \(Format.number(r.overload.amps, digits: 1)) A · SCPD \(r.scpd.displayAmpsText)"
     }
 
     private var copyText: String? { sticky }

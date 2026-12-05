@@ -1596,14 +1596,15 @@ struct MotorNameplateResultPlate: View {
     let horsepower: Double?
     let overloadAmps: Double
     let overloadPercent: Double
-    let scpdAmps: Int?
+    let scpdValue: String
+    let scpdCaption: String
     let conductorSize: String?
 
     private var summary: String {
         var parts = ["FLA \(Format.amps(fla))"]
         if let horsepower { parts.append("\(Format.number(horsepower, digits: horsepower.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2)) HP") }
         parts.append("Overload max \(Format.amps(overloadAmps)), \(Format.number(overloadPercent, digits: 0)) percent")
-        if let scpdAmps { parts.append("SCPD \(scpdAmps) amps") }
+        parts.append("\(scpdCaption) \(scpdValue)")
         if let conductorSize { parts.append("Conductor \(conductorSize)") }
         return parts.joined(separator: ". ") + "."
     }
@@ -1628,9 +1629,7 @@ struct MotorNameplateResultPlate: View {
                 .fill(Theme.border)
                 .frame(height: Theme.Stroke.hairline)
             callout("\(Format.amps(overloadAmps)) (\(Format.number(overloadPercent, digits: 0))%)", "Overload max", tone: Theme.good, prominent: true)
-            if let scpdAmps {
-                callout("\(scpdAmps) A", "SCPD", tone: Theme.copper, prominent: false)
-            }
+            callout(scpdValue, scpdCaption, tone: Theme.copper, prominent: false)
             if let conductorSize {
                 callout(conductorSize, "Conductor", tone: Theme.energized, prominent: false)
             }
