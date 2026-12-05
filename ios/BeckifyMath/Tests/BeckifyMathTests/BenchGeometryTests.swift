@@ -177,4 +177,10 @@ final class BenchGeometryTests: XCTestCase {
             XCTAssertFalse(PartPinouts.parts(family: family).isEmpty, family.rawValue)
         }
     }
+
+    func testSprocketSetupRejectsAbsurdCenterDistance() {
+        let chain = SprocketChains.chain(id: "420")
+        XCTAssertNil(SprocketGeometry.setup(driveTeeth: 20, drivenTeeth: 20, chain: chain, centerDistanceMM: 1e30))
+        XCTAssertNotNil(SprocketGeometry.setup(driveTeeth: 20, drivenTeeth: 20, chain: chain, centerDistanceMM: 5_000))
+    }
 }

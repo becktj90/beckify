@@ -193,7 +193,11 @@ public enum SprocketGeometry {
         return pitchMM / 4 * (a + inside.squareRoot())
     }
 
-    /// Nil when a tooth count is outside 6…200, where the drawing and formulas stop making sense.
+    /// Longest center distance, in chain pitches, that `setup` will size (100,000 pitches is over a kilometre of chain).
+    public static let maximumCenterPitches = 100_000.0
+
+    /// Nil when a tooth count is outside 6…200, or the requested center distance is beyond
+    /// `maximumCenterPitches`, where the drawing and formulas stop making sense.
     public static func setup(
         driveTeeth: Double,
         drivenTeeth: Double,
@@ -215,6 +219,7 @@ public enum SprocketGeometry {
         if let requestedCenter, requestedCenter.isFinite, requestedCenter > 0 {
             requested = max(requestedCenter, (d1 + d2) / 2 + p)
         }
+        guard requested / p <= maximumCenterPitches else { return nil }
         let links = chainLinks(driveTeeth: n1, drivenTeeth: n2, centerDistanceMM: requested, pitchMM: p)
         let center = centerDistanceMM(links: links, driveTeeth: n1, drivenTeeth: n2, pitchMM: p)
         let ratioSin = min(max(abs(d2 - d1) / (2 * center), -1), 1)

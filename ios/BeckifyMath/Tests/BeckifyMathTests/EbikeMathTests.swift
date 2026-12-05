@@ -421,4 +421,13 @@ final class EbikeMathTests: XCTestCase {
             continuousDensity: 5, pulseDensity: 10
         ))
     }
+
+    func testPlanRejectsAbsurdSeriesAndParallelCounts() {
+        XCTAssertThrowsError(try EbikePack.plan(
+            targetVolts: 36, continuousAmps: 20, cellVolts: 1e-10, cellAmpHours: 3, cellContinuousAmps: 10
+        ))
+        XCTAssertThrowsError(try EbikePack.plan(
+            targetVolts: 36, continuousAmps: 20, cellVolts: 3.6, cellAmpHours: 3, cellContinuousAmps: 1e-10
+        ))
+    }
 }
