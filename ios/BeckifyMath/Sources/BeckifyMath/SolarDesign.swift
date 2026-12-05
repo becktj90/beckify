@@ -388,7 +388,7 @@ public enum SolarDesign {
             let prod = try Positive.require(dailyProductionKwh, name: "Daily production")
             usableNeeded = prod * (selfConsumptionFractionPercent / 100)
             powerKw = max(arrayKwDc * 0.4, usableNeeded / 6)
-            label = "Self-consumption (\(SafeInt.rounded(selfConsumptionFractionPercent)) % of daily PV)"
+            label = "Self-consumption (\(SafeInt.wholeText(selfConsumptionFractionPercent)) % of daily PV)"
         }
 
         let nameplate = usableNeeded / denom
@@ -405,12 +405,12 @@ public enum SolarDesign {
     }
 
     private static func formatDays(_ d: Double) -> String {
-        if abs(d - d.rounded()) < 1e-9 { return String(SafeInt.rounded(d)) }
+        if abs(d - d.rounded()) < 1e-9 { return SafeInt.wholeText(d) }
         return String(format: "%.1f", d)
     }
 
     private static func formatHours(_ h: Double) -> String {
-        if abs(h - h.rounded()) < 1e-9 { return String(SafeInt.rounded(h)) }
+        if abs(h - h.rounded()) < 1e-9 { return SafeInt.wholeText(h) }
         return String(format: "%.1f", h)
     }
 }

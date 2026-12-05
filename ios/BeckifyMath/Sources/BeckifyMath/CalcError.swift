@@ -156,4 +156,13 @@ public enum SafeInt {
     public static func rounded(_ x: Double) -> Int { value(x, .toNearestOrAwayFromZero) }
     public static func ceiling(_ x: Double) -> Int { value(x, .up) }
     public static func floor(_ x: Double) -> Int { value(x, .down) }
+
+    /// Whole-number text for display. Unlike `rounded`, it never changes the magnitude: values too large for
+    /// an exact `Int` fall back to scientific notation instead of saturating, and NaN/infinity show "—".
+    public static func wholeText(_ x: Double) -> String {
+        guard x.isFinite else { return "—" }
+        let r = x.rounded(.toNearestOrAwayFromZero)
+        if abs(r) < 1e15 { return String(Int(r)) }
+        return String(format: "%.4g", r)
+    }
 }

@@ -805,7 +805,7 @@ public enum DrivePresentationBuilder {
     }
 
     private static func kphCopy(_ kph: Double) -> String {
-        "\(SafeInt.rounded(kph)) km/h"
+        "\(SafeInt.wholeText(kph)) km/h"
     }
 
     private static func ampsCopy(_ amps: Double) -> String {

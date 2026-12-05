@@ -30,6 +30,17 @@ final class SafeIntTests: XCTestCase {
         XCTAssertNoThrow(SafeInt.value(1e30) * SafeInt.value(1e30) / SafeInt.limit)
     }
 
+    func testDisplayTextNeverChangesMagnitude() {
+        XCTAssertEqual(SafeInt.wholeText(1e10), "10000000000")
+        XCTAssertEqual(SafeInt.wholeText(-2.5), "-3")
+        XCTAssertEqual(SafeInt.wholeText(14.4), "14")
+        XCTAssertEqual(SafeInt.wholeText(1e30), "1e+30")
+        XCTAssertEqual(SafeInt.wholeText(.nan), "—")
+        XCTAssertEqual(SafeInt.wholeText(.infinity), "—")
+        // Large whole coefficients in a transfer function must print as typed, not saturate.
+        XCTAssertEqual(ControlSystems.formatPolynomial([1e10, 1]), "10000000000 s + 1")
+    }
+
     // MARK: - The typed-input paths that used to trap
 
     func testFlexibleCableStoredBadCountDoesNotCrashSizeList() {
