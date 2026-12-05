@@ -12,6 +12,13 @@ math tests do not exercise SwiftUI, VoiceOver, or system file pickers.
   and any validation message.
 - [ ] Confirm result rows announce the result label and value together, including
   units; stale results are identified as stale.
+  - Strings only (#492), not a VoiceOver pass. `ResultRow` speaks
+    `ToolAccessibilityText.resultRow` ("Voltage drop: 4.12 volts", or "Stale
+    result. … Inputs changed — Calculate again."). `NumberField` speaks label +
+    unit, the value or "Empty" / "Empty, optional", and leads its hint with the
+    validation error. Copy gets a stale hint while disabled. Locked by
+    `ToolAccessibilityTextTests`. These checkboxes stay open until someone checks
+    them with VoiceOver on a device.
 - [ ] Confirm Calculate, Reset, Example, Copy, Save, disclosure, and navigation
   actions have meaningful names and state.
 - [ ] With Voice Control, activate each primary action by its spoken label.
