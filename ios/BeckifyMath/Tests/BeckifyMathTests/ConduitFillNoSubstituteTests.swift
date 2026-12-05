@@ -103,6 +103,19 @@ final class ConduitFillNoSubstituteTests: XCTestCase {
         XCTAssertNil(ConduitFillAvailability.restoredInsulation(nil))
     }
 
+    func testUnknownSavedInsulationStaysFlaggedUntilPicked() {
+        let unknown = ConduitFillAvailability.Row(size: "12", insulationRaw: "thwn-compact")
+        XCTAssertNil(unknown.insulation, "unknown raw value must not resolve to THHN")
+        let notices = ConduitFillAvailability.notices(rows: [unknown], raceway: .emt, trade: "3/4")
+        XCTAssertEqual(notices, [ConduitFillAvailability.unlistedInsulationNotice(raw: "thwn-compact")])
+        XCTAssertTrue(notices[0].contains("thwn-compact"))
+        XCTAssertTrue(notices[0].contains("will not substitute"))
+
+        let picked = ConduitFillAvailability.Row(size: "12", insulationRaw: ConductorInsulationKind.xhhw.rawValue)
+        XCTAssertEqual(picked.insulation, .xhhw)
+        XCTAssertTrue(ConduitFillAvailability.notices(rows: [picked], raceway: .emt, trade: "3/4").isEmpty)
+    }
+
     func testEGCNoteNamesTheInsulationAreaUsed() {
         let added = ConduitFillAvailability.egcNote(egcLabel: "6 AWG", egcSize: "6", insulation: .thhn, countEGC: true)
         XCTAssertTrue(added.counted)
