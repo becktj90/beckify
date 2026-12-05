@@ -185,7 +185,11 @@ console.log("translate-direction.test.cjs: ok");
   assert.match(tp, /literally, I can't even, adulting, totes/);
   assert.match(tp, /whatever, meh, back in my day, as if/);
   assert.match(tp, /skibidi \(weird or off, never crude\)/);
-  assert.match(tp, /no gyatt/);
+  assert.match(tp, /gyatt \(light, non-sexual slang only; never about anyone's body or looks\)/);
+  assert.doesNotMatch(tp, /no gyatt/);
   assert.match(tp, /Workplace-clean: no profanity, no insults, no slurs/);
+  assert.match(tp, /\[laughs\] No cap/);
+  assert.match(tp, /\[chuckles\] That's so random/);
+  assert.match(tp, /\[sighs\] As if that wasn't obvious/);
   assert.doesNotMatch(tp, /comedy/i);
 }

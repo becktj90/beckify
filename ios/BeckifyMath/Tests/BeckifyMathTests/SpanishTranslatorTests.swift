@@ -1465,7 +1465,18 @@ final class SpanishTranslatorTests: XCTestCase {
                 let folded = CrewDialectRewrite.fold(line)
                 XCTAssertTrue(folded.contains(word), "\(crew) dropped \(word): \(line)")
                 XCTAssertFalse(folded.contains(CrewDialectRewrite.fold(ask)), "\(crew) echoed the raw line: \(line)")
-                XCTAssertFalse(line.contains("["), "no audio tags in clean generation lines")
+                let allowedTags: Set<String> = ["[laughs]", "[chuckles]", "[sighs]"]
+                let isSafetyAsk = ask == "Kill the power." || ask == "Leave that breaker be."
+                if isSafetyAsk {
+                    XCTAssertFalse(line.contains("["), "no audio tags on safety commands: \(line)")
+                } else {
+                    var start = line.startIndex
+                    while let r = line.range(of: #"\[[^\]]{1,24}\]"#, options: .regularExpression, range: start..<line.endIndex) {
+                        XCTAssertTrue(allowedTags.contains(String(line[r])), "unexpected tag in \(line)")
+                        start = r.upperBound
+                    }
+                }
+                XCTAssertFalse(SpanishTranslatorAPI.displayText(line).contains("["), "tags must be stripped on screen: \(line)")
                 for bad in banned {
                     XCTAssertNil(folded.range(of: "\\b\(bad)\\b", options: .regularExpression), "\(crew): \(line)")
                 }

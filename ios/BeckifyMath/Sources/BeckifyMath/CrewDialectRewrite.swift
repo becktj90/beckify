@@ -487,9 +487,9 @@ enum CrewDialectRewrite {
         case .head:
             line = "Okay, mind your head up there. No cap. That's highkey important, for real for real."
         case .wire:
-            line = "Lowkey we are so short on wire. No cap. It's giving empty-box, for real for real. Bring more. That would slay."
+            line = "Lowkey we are so short on wire. [laughs] No cap. It's giving empty-box, for real for real. Bring more. That would slay."
         case .mess:
-            line = "Lowkey it's a mess in here. No cap. It's giving chaos, for real for real. Not bussin."
+            line = "Lowkey it's a mess in here. [sighs] No cap. It's giving chaos, for real for real. Not bussin."
         case .feeder:
             line = "Okay, that feeder needs to go in\(timing), for real for real. No cap. Say less, slay."
         case .breaker:
@@ -499,7 +499,7 @@ enum CrewDialectRewrite {
         case .hold:
             line = "Okay, keep this steady for a sec, for real for real. No cap. Bet, slay."
         case .compliment:
-            line = "Lowkey you are so good at this. No cap. That's highkey slay, for real for real."
+            line = "Lowkey you are so good at this. [laughs] No cap. That's highkey slay, for real for real."
         case .greeting:
             line = "Hey, hey, good to see you. Lowkey the best vibe, no cap, for real for real."
         case .free:
@@ -530,9 +530,9 @@ enum CrewDialectRewrite {
         case .head:
             line = "Okay, mind your head up there, literally. I can't even with that clearance."
         case .wire:
-            line = "Okay so we're literally out of wire and I can't even. That's so random. Totes need more. Adulting is a lot today."
+            line = "Okay so we're literally out of wire and I can't even. [chuckles] That's so random. Totes need more. Adulting is a lot today."
         case .mess:
-            line = "Okay, it's literally a mess in here. I can't even. That's so random."
+            line = "Okay, it's literally a mess in here. [chuckles] I can't even. That's so random."
         case .feeder:
             line = "Honestly, that feeder needs to go in\(timing). I can't even. Totes adulting over here."
         case .breaker:
@@ -542,7 +542,7 @@ enum CrewDialectRewrite {
         case .hold:
             line = "Okay, keep this steady for a second, honestly. Totes appreciated."
         case .compliment:
-            line = "Honestly, you're literally so good at this. I can't even. Totes."
+            line = "Honestly, you're literally so good at this. [chuckles] I can't even. Totes."
         case .greeting:
             line = "Hey, honestly, good to see you. That's so random and I love it. Totes."
         case .free:
@@ -573,9 +573,9 @@ enum CrewDialectRewrite {
         case .head:
             line = "Yeah, mind your head up there. Back in my day we learned that once. Take it easy."
         case .wire:
-            line = "Yeah, we're short on wire. As if that wasn't obvious. Bring some more. Back in my day this just showed up. Whatever."
+            line = "Yeah, we're short on wire. [sighs] As if that wasn't obvious. Bring some more. Back in my day this just showed up. Whatever."
         case .mess:
-            line = "Yeah, it's a mess in here. Not my problem who left it, but it still needs a clean. Meh."
+            line = "Yeah, it's a mess in here. [sighs] Not my problem who left it, but it still needs a clean. Meh."
         case .feeder:
             line = "Yeah, that feeder needs to go in\(timing). Back in my day this was simple. Whatever."
         case .breaker:
@@ -616,9 +616,9 @@ enum CrewDialectRewrite {
         case .head:
             line = "Okay, mind your head up there. No cap. Hitting that would be so Ohio. Keep the aura, for real for real."
         case .wire:
-            line = "We are out of wire, that is so Ohio. No cap. That's minus aura points. Grab some more and that's a sigma move, for real for real."
+            line = "We are out of wire, that is so Ohio. [laughs] No cap. That's minus aura points. Grab some more and that's a sigma move, for real for real."
         case .mess:
-            line = "It's a mess in here. No cap. That's so skibidi. That's minus aura points, for real for real."
+            line = "It's a mess in here. [laughs] No cap. That's so skibidi. That's minus aura points, for real for real."
         case .feeder:
             line = "Okay, that feeder needs to go in\(timing). No cap. That's a sigma move, for real for real."
         case .breaker:
@@ -628,7 +628,7 @@ enum CrewDialectRewrite {
         case .hold:
             line = "Okay, keep this steady for a sec. No cap. That's rizz, for real for real."
         case .compliment:
-            line = "You are so good at this. No cap. That's insane rizz. Plus aura points, for real for real. Sigma."
+            line = "You are so good at this. [laughs] No cap. That's insane rizz. Plus aura points, for real for real. Sigma."
         case .greeting:
             line = "What's good. Six seven. Good to see you, no cap, for real for real."
         case .free:

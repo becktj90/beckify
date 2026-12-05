@@ -1,6 +1,6 @@
 /**
  * DEFAULT Crew Talk provider (CREW_VOICE_PROVIDER unset or `elevenlabs`).
- * Same model (eleven_v3), voice ids, Bodie/Junie settings, and Sloane seed as before #462.
+ * Same model (eleven_v3), voice ids, Bodie/Junie/generation-helper settings, and Sloane seed.
  * Needs ELEVENLABS_API_KEY.
  */
 
@@ -9,8 +9,12 @@ import {
   BODIE_HALE_VOICE_ID,
   CREW_TALK_ELEVEN_VOICES,
   ELEVENLABS_TTS_MODEL,
+  GEN_ALPHA_ELEVEN_VOICE_SETTINGS,
+  GEN_X_ELEVEN_VOICE_SETTINGS,
+  GEN_Z_ELEVEN_VOICE_SETTINGS,
   JUNIE_ELEVEN_VOICE_SETTINGS,
   JUNIE_PELL_VOICE_ID,
+  MILLENNIAL_ELEVEN_VOICE_SETTINGS,
   SLOANE_MERRITT_SEED,
   resolveElevenLabsVoiceId,
 } from "../prompts/speakPrompt.js";
@@ -59,7 +63,7 @@ export async function synthesizeElevenLabs(
 }
 
 /**
- * Bodie and Junie presets stay server-side.
+ * Bodie, Junie, and generation-helper presets stay server-side.
  * Client stability, similarity, style, and speed are ignored.
  */
 function elevenVoiceSettings(voiceId: string): Record<string, number | boolean> | undefined {
@@ -67,7 +71,15 @@ function elevenVoiceSettings(voiceId: string): Record<string, number | boolean> 
     ? BODIE_ELEVEN_VOICE_SETTINGS
     : voiceId === JUNIE_PELL_VOICE_ID
       ? JUNIE_ELEVEN_VOICE_SETTINGS
-      : undefined;
+      : voiceId === CREW_TALK_ELEVEN_VOICES.genZ
+        ? GEN_Z_ELEVEN_VOICE_SETTINGS
+        : voiceId === CREW_TALK_ELEVEN_VOICES.millennial
+          ? MILLENNIAL_ELEVEN_VOICE_SETTINGS
+          : voiceId === CREW_TALK_ELEVEN_VOICES.genX
+            ? GEN_X_ELEVEN_VOICE_SETTINGS
+            : voiceId === CREW_TALK_ELEVEN_VOICES.genAlpha
+              ? GEN_ALPHA_ELEVEN_VOICE_SETTINGS
+              : undefined;
   if (!preset) return undefined;
   return {
     stability: preset.stability,
