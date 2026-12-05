@@ -70,11 +70,12 @@ public enum MotorFLA {
     public static func tableVoltage(forSystemVolts volts: Double, threePhase: Bool) -> String? {
         guard volts.isFinite else { return nil }
         // Half-open bands so no finite voltage falls into a gap (e.g. 204.995 V).
+        // Every band stays inside `MotorNameplate.analyze`'s 0.95...1.06 ratio guard.
         let bands: [(Range<Double>, String)] = [
             (110..<120.0.nextUp, "115"),
             (190..<205, "200"),
-            (205..<215, "208"),
-            (215..<240.0.nextUp, "230"),
+            (205..<220, "208"),
+            (220..<240.0.nextUp, "230"),
             (440..<480.0.nextUp, "460"),
             (550..<600.0.nextUp, "575"),
         ]

@@ -461,7 +461,9 @@ final class MotorFLATests: XCTestCase {
         XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 204.995, threePhase: true), "200")
         XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 214.995, threePhase: true), "208")
         XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 205, threePhase: true), "208")
-        XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 215, threePhase: true), "230")
+        XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 215, threePhase: true), "208")
+        XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 219.995, threePhase: true), "208")
+        XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 220, threePhase: true), "230")
         XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 240.4, threePhase: true), nil)
 
         let at440 = MotorFLA.tableVoltage(forSystemVolts: 440, threePhase: true).flatMap {
@@ -472,6 +474,28 @@ final class MotorFLATests: XCTestCase {
             MotorFLA.lookup(horsepower: "10", voltageColumn: $0, threePhase: true)
         }
         XCTAssertEqual(at230, 28)
+    }
+
+    /// Regression: 215 V mapped to the 230 V column but failed `analyze`'s 0.95...1.06 ratio guard.
+    func testNameplateAnalyzeAccepts10HPAt215And220Volts() throws {
+        let at215 = try MotorNameplate.analyze(fla: 28, phases: 3, horsepower: 10, volts: 215)
+        let at220 = try MotorNameplate.analyze(fla: 28, phases: 3, horsepower: 10, volts: 220)
+        XCTAssertNotNil(at215)
+        XCTAssertNotNil(at220)
+    }
+
+    /// Every voltage that maps to a column must also be accepted by `analyze`.
+    func testNameplateAnalyzeAcceptsEveryMappedVoltage() {
+        for tenths in 1000...6100 {
+            let volts = Double(tenths) / 10
+            // 10 HP 3Φ has no 115 V column entry; every other mapped column has one.
+            guard let column = MotorFLA.tableVoltage(forSystemVolts: volts, threePhase: true),
+                  MotorFLA.lookup(horsepower: "10", voltageColumn: column, threePhase: true) != nil else { continue }
+            XCTAssertNoThrow(
+                try MotorNameplate.analyze(fla: 28, phases: 3, horsepower: 10, volts: volts),
+                "\(volts) V"
+            )
+        }
     }
 
     func testTablePlateReadoutFor10HP480() throws {
