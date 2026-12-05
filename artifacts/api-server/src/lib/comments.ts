@@ -167,6 +167,9 @@ export class MemoryBackend implements CommentBackend {
   }
 }
 
+/** Writes are serialised, so a hung GitHub call would stall every later one. */
+const GH_TIMEOUT_MS = 10_000;
+
 /** Durable $0 storage: one JSON file in a private GitHub repo (git history = backups). */
 export class GitHubBackend implements CommentBackend {
   constructor(
@@ -185,7 +188,7 @@ export class GitHubBackend implements CommentBackend {
     };
   }
   async load(): Promise<Snapshot> {
-    const res = await this.fetchImpl(this.url(), { headers: this.headers() });
+    const res = await this.fetchImpl(this.url(), { headers: this.headers(), signal: AbortSignal.timeout(GH_TIMEOUT_MS) });
     if (res.status === 404) return { data: { comments: [] }, version: null };
     if (!res.ok) throw new Error(`storage read failed (${res.status})`);
     const j = (await res.json()) as { content?: string; sha?: string };
@@ -203,6 +206,7 @@ export class GitHubBackend implements CommentBackend {
       method: "PUT",
       headers: { ...this.headers(), "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(GH_TIMEOUT_MS),
     });
     if (res.status === 409 || res.status === 422) throw new ConflictError();
     if (!res.ok) throw new Error(`storage write failed (${res.status})`);

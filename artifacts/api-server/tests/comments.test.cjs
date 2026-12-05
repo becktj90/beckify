@@ -108,6 +108,49 @@ const t = async (name, fn) => { await fn(); pass++; console.log("  PASS ", name)
     assert.equal(calls.length, 2);
   });
 
+  await t("GitHub calls that never resolve time out and later writes still proceed", async () => {
+    const realTimeout = AbortSignal.timeout;
+    const requested = [];
+    // Record the requested deadline but fire it quickly so the test stays fast.
+    AbortSignal.timeout = (ms) => {
+      requested.push(ms);
+      const c = new AbortController();
+      setTimeout(() => c.abort(new DOMException("timed out", "TimeoutError")), 20);
+      return c.signal;
+    };
+    let guard;
+    try {
+      for (const hungMethod of ["GET", "PUT"]) {
+        let hung = false;
+        const saved = [];
+        const fake = async (url, init = {}) => {
+          const method = init.method || "GET";
+          if (method === hungMethod && !hung) {
+            hung = true;
+            return new Promise((_, reject) => init.signal?.addEventListener("abort", () => reject(init.signal.reason)));
+          }
+          if (method === "GET") return new Response("{}", { status: 404 });
+          saved.push(JSON.parse(Buffer.from(JSON.parse(init.body).content, "base64").toString("utf8")));
+          return new Response("{}", { status: 200 });
+        };
+        const s = new L.CommentStore(new L.GitHubBackend("tok", "o/r", "comments.json", fake), 0);
+        const first = s.add("vespa-p200e", "", "first write hangs");
+        const second = s.add("vespa-p200e", "", "second write proceeds");
+        const results = await Promise.race([
+          Promise.allSettled([first, second]),
+          new Promise((_, reject) => { guard = setTimeout(() => reject(new Error(`hung ${hungMethod} never timed out`)), 2000); }),
+        ]);
+        clearTimeout(guard);
+        assert.equal(results[0].status, "rejected");
+        assert.equal(results[0].reason.name, "TimeoutError");
+        assert.equal(results[1].status, "fulfilled");
+        assert.equal(results[1].value.ok, true);
+        assert.deepEqual(saved.map((d) => d.comments.map((c) => c.body)), [["second write proceeds"]]);
+      }
+      assert.ok(requested.length > 0 && requested.every((ms) => ms === 10_000));
+    } finally { clearTimeout(guard); AbortSignal.timeout = realTimeout; }
+  });
+
   // ---- HTTP ----
   const express = require("express");
   const R = await bundle("src/routes/comments.ts");
