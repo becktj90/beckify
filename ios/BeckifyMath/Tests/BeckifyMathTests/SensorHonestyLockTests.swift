@@ -111,9 +111,10 @@ final class SensorHonestyLockTests: XCTestCase {
         return regex.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range) }
     }
 
-    /// String literals that hard-code a power reading, e.g. `"-67 dBm"` or `"RSRP −98"`.
+    /// String literals that hard-code or interpolate a power reading, e.g. `"-67 dBm"`, `"RSRP −98"`
+    /// or `"RSRP \(value)"`. Metric names match case-insensitively; "not RSRP" with no value passes.
     static func literalPowerReadings(in text: String) -> [String] {
-        let pattern = #"[-−–]?\d+(?:\.\d+)?\s*dBm?\b|(?:RSSI|RSRP|RSRQ|SINR)\s*[:=]?\s*[-−–]?\d"#
+        let pattern = #"[-−–]?\d+(?:\.\d+)?\s*dBm?\b|(?i:RSSI|RSRP|RSRQ|SINR)\s*[:=]?\s*(?:[-−–]?\d|\\\()"#
         return stringLiterals(in: text).filter { $0.range(of: pattern, options: .regularExpression) != nil }
     }
 
@@ -125,6 +126,27 @@ final class SensorHonestyLockTests: XCTestCase {
         }
         guard let regex = try? NSRegularExpression(pattern: #"\bping"#, options: .caseInsensitive) else { return 0 }
         return regex.numberOfMatches(in: rest, range: NSRange(rest.startIndex..., in: rest))
+    }
+
+    /// Ways the displayed RTT copy fails to say TCP. Only string literals count, so identifiers such as
+    /// `TCPConnectProbe` cannot satisfy the lock.
+    private func rttCopyProblems(in text: String) -> [String] {
+        func namesTCP(_ copy: String) -> Bool { copy.range(of: #"\bTCP\b"#, options: .regularExpression) != nil }
+        var problems: [String] = []
+        let describesTCP = Self.stringLiterals(in: text).contains {
+            ($0.contains("RTT") || $0.contains("connect time")) && namesTCP($0)
+        }
+        if !describesTCP { problems.append("no literal describes the RTT / connect time as TCP") }
+        let required = [
+            ("rttMessage default", #"var rttMessage\s*=\s*"(?:[^"\\\n]|\\.)*""#),
+            ("RTT probe accessibilityHint", #"\.accessibilityHint\("Times (?:[^"\\\n]|\\.)*""#),
+        ]
+        for (name, pattern) in required {
+            let found = matches(pattern, in: text)
+            if found.isEmpty { problems.append("\(name) not found") }
+            problems += found.filter { !namesTCP($0) }.map { "\(name) does not say TCP: \($0)" }
+        }
+        return problems
     }
 
     private let rfViews = ["Beckify/Sensors/WiFiStatusView.swift", "Beckify/Sensors/CellularStatusView.swift"]
@@ -191,7 +213,8 @@ final class SensorHonestyLockTests: XCTestCase {
     func testRTTIsTCPRTTNeverPing() throws {
         for path in rfViews {
             let text = try source(path)
-            XCTAssertTrue(text.contains("TCP"), "\(path) must name the probe TCP")
+            let problems = rttCopyProblems(in: text)
+            XCTAssertTrue(problems.isEmpty, "\(path) must name the probe TCP: \(problems)")
             XCTAssertFalse(
                 matches(#"ResultCard\(title: "Link quality \(RTT\)"\)"#, in: text).isEmpty,
                 "\(path) must title the RTT card \"Link quality (RTT)\""
@@ -244,6 +267,30 @@ final class SensorHonestyLockTests: XCTestCase {
         XCTAssertEqual(Self.literalPowerReadings(in: #"Text("RSRP −98")"#).count, 1)
         XCTAssertEqual(Self.literalPowerReadings(in: #"Text("Signal 3.5dB")"#).count, 1)
         XCTAssertTrue(Self.literalPowerReadings(in: #"Text("Percent and four bars. Not dBm.")"#).isEmpty)
+
+        // A metric name followed by an interpolated value is caught; honest negated copy is not.
+        XCTAssertEqual(Self.literalPowerReadings(in: #"Text("RSRP \(Int(model.signalStrength ?? 0) - 98)")"#).count, 1)
+        XCTAssertEqual(Self.literalPowerReadings(in: #"Text("rssi: \(value)")"#).count, 1)
+        XCTAssertEqual(Self.literalPowerReadings(in: #"Text("Sinr=\(value)")"#).count, 1)
+        XCTAssertTrue(Self.literalPowerReadings(in: #"Text("Gauge is radio type, not RSRP.")"#).isEmpty)
+        XCTAssertTrue(Self.literalPowerReadings(in: #"Text("Apps cannot read RSRP, RSRQ, SINR, RSSI, or dBm.")"#).isEmpty)
+
+        // TCP in identifiers does not satisfy the RTT lock once the displayed copy says UDP.
+        let honestRTT = """
+        let probe = TCPConnectProbe()
+        let gate = TCPProbeCompletionGate()
+        var rttMessage = "TCP connect time to a host."
+        Button("Measure RTT") {}.accessibilityHint("Times a TCP connect to the chosen host.")
+        """
+        XCTAssertEqual(rttCopyProblems(in: honestRTT), [])
+        let udpRTT = """
+        let probe = TCPConnectProbe()
+        let gate = TCPProbeCompletionGate()
+        var rttMessage = "UDP connect time to a host."
+        Button("Measure RTT") {}.accessibilityHint("Times a UDP connect to the chosen host.")
+        """
+        XCTAssertTrue(udpRTT.contains("TCP"))
+        XCTAssertEqual(rttCopyProblems(in: udpRTT).count, 3)
 
         // Every ping occurrence is checked, not just the first negated one.
         XCTAssertEqual(Self.unnegatedPings(in: "Measures ICMP ping. Not ICMP ping."), 1)
