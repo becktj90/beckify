@@ -20,7 +20,7 @@ const GAME_META: Record<string, GameMeta> = {
     accent: "#40bad6",
     glyph: "▲",
   },
-  "/games/number-blocks": {
+  "/games/cube-squad": {
     mode: "Kids' math game",
     input: "Touch + voices",
     accent: "#f59e0b",

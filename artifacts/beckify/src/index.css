@@ -656,7 +656,7 @@ html.game-immersive-open body {
   overscroll-behavior: none;
 }
 
-/* Cube Squad page lock (see NumberBlocks.tsx): the game page is mounted
+/* Cube Squad page lock (see CubeSquad.tsx): the game page is mounted
    with this class for its whole lifetime, not just in immersive mode, so
    the host page has no vertical scroll path at all and a scroll gesture
    cannot reveal the browser address bar. The shell is exactly 100dvh and

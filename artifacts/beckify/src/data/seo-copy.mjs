@@ -67,6 +67,8 @@ export const RETIRED_REDIRECTS = [
   ["games/hexgl", "/games/kestrel-heavy/"],
   ["games/pup-planet", "/games/kestrel-heavy/"],
   ["games/toot-troopers", "/games/kestrel-heavy/"],
+  ["games/number-blocks", "/games/cube-squad/"],
+  ["games/number-blocks/privacy", "/games/cube-squad/privacy/"],
   ["made-in-america", "/toolbox/"],
   ["toolbox/look-check", "/toolbox/"],
 ];
@@ -154,12 +156,12 @@ export const PAGE_SEO = {
     description:
       "Kestrel Heavy privacy policy: the iPhone and iPad rocket game collects no data. No accounts, ads, analytics or Game Center; saves stay on your device; voices are pre-recorded.",
   },
-  "/games/number-blocks": {
+  "/games/cube-squad": {
     title: "Play Cube Squad — kids' math game",
     description:
       "Play Cube Squad in the browser: a talking cube math game for kids — count, build, add, subtract, multiply, and share, up to 1,000. Visual and audio-led, no reading needed, no install.",
   },
-  "/games/number-blocks/privacy": {
+  "/games/cube-squad/privacy": {
     title: "Cube Squad privacy policy — collects nothing",
     description:
       "Cube Squad privacy policy: the kids' math game collects no data — no accounts, no ads, no analytics, no third-party SDKs. A name typed at the start stays only in the page's memory for that session.",
@@ -184,8 +186,8 @@ export const STATIC_ROUTE_PATHS = [
   "games",
   "games/kestrel-heavy",
   "games/kestrel-heavy/privacy",
-  "games/number-blocks",
-  "games/number-blocks/privacy",
+  "games/cube-squad",
+  "games/cube-squad/privacy",
   "games/new-glenn-runner",
   // Legacy redirects only (see generate-static-routes.mjs). Not in sitemap.
   "gear",
@@ -291,7 +293,13 @@ export function pageSeo(path) {
 export function seoForStaticRoute(route) {
   if (route === "games/new-glenn-runner") return PAGE_SEO["/games/kestrel-heavy"];
   const retired = RETIRED_REDIRECTS.find(([from]) => from === route);
-  if (retired) return retired[1].startsWith("/games/") ? PAGE_SEO["/games/kestrel-heavy"] : PAGE_SEO["/toolbox/"];
+  if (retired) {
+    const dest = retired[1];
+    if (dest.startsWith("https://")) {
+      return { title: "Beckify Shop", description: "Electrical engineering and math inspired goods from Beckify." };
+    }
+    return PAGE_SEO[dest] ?? PAGE_SEO[dest.replace(/\/$/, "")] ?? PAGE_SEO["/toolbox/"];
+  }
   if (route === "shop" || route === "store") return { title: "Beckify Shop", description: "Electrical engineering and math inspired goods from Beckify." };
   if (route === "toolbox" || route === "gear" || route === "products") {
     return PAGE_SEO["/toolbox/"];

@@ -95,7 +95,7 @@ const siteContent = fs.readFileSync(path.join(root, 'src/data/site-content.ts'),
 assert.match(siteContent, /name: "Kestrel Heavy"/);
 assert.match(siteContent, /url: "\/games\/kestrel-heavy"/);
 assert.match(siteContent, /name: "Cube Squad"/);
-assert.match(siteContent, /url: "\/games\/number-blocks"/);
+assert.match(siteContent, /url: "\/games\/cube-squad"/);
 const gameNames = [...siteContent.matchAll(/name: "([^"]+)"/g)]
   .map((m) => m[1])
   .filter((name) => name === 'Kestrel Heavy');
@@ -104,13 +104,23 @@ assert.equal(gameNames.length, 1, 'site-content must list Kestrel Heavy exactly 
 const appSrc = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
 assert.match(appSrc, /path="\/games\/kestrel-heavy"/);
 assert.match(appSrc, /path="\/games\/kestrel-heavy\/"/);
+assert.match(appSrc, /path="\/games\/cube-squad"/);
+assert.match(appSrc, /path="\/games\/cube-squad\/"/);
+assert.match(appSrc, /path="\/games\/cube-squad\/privacy"/);
+assert.match(appSrc, /path="\/games\/cube-squad\/privacy\/"/);
 assert.match(appSrc, /path="\/games\/number-blocks"/);
 assert.match(appSrc, /path="\/games\/number-blocks\/"/);
 assert.match(appSrc, /path="\/games\/number-blocks\/privacy"/);
 assert.match(appSrc, /path="\/games\/number-blocks\/privacy\/"/);
+assert.match(appSrc, /<Redirect to="\/games\/cube-squad\/" \/>/);
+assert.match(appSrc, /<Redirect to="\/games\/cube-squad\/privacy\/" \/>/);
 assert.match(appSrc, /path="\/games\/"/);
 assert.match(appSrc, /path="\/games\/new-glenn-runner\/"/);
-assert.doesNotMatch(appSrc, /path="\/games\/(?!kestrel-heavy|number-blocks|new-glenn-runner)[^"]+/);
+assert.doesNotMatch(appSrc, /path="\/games\/(?!kestrel-heavy|number-blocks|new-glenn-runner|cube-squad)[^"]+/);
+assert.ok(fs.existsSync(path.join(root, 'src/pages/cube-squad.tsx')), 'Cube Squad page must stay');
+assert.ok(fs.existsSync(path.join(root, 'public/games/cube-squad/game.html')), 'Cube Squad game assets must stay');
+assert.match(fs.readFileSync(path.join(root, 'public/games/number-blocks/game.html'), 'utf8'), /games\/cube-squad\/game\.html/, 'old game.html path must redirect');
+assert.doesNotMatch(fs.readFileSync(path.join(root, 'src/data/seo-copy.mjs'), 'utf8'), /PAGE_SEO = [\s\S]*"\/games\/number-blocks"/);
 
 const gameSources = walk(gamesDir).filter((file) => /\.(tsx|ts)$/.test(file)).map((file) => fs.readFileSync(file, 'utf8')).join('\n');
 assert.doesNotMatch(gameSources, /games\/kids\/apollo\.png/);
