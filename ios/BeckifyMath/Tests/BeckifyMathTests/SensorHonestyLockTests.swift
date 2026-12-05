@@ -111,6 +111,12 @@ final class SensorHonestyLockTests: XCTestCase {
         return regex.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range) }
     }
 
+    /// String literals that hard-code a power reading, e.g. `"-67 dBm"` or `"RSRP −98"`.
+    static func literalPowerReadings(in text: String) -> [String] {
+        let pattern = #"[-−–]?\d+(?:\.\d+)?\s*dBm?\b|(?:RSSI|RSRP|RSRQ|SINR)\s*[:=]?\s*[-−–]?\d"#
+        return stringLiterals(in: text).filter { $0.range(of: pattern, options: .regularExpression) != nil }
+    }
+
     /// Every "ping" left after removing the allowed negated phrases; any remainder calls RTT a ping.
     static func unnegatedPings(in literal: String) -> Int {
         var rest = literal
@@ -155,6 +161,9 @@ final class SensorHonestyLockTests: XCTestCase {
             // No interpolated value rendered with a power unit, e.g. "\(Format.number(rssi, digits: 0)) dBm".
             let interpolated = Self.interpolatedPowerUnits(in: text)
             XCTAssertTrue(interpolated.isEmpty, "\(path) formats a number as dBm: \(interpolated)")
+            // No hard-coded power reading in any string literal (ResultRow value, Text, etc.).
+            let hardCoded = Self.literalPowerReadings(in: text)
+            XCTAssertTrue(hardCoded.isEmpty, "\(path) hard-codes an RF power reading: \(hardCoded)")
             // No private status-bar scraping or RSSI keys.
             for forbidden in ["UIStatusBar", "statusBarWindow", "signalStrengthBars", "kCTRegistration", "_RSSI"] {
                 XCTAssertFalse(text.contains(forbidden), "\(path) references \(forbidden)")
@@ -229,6 +238,12 @@ final class SensorHonestyLockTests: XCTestCase {
         XCTAssertEqual(Self.interpolatedPowerUnits(in: #"Text("\(Format.number(rssi, digits: 0)) dBm")"#).count, 1)
         XCTAssertEqual(Self.interpolatedPowerUnits(in: #"Text("\(rssi) dBm")"#).count, 1)
         XCTAssertEqual(Self.interpolatedPowerUnits(in: #"Text("\(ms) ms, not dBm")"#).count, 0)
+
+        // Hard-coded power readings in any literal are caught; honest "not dBm" copy is not.
+        XCTAssertEqual(Self.literalPowerReadings(in: #"ResultRow(label: "Strength", value: "-67 dBm")"#).count, 1)
+        XCTAssertEqual(Self.literalPowerReadings(in: #"Text("RSRP −98")"#).count, 1)
+        XCTAssertEqual(Self.literalPowerReadings(in: #"Text("Signal 3.5dB")"#).count, 1)
+        XCTAssertTrue(Self.literalPowerReadings(in: #"Text("Percent and four bars. Not dBm.")"#).isEmpty)
 
         // Every ping occurrence is checked, not just the first negated one.
         XCTAssertEqual(Self.unnegatedPings(in: "Measures ICMP ping. Not ICMP ping."), 1)
