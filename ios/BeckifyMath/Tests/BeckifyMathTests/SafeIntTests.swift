@@ -35,6 +35,9 @@ final class SafeIntTests: XCTestCase {
         XCTAssertEqual(SafeInt.wholeText(-2.5), "-3")
         XCTAssertEqual(SafeInt.wholeText(14.4), "14")
         XCTAssertEqual(SafeInt.wholeText(1e30), "1e+30")
+        XCTAssertEqual(SafeInt.wholeText(1000123456789012), "1000123456789012")
+        XCTAssertEqual(SafeInt.wholeText(1e18), "1000000000000000000")
+        XCTAssertEqual(SafeInt.wholeText(1e20), "100000000000000000000")
         XCTAssertEqual(SafeInt.wholeText(.nan), "—")
         XCTAssertEqual(SafeInt.wholeText(.infinity), "—")
         // Large whole coefficients in a transfer function must print as typed, not saturate.
@@ -56,8 +59,8 @@ final class SafeIntTests: XCTestCase {
         XCTAssertThrowsError(try FlexibleCableAmpacity.evaluate(input))
     }
 
-    func testSolarPanelOverrideOfAHugeNumberIsClampedNotCrashed() throws {
-        let result = try SolarDesign.size(
+    func testSolarPanelOverrideOfAHugeNumberIsRejectedNotCrashedOrTruncated() {
+        XCTAssertThrowsError(try SolarDesign.size(
             scale: .residential,
             latitudeDegrees: 40,
             dailyLoadKwh: 30,
@@ -66,12 +69,13 @@ final class SafeIntTests: XCTestCase {
             tiltDegrees: 35,
             azimuthDegrees: 180,
             panelCountOverride: 1e30
-        )
-        XCTAssertEqual(result.panelCount, SafeInt.limit)
+        )) { error in
+            guard case CalcError.outOfRange = error else { return XCTFail("expected outOfRange, got \(error)") }
+        }
     }
 
-    func testSolarTinyPanelWattageDoesNotCrash() throws {
-        let result = try SolarDesign.size(
+    func testSolarTinyPanelWattageIsRejectedInsteadOfReturningAnUndersizedArray() {
+        XCTAssertThrowsError(try SolarDesign.size(
             scale: .residential,
             latitudeDegrees: 40,
             dailyLoadKwh: 30,
@@ -79,8 +83,42 @@ final class SafeIntTests: XCTestCase {
             panelWatts: 1e-300,
             tiltDegrees: 35,
             azimuthDegrees: 180
+        )) { error in
+            guard case CalcError.outOfRange = error else { return XCTFail("expected outOfRange, got \(error)") }
+        }
+        // A normal system still sizes.
+        XCTAssertNoThrow(try SolarDesign.size(
+            scale: .residential, latitudeDegrees: 40, dailyLoadKwh: 30, peakSunHours: 4.5,
+            panelWatts: 400, tiltDegrees: 35, azimuthDegrees: 180
+        ))
+    }
+
+    func testCountHelperRejectsInsteadOfClamping() throws {
+        XCTAssertEqual(try SafeInt.count(nil, name: "Runs", max: 100), 0)
+        XCTAssertEqual(try SafeInt.count(.nan, name: "Runs", max: 100), 0)
+        XCTAssertEqual(try SafeInt.count(2.9, name: "Runs", max: 100), 2)
+        XCTAssertEqual(try SafeInt.count(100, name: "Runs", max: 100), 100)
+        XCTAssertThrowsError(try SafeInt.count(101, name: "Runs", max: 100))
+        XCTAssertThrowsError(try SafeInt.count(1e19, name: "Runs", max: 100))
+        XCTAssertThrowsError(try SafeInt.count(.infinity, name: "Runs", max: 100))
+    }
+
+    func testHugeMaxParallelRunsIsRejectedBeforeTheSearch() {
+        let input = ConductorCostInput(
+            system: .threePhase,
+            supplyVolts: 480,
+            loadValue: 100,
+            loadUnit: .amps,
+            oneWayFeet: 100,
+            maxParallelRuns: 101
         )
-        XCTAssertEqual(result.panelCount, SafeInt.limit)
+        XCTAssertThrowsError(try ConductorCost.optimize(input))
+    }
+
+    func testSolenoidTurnsAboveTheLimitAreRejected() {
+        XCTAssertThrowsError(try SolenoidDesign.packing(
+            turns: SolenoidDesign.maximumTurns + 1, lengthM: 0.1, meanRadiusM: 0.01, awg: 24
+        ))
     }
 
     func testStatisticsDensityAtAHugeXDoesNotCrashOrHang() {

@@ -58,6 +58,16 @@ public enum SolenoidDesign {
     /// Copper resistivity at ~20 °C, Ω·m.
     public static let copperResistivity = 1.724e-8
 
+    /// Upper bound on a typed winding; a larger number is a typo and would describe a different coil.
+    public static let maximumTurns = 1_000_000
+
+    private static func parseTurns(_ turns: Int) throws -> Int {
+        guard turns <= maximumTurns else {
+            throw CalcError.outOfRange("Turns is too large (maximum \(maximumTurns)).")
+        }
+        return try WholeCount.parse(Double(turns), name: "Turns")
+    }
+
     public static func awgDiameterMetres(_ awg: Int) -> Double {
         // AWG definition: d(in) = 0.005 × 92^((36−n)/39)
         0.005 * pow(92, (36.0 - Double(awg)) / 39.0) * 0.0254
@@ -76,7 +86,7 @@ public enum SolenoidDesign {
         awg: Int,
         insulationFactor: Double = 1.15
     ) throws -> SolenoidPackingResult {
-        let n = try WholeCount.parse(Double(turns), name: "Turns")
+        let n = try parseTurns(turns)
         let length = try Positive.require(lengthM, name: "Coil length")
         let radius = try Positive.require(meanRadiusM, name: "Mean radius")
         guard awg >= -3 && awg <= 40 else {
@@ -129,7 +139,7 @@ public enum SolenoidDesign {
         meanRadiusM: Double,
         relativePermeability: Double
     ) throws -> Double {
-        let n = try WholeCount.parse(Double(turns), name: "Turns")
+        let n = try parseTurns(turns)
         let length = try Positive.require(lengthM, name: "Coil length")
         let radius = try Positive.require(meanRadiusM, name: "Mean radius")
         let mur = try Positive.require(relativePermeability, name: "Relative permeability")
@@ -146,7 +156,7 @@ public enum SolenoidDesign {
         airGapM: Double,
         relativePermeability: Double = 1
     ) throws -> Double {
-        let n = try WholeCount.parse(Double(turns), name: "Turns")
+        let n = try parseTurns(turns)
         let i = try Positive.require(currentAmps, name: "Current")
         let radius = try Positive.require(meanRadiusM, name: "Mean radius")
         let gap = try Positive.require(airGapM, name: "Air gap")
@@ -168,7 +178,7 @@ public enum SolenoidDesign {
     ) throws -> SolenoidDesignResult {
         let length = try Positive.require(lengthM, name: "Coil length")
         let radius = try Positive.require(meanRadiusM, name: "Mean radius")
-        let n = try WholeCount.parse(Double(turns), name: "Turns")
+        let n = try parseTurns(turns)
         let i = try Positive.require(currentAmps, name: "Current")
         let mur = try Positive.require(relativePermeability, name: "Relative permeability")
         guard wireAWG >= -3 && wireAWG <= 40 else {
@@ -307,7 +317,7 @@ public enum SolenoidDesign {
         let b = try Positive.require(targetTesla, name: "Target B")
         let length = try Positive.require(lengthM, name: "Coil length")
         let radius = try Positive.require(meanRadiusM, name: "Mean radius")
-        let n = try WholeCount.parse(Double(turns), name: "Turns")
+        let n = try parseTurns(turns)
         let mur = try Positive.require(relativePermeability, name: "Relative permeability")
         let half = length / 2
         // B(0) = ½ μ₀ μᵣ (N/ℓ) I · [term(+ℓ/2) − term(−ℓ/2)] = ½ μ₀ μᵣ N I / √(R²+(ℓ/2)²)

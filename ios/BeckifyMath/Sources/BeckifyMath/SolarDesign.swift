@@ -227,6 +227,16 @@ public enum SolarDesign {
 
     // MARK: - Array & production
 
+    /// Largest panel count the sizing tool will report; beyond it the inputs (usually panel wattage) are wrong.
+    public static let maximumPanelCount = 1_000_000
+
+    private static func checkedPanelCount(_ x: Double) throws -> Int {
+        guard x.isFinite, x <= Double(maximumPanelCount) else {
+            throw CalcError.outOfRange("Panel count is unrealistically large. Check the panel wattage and the daily load.")
+        }
+        return max(1, Int(x))
+    }
+
     public static func size(
         scale: SolarSystemScale,
         latitudeDegrees: Double,
@@ -278,7 +288,7 @@ public enum SolarDesign {
         let panelCount: Int
         let arrayKw: Double
         if let override = panelCountOverride, override.isFinite, override > 0 {
-            panelCount = max(1, SafeInt.rounded(override))
+            panelCount = try checkedPanelCount(override.rounded())
             arrayKw = Double(panelCount) * watts / 1000
         } else {
             // Array_kW = Daily_kWh / (PSH × η × orientation)
@@ -287,7 +297,7 @@ public enum SolarDesign {
                 throw CalcError.outOfRange("Effective sun hours after losses must be greater than zero.")
             }
             let neededKw = load / denom
-            panelCount = max(1, SafeInt.ceiling(neededKw * 1000 / watts - 1e-9))
+            panelCount = try checkedPanelCount((neededKw * 1000 / watts - 1e-9).rounded(.up))
             arrayKw = Double(panelCount) * watts / 1000
         }
 
