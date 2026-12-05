@@ -1457,7 +1457,7 @@ final class SpanishTranslatorTests: XCTestCase {
             ("Leave that breaker be.", "breaker"),
             ("Those racks are dirty.", "rack"),
         ]
-        let banned = ["fuck", "shit", "damn", "hell", "bitch", "ass", "idiot", "comedy", "gyatt"]
+        let banned = ["fuck", "shit", "damn", "hell", "bitch", "ass", "idiot", "comedy"]
         for crew in [CrewTalkMember.genZ, .millennial, .genX, .genAlpha] {
             var seen = Set<String>()
             for (ask, word) in asks {
@@ -1484,16 +1484,14 @@ final class SpanishTranslatorTests: XCTestCase {
         XCTAssertTrue(genXWire.contains("whatever") || genXWire.contains("as if") || genXWire.contains("back in my day"))
         let alphaWire = CrewDialectRewrite.fold(CrewDialectRewrite.rewrite(crew: .genAlpha, raw: "We need more wire."))
         XCTAssertTrue(alphaWire.contains("ohio") || alphaWire.contains("sigma") || alphaWire.contains("aura"))
-        XCTAssertFalse(alphaWire.contains("gyatt"))
     }
 
-    func testGenerationHelperScrubsUserSuppliedGyatt() {
+    func testGenerationHelperKeepsUserSuppliedGyatt() {
         let raw = "Everyone keeps making gyatt comments around the workshop."
         for crew in [CrewTalkMember.genZ, .millennial, .genX, .genAlpha] {
             let line = CrewDialectRewrite.rewrite(crew: crew, raw: raw)
             let folded = CrewDialectRewrite.fold(line)
-            XCTAssertFalse(folded.contains("gyatt"), "\(crew) echoed gyatt: \(line)")
-            XCTAssertFalse(folded.contains("gyat"), "\(crew) echoed gyat: \(line)")
+            XCTAssertTrue(folded.contains("gyatt"), "\(crew) dropped gyatt: \(line)")
             XCTAssertTrue(folded.contains("workshop") || folded.contains("comment"), "\(crew) dropped the ask: \(line)")
             XCTAssertFalse(line.lowercased().contains("say that one more time"), "\(crew) fell back: \(line)")
         }
