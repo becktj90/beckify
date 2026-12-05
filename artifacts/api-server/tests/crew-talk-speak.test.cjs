@@ -87,3 +87,5 @@ assert.match(speakPrompt, /genZ: "cgSgspJ2msm6clMCkdW9"/);
 assert.match(speakPrompt, /millennial: "bIHbv24MWmeRgasZH58o"/);
 assert.match(speakPrompt, /genX: "CwhRBWXzGAHq8TQ4Fs17"/);
 assert.doesNotMatch(speakPrompt, /yvh7AEPIKjR3FJta17EZ/);
+
+assert.match(speakPrompt, /genAlpha: "TX3LPaxmHKxFdv7VOQHJ"/);

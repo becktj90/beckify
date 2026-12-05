@@ -16,12 +16,14 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
     case sloaneMerritt
     /// Dre Lacey: Spanish -> English in heavy, profane East Oakland / Bay Area slang.
     case dreLacey
-    /// Gen Z helper (Maddie Lowe): Spanish -> English in upbeat, casual, lightly current English.
+    /// Gen Z helper (Kaylee): Spanish -> English in upbeat, casual, heavily current English.
     case genZ
-    /// Millennial helper (Josh Tanner): Spanish -> English in friendly, slightly ironic 2010s phrasing.
+    /// Millennial helper (Tyler): Spanish -> English in friendly, slightly ironic 2010s phrasing.
     case millennial
-    /// Gen X helper (Todd Kessler): Spanish -> English in dry, laid-back, understated 80s/90s phrasing.
+    /// Gen X helper (Gary): Spanish -> English in dry, sarcastic, understated 80s/90s phrasing.
     case genX
+    /// Gen Alpha helper (Jaxon): Spanish -> English in bright, heavily current kid-internet slang.
+    case genAlpha
 
     public static let storageKey = "crewTalk.member"
     /// Playback model sent to `/api/speak`. The key stays on the server.
@@ -43,9 +45,10 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .pearl: return "Pearl"
         case .sloaneMerritt: return "Sloane Merritt"
         case .dreLacey: return "Dre Lacey"
-        case .genZ: return "Maddie Lowe (Gen Z)"
-        case .millennial: return "Josh Tanner (Millennial)"
-        case .genX: return "Todd Kessler (Gen X)"
+        case .genZ: return "Kaylee (Gen Z)"
+        case .millennial: return "Tyler (Millennial)"
+        case .genX: return "Gary (Gen X)"
+        case .genAlpha: return "Jaxon (Gen Alpha)"
         }
     }
 
@@ -61,9 +64,10 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .sloaneMerritt: return "Sloane"
         case .dreLacey: return "Dre"
         // The generation is the visible label on the chips and under the sprite.
-        case .genZ: return "Gen Z"
-        case .millennial: return "Millennial"
-        case .genX: return "Gen X"
+        case .genZ: return "Kaylee"
+        case .millennial: return "Tyler"
+        case .genX: return "Gary"
+        case .genAlpha: return "Jaxon"
         }
     }
 
@@ -82,6 +86,7 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .genZ: return "cgSgspJ2msm6clMCkdW9"
         case .millennial: return "bIHbv24MWmeRgasZH58o"
         case .genX: return "CwhRBWXzGAHq8TQ4Fs17"
+        case .genAlpha: return "TX3LPaxmHKxFdv7VOQHJ"
         }
     }
 
@@ -99,6 +104,7 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .genZ: return "crewGenZ"
         case .millennial: return "crewMillennial"
         case .genX: return "crewGenX"
+        case .genAlpha: return "crewGenAlpha"
         }
     }
 
@@ -116,6 +122,7 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .genZ: return "crewGenZTalk"
         case .millennial: return "crewMillennialTalk"
         case .genX: return "crewGenXTalk"
+        case .genAlpha: return "crewGenAlphaTalk"
         }
     }
 
@@ -130,9 +137,10 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .pearl: return "Warm English. Softens a blunt ask and still makes it."
         case .sloaneMerritt: return "A polished HR lead who turns a blunt ask into a meeting."
         case .dreLacey: return "East Oakland Bay slang. Loud, profane, and hella funny."
-        case .genZ: return "Gen Z (Maddie). Upbeat and casual, with current slang used lightly."
-        case .millennial: return "Millennial (Josh). Friendly and a little ironic, in 2010s internet phrasing."
-        case .genX: return "Gen X (Todd). Dry, laid-back, and understated, in 80s and 90s phrasing."
+        case .genZ: return "Gen Z (Kaylee). Upbeat and casual, with current slang turned up."
+        case .millennial: return "Millennial (Tyler). Friendly and a little ironic, in 2010s internet phrasing, turned up."
+        case .genX: return "Gen X (Gary). Dry, sarcastic, and unbothered, in 80s and 90s phrasing, turned up."
+        case .genAlpha: return "Gen Alpha (Jaxon). Bright and earnest, in current kid internet slang, turned up."
         }
     }
 
@@ -140,14 +148,14 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
     public var speakLanguage: String {
         switch self {
         case .titoSolano, .lupitaReyes, .humbertoArismendi: return "es"
-        case .bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .genZ, .millennial, .genX: return "en"
+        case .bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .genZ, .millennial, .genX, .genAlpha: return "en"
         }
     }
 
     /// Shipped crew are on a direction roster. A hidden voice would be false.
     public var isReleased: Bool {
         switch self {
-        case .bodieHale, .titoSolano, .lupitaReyes, .humbertoArismendi, .humbertoArismendiEnglish, .juniePell, .pearl, .sloaneMerritt, .dreLacey, .genZ, .millennial, .genX:
+        case .bodieHale, .titoSolano, .lupitaReyes, .humbertoArismendi, .humbertoArismendiEnglish, .juniePell, .pearl, .sloaneMerritt, .dreLacey, .genZ, .millennial, .genX, .genAlpha:
             return true
         }
     }
@@ -170,6 +178,7 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .genZ: return 1.0
         case .millennial: return 0.96
         case .genX: return 0.88
+        case .genAlpha: return 1.04
         }
     }
 
@@ -186,6 +195,7 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .genZ: return 1.08
         case .millennial: return 0.98
         case .genX: return 0.90
+        case .genAlpha: return 1.10
         }
     }
 
@@ -202,9 +212,10 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case "pearl": return .pearl
         case "sloanemerritt", "sloane": return .sloaneMerritt
         case "drelacey", "dre": return .dreLacey
-        case "genz", "maddielowe", "maddie": return .genZ
-        case "millennial", "joshtanner", "josh": return .millennial
-        case "genx", "toddkessler", "todd": return .genX
+        case "genz", "kaylee", "maddielowe", "maddie": return .genZ
+        case "millennial", "tyler", "joshtanner", "josh": return .millennial
+        case "genx", "gary", "toddkessler", "todd": return .genX
+        case "genalpha", "jaxon": return .genAlpha
         case "titosolano", "tito": return .titoSolano
         case "lupitareyes", "lupita": return .lupitaReyes
         case "humbertoarismendi", "humberto": return .humbertoArismendi

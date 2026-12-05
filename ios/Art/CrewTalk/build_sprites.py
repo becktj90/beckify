@@ -14,7 +14,7 @@ ROOT = HERE.parents[1]
 XC = ROOT / "Beckify/Assets.xcassets"
 S = 96
 COLUMNS = 8
-CREW = ["crewBodieHale", "crewTitoSolano", "crewLupitaReyes", "crewJuniePell", "crewPearl", "crewSloaneMerritt", "crewDreLacey", "crewHumbertoArismendi", "crewGenZ", "crewMillennial", "crewGenX"]
+CREW = ["crewBodieHale", "crewTitoSolano", "crewLupitaReyes", "crewJuniePell", "crewPearl", "crewSloaneMerritt", "crewDreLacey", "crewHumbertoArismendi", "crewGenZ", "crewMillennial", "crewGenX", "crewGenAlpha"]
 CYAN = (64, 224, 255, 255)
 # Hand-placed mouth pixel (x, y) on each 96x96 base and talk pose. Edit here if a base is redrawn.
 MOUTH = {
@@ -29,6 +29,7 @@ MOUTH = {
     "crewGenZ": ((49, 19), (49, 19)),
     "crewMillennial": ((51, 18), (51, 18)),
     "crewGenX": ((49, 18), (49, 18)),
+    "crewGenAlpha": ((49, 20), (49, 21)),
 }
 MOUTH_DARK = (46, 14, 18, 255)
 MOUTH_IN = (150, 52, 58, 255)

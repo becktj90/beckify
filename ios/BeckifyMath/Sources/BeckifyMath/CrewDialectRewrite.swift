@@ -19,6 +19,7 @@ enum CrewDialectRewrite {
         case .genZ: return genZ(raw)
         case .millennial: return millennial(raw)
         case .genX: return genX(raw)
+        case .genAlpha: return genAlpha(raw)
         }
     }
 
@@ -458,137 +459,180 @@ enum CrewDialectRewrite {
         "we need more wire": "[laughs] Ay, blood, bring me some more motherfuckin' wire, that's hella important, fo shizzle! Quit bullshittin', we finna be done by lunch, you feel me? It's all good in the hood.",
     ]
 
-    // MARK: - Gen Z, Millennial, Gen X
+    // MARK: - Gen Z, Millennial, Gen X, Gen Alpha
     //
     // Workplace-clean generational voices for Spanish -> English. Style is flavor only:
     // the ask, the sentence type, and every detail stay. No profanity, no insults, nothing
-    // about any group. Slang is used lightly and written the way a voice reads it aloud.
-    // Careful with leading words: the guard treats "No ..." or "Don't ..." in the first
-    // clause as a negation, so those markers sit in a later sentence.
+    // about any group, never mean-spirited. Slang is exaggerated and written the way a
+    // voice reads it aloud. Careful with leading words: the guard treats "No ..." or
+    // "Don't ..." in the first clause as a negation, so those markers sit in a later sentence.
 
-    /// Gen Z (Maddie): upbeat, casual, current slang used lightly (lowkey, no cap, for real,
-    /// it's giving, bet, say less).
+    /// Gen Z (Kaylee): upbeat, casual, current slang turned up (lowkey, highkey, no cap,
+    /// it's giving, bussin, for real for real, slay, bet, say less).
     static func genZ(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return "" }
         let cleaned = scrub(trimmed)
-        guard !cleaned.isEmpty else { return "Okay, tell me what you need, for real." }
-        let fallback = "Okay, say that one more time, for real. I'm lowkey lost."
+        guard !cleaned.isEmpty else { return "Okay, tell me what you need, for real for real. No cap." }
+        let fallback = "Okay, say that one more time, for real for real. No cap. I'm lowkey lost."
         let timing = trimmed.lowercased().contains("lunch") ? " before lunch" : ""
         let line: String
         switch CrewRewriteGuard.intent(trimmed) {
         case .cutPower:
-            line = "Okay, the power needs to be cut first, for real. No cap, that's the move."
+            line = "Okay, the power needs to be cut first. No cap. That's highkey the move, for real for real."
         case .conduit:
-            line = "Lowkey, pass me that conduit, for real. Bet, thanks."
+            line = "Lowkey, pass me that conduit. No cap. It's giving handoff, for real for real. Bet."
         case .ladder:
-            line = "Okay, slide that ladder over, for real. Say less, thanks."
+            line = "Okay, slide that ladder over, for real for real. No cap. That would slay."
         case .head:
-            line = "Okay, mind your head up there, for real. No cap."
+            line = "Okay, mind your head up there. No cap. That's highkey important, for real for real."
         case .wire:
-            line = "Lowkey, we're short on wire over here, for real. Bet, thanks."
+            line = "Lowkey we are so short on wire. No cap. It's giving empty-box, for real for real. Bring more. That would slay."
         case .mess:
-            line = "Lowkey, it's a mess in here, for real. It's giving chaos."
+            line = "Lowkey it's a mess in here. No cap. It's giving chaos, for real for real. Not bussin."
         case .feeder:
-            line = "Okay, that feeder needs to go in\(timing), for real. Say less."
+            line = "Okay, that feeder needs to go in\(timing), for real for real. No cap. Say less, slay."
         case .breaker:
-            line = "Okay, let that breaker be, for real. No cap."
+            line = "Okay, let that breaker be. No cap. That's highkey important, for real for real."
         case .racks:
-            line = "Lowkey, those racks need a clean, for real. It's giving dusty."
+            line = "Lowkey those racks need a clean. No cap. It's giving dusty, for real for real. Not bussin."
         case .hold:
-            line = "Okay, keep this steady for a sec, for real. Bet, thanks."
+            line = "Okay, keep this steady for a sec, for real for real. No cap. Bet, slay."
         case .compliment:
-            line = "Lowkey, you're so good at this, for real. No cap."
+            line = "Lowkey you are so good at this. No cap. That's highkey slay, for real for real."
         case .greeting:
-            line = "Hey, hey, good to see you. Lowkey the best part of my day."
+            line = "Hey, hey, good to see you. Lowkey the best vibe, no cap, for real for real."
         case .free:
-            line = "Okay, lowkey, \(voicedWords(cleaned)), for real. Say less."
+            line = "Okay, lowkey, \(voicedWords(cleaned)), for real for real. No cap. Say less."
         case nil:
             line = fallback
         }
         return guarded(line, raw: trimmed, fallback: fallback)
     }
 
-    /// Millennial (Josh): friendly and slightly ironic, 2010s internet phrasing used lightly
-    /// (literally, honestly, totally, I can't even, adulting).
+    /// Millennial (Tyler): friendly and slightly ironic, 2010s internet phrasing turned up
+    /// (literally, I can't even, adulting, totes, that's so random).
     static func millennial(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return "" }
         let cleaned = scrub(trimmed)
-        guard !cleaned.isEmpty else { return "Okay, so, honestly, tell me what you need." }
-        let fallback = "Okay, so, honestly, run that by me one more time. Totally my bad."
+        guard !cleaned.isEmpty else { return "Okay so, honestly, tell me what you need. Totes." }
+        let fallback = "Okay so, honestly, run that by me one more time. I can't even. Totes my bad."
         let timing = trimmed.lowercased().contains("lunch") ? " before lunch" : ""
         let line: String
         switch CrewRewriteGuard.intent(trimmed) {
         case .cutPower:
-            line = "Okay, the power needs to be cut first, literally. Totally the move, honestly."
+            line = "Okay, the power needs to be cut first, literally. I can't even. Totes the move."
         case .conduit:
-            line = "Okay, pass me that conduit, honestly. Totally appreciated."
+            line = "Okay, pass me that conduit, honestly. Totes appreciated."
         case .ladder:
-            line = "Okay, move that ladder over, honestly. Totally appreciated."
+            line = "Okay, move that ladder over, literally. Totes appreciated."
         case .head:
-            line = "Okay, mind your head up there, literally. Totally serious."
+            line = "Okay, mind your head up there, literally. I can't even with that clearance."
         case .wire:
-            line = "Honestly, we're literally short on wire. I can't even."
+            line = "Okay so we're literally out of wire and I can't even. That's so random. Totes need more. Adulting is a lot today."
         case .mess:
-            line = "Okay, it's literally a mess in here. I can't even."
+            line = "Okay, it's literally a mess in here. I can't even. That's so random."
         case .feeder:
-            line = "Honestly, that feeder needs to go in\(timing). Totally adulting over here."
+            line = "Honestly, that feeder needs to go in\(timing). I can't even. Totes adulting over here."
         case .breaker:
-            line = "Okay, let that breaker be, honestly. Totally important."
+            line = "Okay, let that breaker be, literally. Totes important."
         case .racks:
-            line = "Honestly, those racks need a good clean, literally."
+            line = "Honestly, those racks need a good clean, literally. I can't even."
         case .hold:
-            line = "Okay, keep this steady for a second, honestly. Totally appreciated."
+            line = "Okay, keep this steady for a second, honestly. Totes appreciated."
         case .compliment:
-            line = "Honestly, you're literally so good at this. I can't even."
+            line = "Honestly, you're literally so good at this. I can't even. Totes."
         case .greeting:
-            line = "Hey, honestly, good to see you. Totally."
+            line = "Hey, honestly, good to see you. That's so random and I love it. Totes."
         case .free:
-            line = "Okay, so, literally, \(voicedWords(cleaned)). Totally."
+            line = "Okay so, literally, \(voicedWords(cleaned)). I can't even. Totes."
         case nil:
             line = fallback
         }
         return guarded(line, raw: trimmed, fallback: fallback)
     }
 
-    /// Gen X (Todd): dry, laid-back, understated 80s and 90s phrasing used lightly
-    /// (whatever, no biggie, don't sweat it, bummer, rad).
+    /// Gen X (Gary): dry, sarcastic, unbothered 80s and 90s phrasing turned up
+    /// (whatever, meh, back in my day, as if).
     static func genX(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return "" }
         let cleaned = scrub(trimmed)
-        guard !cleaned.isEmpty else { return "Yeah, tell me what you need." }
-        let fallback = "Yeah, say that once more for me. Whatever works."
+        guard !cleaned.isEmpty else { return "Yeah, tell me what you need. Whatever." }
+        let fallback = "Yeah, say that once more for me. Whatever works. Meh."
         let timing = trimmed.lowercased().contains("lunch") ? " before lunch" : ""
         let line: String
         switch CrewRewriteGuard.intent(trimmed) {
         case .cutPower:
-            line = "Yeah, the power needs to be cut first. No biggie, just do it."
+            line = "Yeah, the power needs to be cut first. As if that's optional. Whatever, just do it."
         case .conduit:
-            line = "Yeah, pass me that conduit. No biggie."
+            line = "Yeah, pass me that conduit. Back in my day we didn't have to ask twice. Meh."
         case .ladder:
-            line = "Yeah, shift that ladder over. Whatever works."
+            line = "Yeah, shift that ladder over. Whatever works. Meh."
         case .head:
-            line = "Yeah, mind your head up there. Take it easy."
+            line = "Yeah, mind your head up there. Back in my day we learned that once. Take it easy."
         case .wire:
-            line = "Yeah, we're short on wire. No biggie."
+            line = "Yeah, we're short on wire. As if that wasn't obvious. Bring some more. Back in my day this just showed up. Whatever."
         case .mess:
-            line = "Yeah, it's a mess in here. Bummer."
+            line = "Yeah, it's a mess in here. Not my problem who left it, but it still needs a clean. Meh."
         case .feeder:
-            line = "Yeah, that feeder needs to go in\(timing). Works for me."
+            line = "Yeah, that feeder needs to go in\(timing). Back in my day this was simple. Whatever."
         case .breaker:
-            line = "Yeah, let that breaker be. Take it easy."
+            line = "Yeah, let that breaker be. As if you needed a reminder. Take it easy."
         case .racks:
-            line = "Yeah, those racks need a clean. Whatever, it happens."
+            line = "Yeah, those racks need a clean. Whatever, it happens. Meh."
         case .hold:
-            line = "Yeah, keep this steady for a sec. Appreciate it."
+            line = "Yeah, keep this steady for a sec. Been there. Appreciate it."
         case .compliment:
-            line = "Yeah, you're pretty good at this. Rad."
+            line = "Yeah, you're pretty good at this. Back in my day that took years."
         case .greeting:
-            line = "Hey. Good to see you. Take it easy."
+            line = "Hey. Good to see you. Whatever. Take it easy."
         case .free:
-            line = "Yeah, so, \(voicedWords(cleaned)). No biggie."
+            line = "Yeah, so, \(voicedWords(cleaned)). As if that's new. Whatever."
+        case nil:
+            line = fallback
+        }
+        return guarded(line, raw: trimmed, fallback: fallback)
+    }
+
+    /// Gen Alpha (Jaxon): bright, earnest, current kid internet slang turned up
+    /// (skibidi, sigma, rizz, Ohio, aura points, for real for real). Strictly workplace-clean.
+    static func genAlpha(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        let cleaned = scrub(trimmed)
+        guard !cleaned.isEmpty else { return "Okay, tell me what you need, for real for real. No cap." }
+        let fallback = "Okay, say that one more time, that's so Ohio. No cap. I'm losing aura points."
+        let timing = trimmed.lowercased().contains("lunch") ? " before lunch" : ""
+        let line: String
+        switch CrewRewriteGuard.intent(trimmed) {
+        case .cutPower:
+            line = "Okay, the power needs to be cut first. No cap. That's a sigma move, for real for real."
+        case .conduit:
+            line = "Pass me that conduit. No cap. That's a little fanum tax, for real for real. Sigma."
+        case .ladder:
+            line = "Okay, slide that ladder over. No cap. That's plus aura points, for real for real."
+        case .head:
+            line = "Okay, mind your head up there. No cap. Hitting that would be so Ohio. Keep the aura, for real for real."
+        case .wire:
+            line = "We are out of wire, that is so Ohio. No cap. That's minus aura points. Grab some more and that's a sigma move, for real for real."
+        case .mess:
+            line = "It's a mess in here. No cap. That's so skibidi. That's minus aura points, for real for real."
+        case .feeder:
+            line = "Okay, that feeder needs to go in\(timing). No cap. That's a sigma move, for real for real."
+        case .breaker:
+            line = "Okay, let that breaker be. No cap. Touching it would be so Ohio, for real for real."
+        case .racks:
+            line = "Those racks need a clean. No cap. That's so Ohio. Plus aura points if we clean them, for real for real."
+        case .hold:
+            line = "Okay, keep this steady for a sec. No cap. That's rizz, for real for real."
+        case .compliment:
+            line = "You are so good at this. No cap. That's insane rizz. Plus aura points, for real for real. Sigma."
+        case .greeting:
+            line = "What's good. Six seven. Good to see you, no cap, for real for real."
+        case .free:
+            line = "Okay, \(voicedWords(cleaned)). No cap. That's a sigma move, for real for real."
         case nil:
             line = fallback
         }

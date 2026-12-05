@@ -8,6 +8,7 @@ OUT = pathlib.Path(__file__).parent / "base"
 SIZE = 96
 # Sloane wears navy on navy, so her edge test has to be finer.
 THRESH = {"crewSloaneMerritt": 5}
+COLORS = {"crewGenAlpha": 48}
 def load(name):
     d = XC / f"{name}.imageset"
     if not d.exists():  # portrait not on this branch yet: CREW_PORTRAIT_DIR=/path/with/<name>.jpg
@@ -51,13 +52,13 @@ def base(name, box=None, thr=26):
         flat = np.abs(ra - ra[0, 0]).sum(axis=2) < 10
         ra[flat] = (34, 58, 108)
         rgb = Image.fromarray(ra.astype("uint8"))
-    q = rgb.quantize(colors=24, method=Image.Quantize.MEDIANCUT).convert("RGB")
+    q = rgb.quantize(colors=COLORS.get(name.replace("Talk",""), 24), method=Image.Quantize.MEDIANCUT).convert("RGB")
     out = q.convert("RGBA"); out.putalpha(a)
     return out, bbox
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     only = sys.argv[1:]
-    for n in ["crewBodieHale","crewTitoSolano","crewLupitaReyes","crewJuniePell","crewPearl","crewSloaneMerritt","crewDreLacey","crewHumbertoArismendi","crewGenZ","crewMillennial","crewGenX"]:
+    for n in ["crewBodieHale","crewTitoSolano","crewLupitaReyes","crewJuniePell","crewPearl","crewSloaneMerritt","crewDreLacey","crewHumbertoArismendi","crewGenZ","crewMillennial","crewGenX","crewGenAlpha"]:
         if only and n not in only:
             continue
         thr = THRESH.get(n, 26)
