@@ -6,13 +6,43 @@ import XCTest
 /// "ping", or remove the uncalibrated / not-a-sound-camera disclaimers. Reads the committed SwiftUI
 /// sources (the app target is not linked into BeckifyMath). Not a screenshot or device check.
 final class SensorHonestyLockTests: XCTestCase {
+    /// Committed source with `//` and `/* */` comments removed, so commented-out UI cannot satisfy a check.
     private func source(_ relative: String) throws -> String {
         let ios = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent() // BeckifyMathTests
             .deletingLastPathComponent() // Tests
             .deletingLastPathComponent() // BeckifyMath
             .deletingLastPathComponent() // ios
-        return try String(contentsOf: ios.appendingPathComponent(relative), encoding: .utf8)
+        return Self.strippingComments(try String(contentsOf: ios.appendingPathComponent(relative), encoding: .utf8))
+    }
+
+    /// Removes Swift comments while leaving string literals (e.g. "https://…") intact.
+    static func strippingComments(_ text: String) -> String {
+        let chars = Array(text)
+        var out = ""
+        var i = 0
+        var inString = false
+        while i < chars.count {
+            let c = chars[i]
+            let next: Character? = i + 1 < chars.count ? chars[i + 1] : nil
+            if inString {
+                out.append(c)
+                if c == "\\", let next { out.append(next); i += 2; continue }
+                if c == "\"" { inString = false }
+                i += 1
+            } else if c == "/", next == "/" {
+                while i < chars.count, chars[i] != "\n" { i += 1 }
+            } else if c == "/", next == "*" {
+                i += 2
+                while i + 1 < chars.count, !(chars[i] == "*" && chars[i + 1] == "/") { i += 1 }
+                i += 2
+            } else {
+                if c == "\"" { inString = true }
+                out.append(c)
+                i += 1
+            }
+        }
+        return out
     }
 
     private func matches(_ pattern: String, in text: String) -> [String] {
@@ -24,24 +54,69 @@ final class SensorHonestyLockTests: XCTestCase {
         return regex.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range) }
     }
 
-    /// Position of the first occurrence of `needle` inside the view's `var body` (not the model above it).
-    private func bodyIndex(of needle: String, in text: String, viewStruct: String, file: StaticString = #filePath, line: UInt = #line) -> String.Index? {
+    /// The brace-matched `var body: some View { … }` of `viewStruct` (comments already stripped).
+    static func viewBody(_ viewStruct: String, in text: String) -> Substring? {
         guard let view = text.range(of: "struct \(viewStruct): View"),
-              let body = text.range(of: "var body: some View", range: view.upperBound..<text.endIndex),
-              let hit = text.range(of: needle, range: body.upperBound..<text.endIndex) else {
-            XCTFail("\(viewStruct) body lost \(needle)", file: file, line: line)
-            return nil
+              let decl = text.range(of: "var body: some View", range: view.upperBound..<text.endIndex),
+              let open = text[decl.upperBound...].firstIndex(of: "{") else { return nil }
+        var depth = 0
+        var i = open
+        while i < text.endIndex {
+            if text[i] == "{" { depth += 1 }
+            if text[i] == "}" {
+                depth -= 1
+                if depth == 0 { return text[open...i] }
+            }
+            i = text.index(after: i)
         }
-        return hit.lowerBound
+        return nil
+    }
+
+    /// Every string-interpolated expression (balanced parentheses) that is followed by a power unit,
+    /// e.g. `"\(rssi) dBm"` or `"\(Format.number(rssi, digits: 0)) dBm"`.
+    static func interpolatedPowerUnits(in text: String) -> [String] {
+        let chars = Array(text)
+        var hits: [String] = []
+        var i = 0
+        while i + 1 < chars.count {
+            guard chars[i] == "\\", chars[i + 1] == "(" else { i += 1; continue }
+            var depth = 0
+            var j = i + 1
+            while j < chars.count {
+                if chars[j] == "(" { depth += 1 }
+                if chars[j] == ")" { depth -= 1; if depth == 0 { break } }
+                j += 1
+            }
+            guard j < chars.count else { break }
+            var k = j + 1
+            while k < chars.count, chars[k] == " " || chars[k] == "\u{00A0}" { k += 1 }
+            let tail = String(chars[k..<min(chars.count, k + 4)])
+            if tail.hasPrefix("dBm") || tail.hasPrefix("dB ") || tail.hasPrefix("dB\"") {
+                hits.append(String(chars[i...min(chars.count - 1, k + 2)]))
+            }
+            i = j + 1
+        }
+        return hits
+    }
+
+    /// Every "ping" left after removing the allowed negated phrases; any remainder calls RTT a ping.
+    static func unnegatedPings(in literal: String) -> Int {
+        var rest = literal
+        for allowed in ["not ICMP ping", "cannot send ICMP ping", "cannot ICMP ping", "ICMP ping is not available"] {
+            rest = rest.replacingOccurrences(of: allowed, with: "", options: .caseInsensitive)
+        }
+        guard let regex = try? NSRegularExpression(pattern: #"\bping"#, options: .caseInsensitive) else { return 0 }
+        return regex.numberOfMatches(in: rest, range: NSRange(rest.startIndex..., in: rest))
     }
 
     private let rfViews = ["Beckify/Sensors/WiFiStatusView.swift", "Beckify/Sensors/CellularStatusView.swift"]
 
     func testWiFiPathShowsTheHonestyBannerAboveTheStrengthGauge() throws {
         let wifi = try source("Beckify/Sensors/WiFiStatusView.swift")
-        let banner = bodyIndex(of: "RFHonestyBanner(", in: wifi, viewStruct: "WiFiStatusView")
-        let gauge = bodyIndex(of: "WiFiStrengthGauge(", in: wifi, viewStruct: "WiFiStatusView")
-        if let banner, let gauge { XCTAssertLessThan(banner, gauge, "Wi-Fi honesty banner must sit above the gauge") }
+        let body = try XCTUnwrap(Self.viewBody("WiFiStatusView", in: wifi), "WiFiStatusView body not found")
+        let banner = try XCTUnwrap(body.range(of: "RFHonestyBanner(")?.lowerBound, "Wi-Fi honesty banner removed from the body")
+        let gauge = try XCTUnwrap(body.range(of: "WiFiStrengthGauge(")?.lowerBound, "Wi-Fi gauge missing from the body")
+        XCTAssertLessThan(banner, gauge, "Wi-Fi honesty banner must sit above the gauge")
         XCTAssertTrue(wifi.contains(#"title: "No Wi‑Fi dBm on iOS""#))
         XCTAssertTrue(wifi.contains("App Store apps cannot read RSSI or dBm."))
         XCTAssertTrue(wifi.contains("Percent and four bars use Apple’s 0…1 signalStrength. Not dBm."))
@@ -49,9 +124,10 @@ final class SensorHonestyLockTests: XCTestCase {
 
     func testCellularPathShowsTheHonestyBannerAboveTheGauges() throws {
         let cell = try source("Beckify/Sensors/CellularStatusView.swift")
-        let banner = bodyIndex(of: "RFHonestyBanner(", in: cell, viewStruct: "CellularStatusView")
-        let gauges = bodyIndex(of: "CellularNetworkGauges(", in: cell, viewStruct: "CellularStatusView")
-        if let banner, let gauges { XCTAssertLessThan(banner, gauges, "Cellular honesty banner must sit above the gauges") }
+        let body = try XCTUnwrap(Self.viewBody("CellularStatusView", in: cell), "CellularStatusView body not found")
+        let banner = try XCTUnwrap(body.range(of: "RFHonestyBanner(")?.lowerBound, "Cellular honesty banner removed from the body")
+        let gauges = try XCTUnwrap(body.range(of: "CellularNetworkGauges(")?.lowerBound, "Cellular gauges missing from the body")
+        XCTAssertLessThan(banner, gauges, "Cellular honesty banner must sit above the gauges")
         XCTAssertTrue(cell.contains(#"title: "No cellular dBm on iOS""#))
         XCTAssertTrue(cell.contains("App Store apps cannot read RSRP, RSRQ, SINR, RSSI, or bar-count"))
         XCTAssertTrue(cell.contains("Generation is the reported radio access technology, not RSRP. The other gauge is TCP connect time in milliseconds, not dBm."))
@@ -64,8 +140,8 @@ final class SensorHonestyLockTests: XCTestCase {
             // No result row labelled as a power / quality reading.
             let rows = matches(#"ResultRow\(\s*label:\s*"[^"]*(dBm|RSSI|RSRP|RSRQ|SINR|Signal strength)[^"]*""#, in: text)
             XCTAssertTrue(rows.isEmpty, "\(path) shows an RF power row: \(rows)")
-            // No interpolated value rendered with a power unit, e.g. "\(rssi) dBm".
-            let interpolated = matches(#"\\\([^)\n]*\)\s*(dBm|dB\b)"#, in: text)
+            // No interpolated value rendered with a power unit, e.g. "\(Format.number(rssi, digits: 0)) dBm".
+            let interpolated = Self.interpolatedPowerUnits(in: text)
             XCTAssertTrue(interpolated.isEmpty, "\(path) formats a number as dBm: \(interpolated)")
             // No private status-bar scraping or RSSI keys.
             for forbidden in ["UIStatusBar", "statusBarWindow", "signalStrengthBars", "kCTRegistration", "_RSSI"] {
@@ -89,16 +165,44 @@ final class SensorHonestyLockTests: XCTestCase {
             let text = try source(path)
             XCTAssertTrue(text.contains("TCP"), "\(path) must name the probe TCP")
             XCTAssertTrue(text.contains("Link quality (RTT)"), "\(path) must label the RTT card")
-            // Every “ping” in a string literal must be negated (not ICMP ping / cannot … ping / … is not available).
+            // Every “ping” in a string literal must be negated; each occurrence is checked.
             let literals = matches(#""(?:[^"\\\n]|\\.)*""#, in: text)
-            for literal in literals where literal.range(of: #"\bping\b"#, options: [.regularExpression, .caseInsensitive]) != nil {
-                let negated = literal.range(
-                    of: #"(not ICMP ping|cannot (send )?ICMP ping|ICMP ping is not available|Not ICMP ping)"#,
-                    options: [.regularExpression, .caseInsensitive]
-                ) != nil
-                XCTAssertTrue(negated, "\(path) calls RTT a ping: \(literal.prefix(120))")
+            for literal in literals {
+                XCTAssertEqual(Self.unnegatedPings(in: literal), 0, "\(path) calls RTT a ping: \(literal.prefix(120))")
             }
         }
+    }
+
+    /// The lock helpers reject the regressions they exist for (synthetic mutations, not app source).
+    func testLockHelpersCatchMutations() {
+        // Commented-out banner does not count, but URLs inside strings survive.
+        let commented = """
+        struct FakeView: View {
+            var body: some View {
+                // RFHonestyBanner(title: "x")
+                /* RFHonestyBanner(title: "y") */
+                Text("https://beckify.com")
+                WiFiStrengthGauge(strength: nil, onWiFi: true)
+            }
+            private var other: some View { RFHonestyBanner(title: "z") }
+        }
+        """
+        let stripped = Self.strippingComments(commented)
+        let body = Self.viewBody("FakeView", in: stripped)
+        XCTAssertNotNil(body)
+        XCTAssertNil(body?.range(of: "RFHonestyBanner("), "commented or out-of-body banner must not count")
+        XCTAssertTrue(stripped.contains("https://beckify.com"))
+
+        // Nested-parenthesis interpolation followed by dBm is caught.
+        XCTAssertEqual(Self.interpolatedPowerUnits(in: #"Text("\(Format.number(rssi, digits: 0)) dBm")"#).count, 1)
+        XCTAssertEqual(Self.interpolatedPowerUnits(in: #"Text("\(rssi) dBm")"#).count, 1)
+        XCTAssertEqual(Self.interpolatedPowerUnits(in: #"Text("\(ms) ms, not dBm")"#).count, 0)
+
+        // Every ping occurrence is checked, not just the first negated one.
+        XCTAssertEqual(Self.unnegatedPings(in: "Measures ICMP ping. Not ICMP ping."), 1)
+        XCTAssertEqual(Self.unnegatedPings(in: "Not ICMP ping and not RSRP."), 0)
+        XCTAssertEqual(Self.unnegatedPings(in: "App Store apps cannot send ICMP ping."), 0)
+        XCTAssertEqual(Self.unnegatedPings(in: "Ping the gateway"), 1)
     }
 
     func testNoiseMeterAndAcousticImagerKeepTheirDisclaimers() throws {
