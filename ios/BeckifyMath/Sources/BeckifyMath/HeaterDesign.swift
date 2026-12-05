@@ -111,9 +111,20 @@ public enum HeaterDesign {
 
         var size: String?
         var ocpd: Int?
-        if let pick = try? WireAmpacity.smallestConductor(loadAmps: design, material: material) {
-            size = pick.size
-            ocpd = NECTables.nextStandardOCPD(design)
+        // `design` already carries the 1.25 continuous factor. Conductor and device are chosen together
+        // so 240.4(D) holds (14 AWG Cu never gets a 20 A device).
+        if let pick = try? WireAmpacity.selectBranchConductor(
+            loadAmps: design,
+            ocpdBasisAmps: design,
+            material: material,
+            insulation: .c75,
+            termination: .c75,
+            ambientC: 30,
+            currentCarryingCount: 3,
+            continuousLoad: false
+        ) {
+            size = pick.selection.selected.size
+            ocpd = pick.ocpdAmps
         }
 
         return HeaterElectricalResult(
