@@ -15,9 +15,9 @@ final class ToolLayoutPolicyTests: XCTestCase {
         XCTAssertTrue(ToolLayoutPolicy.stacksLabelAndValue(accessibilitySize: true))
         XCTAssertTrue(ToolLayoutPolicy.stacksSecondaryActions(accessibilitySize: true))
         XCTAssertTrue(ToolLayoutPolicy.capsStickyAnswerHeight(accessibilitySize: true))
-        XCTAssertGreaterThan(
+        XCTAssertNil(
             ToolLayoutPolicy.exampleLabelLineLimit(accessibilitySize: true),
-            ToolLayoutPolicy.exampleLabelLineLimit(accessibilitySize: false)
+            "a long Example label must wrap, not truncate, at accessibility sizes"
         )
     }
 }

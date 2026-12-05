@@ -108,8 +108,9 @@ final class NavigationTests: XCTestCase {
 }
 
 /// #491: a Field tool stays usable at the largest accessibility text size. Calculate must be on screen
-/// and hittable, and Reset / Example must be reachable by scrolling. Runs in the navigation CI job
-/// (iPhone 16 simulator). On a Mac: select the BeckifyUITests scheme test `LargeTextLayoutTests`, or
+/// and hittable, and Reset / Example must be reachable by scrolling. Runs in the navigation CI job on
+/// the iPhone 16 simulator (393 pt wide), so CI does not cover the 320–375 pt compact widths; for those,
+/// run it by hand on a Mac, e.g.
 /// `xcodebuild -project ios/Beckify.xcodeproj -scheme Beckify -destination 'platform=iOS Simulator,name=iPhone SE (3rd generation)' CODE_SIGNING_ALLOWED=NO test -only-testing:BeckifyUITests/LargeTextLayoutTests`.
 final class LargeTextLayoutTests: XCTestCase {
     private let app = XCUIApplication()
@@ -144,17 +145,18 @@ final class LargeTextLayoutTests: XCTestCase {
         XCTAssertTrue(element("stickyAnswerBar").waitForExistence(timeout: 5), "answer bar did not appear")
         XCTAssertTrue(calculate.isHittable, "the answer bar must not push Calculate off screen")
 
-        reveal(app.buttons.matching(identifier: "resetButton").firstMatch)
+        // Reset sits above Example when stacked, so search back up the form.
+        reveal(app.buttons.matching(identifier: "resetButton").firstMatch, scrollingUp: true)
     }
 
     private func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    private func reveal(_ target: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+    private func reveal(_ target: XCUIElement, scrollingUp: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
         for _ in 0..<20 {
             if target.exists && target.isHittable { return }
-            app.swipeUp()
+            if scrollingUp { app.swipeDown() } else { app.swipeUp() }
         }
         XCTFail("Could not reach \(target)", file: file, line: line)
     }

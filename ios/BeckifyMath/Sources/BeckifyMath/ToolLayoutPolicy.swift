@@ -15,9 +15,10 @@ public enum ToolLayoutPolicy {
         accessibilitySize
     }
 
-    /// Example button label lines. More room at accessibility sizes, since it is full-width there.
-    public static func exampleLabelLineLimit(accessibilitySize: Bool) -> Int {
-        accessibilitySize ? 4 : 2
+    /// Example button label lines. `nil` (unlimited) at accessibility sizes, where the button is
+    /// full-width and stacked, so a long example label wraps instead of truncating on a compact phone.
+    public static func exampleLabelLineLimit(accessibilitySize: Bool) -> Int? {
+        accessibilitySize ? nil : 2
     }
 
     /// The sticky answer bar caps its height (scrolling inside) at accessibility sizes so it cannot

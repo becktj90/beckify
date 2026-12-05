@@ -27,7 +27,8 @@ math tests do not exercise SwiftUI, VoiceOver, or system file pickers.
     Example full-width, and `StickyAnswerBar` caps its height (scrolling inside)
     so the sticky Calculate bar stays on screen (`ToolLayoutPolicy`). UI check:
     `LargeTextLayoutTests` in `BeckifyUITests/NavigationTests.swift` (Voltage Drop
-    at AX XXXL on the CI iPhone 16 simulator). This checkbox stays open until
+    at AX XXXL on the CI iPhone 16 simulator, 393 pt wide; compact 320–375 pt
+    widths are not in CI). This checkbox stays open until
     someone runs it on a compact iPhone and an iPad.
 - [ ] Test light and dark appearance, Increase Contrast, and Button Shapes.
   Status must not rely on color alone.
