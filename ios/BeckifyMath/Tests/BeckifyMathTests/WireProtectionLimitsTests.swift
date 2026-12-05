@@ -96,4 +96,26 @@ final class WireProtectionLimitsTests: XCTestCase {
         XCTAssertTrue(r.nextSizeUpAllowed)
         XCTAssertEqual(r.recommendedOCPD, 350)
     }
+
+    // MARK: Branch helper uses the same ceiling as `evaluate`
+
+    func testBranchHelperNeverPairsADeviceAboveTheConductorsStandardRating() throws {
+        // 200 A load with a 250 A device basis: 3/0 Cu (200 A, a standard rating) may not take 250 A.
+        let pick = try WireAmpacity.selectBranchConductor(
+            loadAmps: 200, ocpdBasisAmps: 250, material: .copper, insulation: .c75, termination: .c75
+        )
+        // 4/0 Cu is 230 A, not a standard rating, so 240.4(B) allows the next size up (250 A).
+        XCTAssertEqual(pick.selection.selected.size, "4/0")
+        XCTAssertEqual(pick.ocpdAmps, 250)
+        XCTAssertTrue(pick.upsizedForProtection)
+    }
+
+    func testBranchHelperThrowsInsteadOfReturningAnUnprotectablePair() {
+        // 500 A load with a 900 A device basis: 1000 kcmil Cu (545 A) cannot carry a 1,000 A device (240.4(C)).
+        XCTAssertThrowsError(try WireAmpacity.selectBranchConductor(
+            loadAmps: 500, ocpdBasisAmps: 900, material: .copper, insulation: .c75, termination: .c75
+        )) { error in
+            guard case CalcError.notListed = error else { return XCTFail("expected notListed, got \(error)") }
+        }
+    }
 }

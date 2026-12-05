@@ -456,18 +456,21 @@ public enum WireAmpacity {
                 return BranchConductorSelection(selection: selection, ocpdAmps: nil, upsizedForProtection: upsized)
             }
             let size = selection.selected.size
-            var protectable = true
-            if let smallMax = smallConductorMaxOCPD(size: size, material: material), ocpd > smallMax {
-                protectable = false
-            }
-            if ocpd > nextSizeUpLimitAmps, Double(ocpd) > selection.selected.usableTotal + 1e-9 {
-                protectable = false
-            }
-            if protectable {
+            // Same ceiling `evaluate` applies: 240.4(D) small-conductor cap, the conductor's own standard rating,
+            // 240.4(B)(3) next-size-up only up to 800 A, and ampacity >= device above 800 A (240.4(C)).
+            let ceiling = ocpdGuidance(
+                usableTotal: selection.selected.usableTotal,
+                requiredAmpacity: nil,
+                size: size,
+                material: material
+            ).conductorCeiling
+            if let ceiling, ocpd <= ceiling {
                 return BranchConductorSelection(selection: selection, ocpdAmps: ocpd, upsizedForProtection: upsized)
             }
             guard let larger = nextLargerSize(after: size, material: material) else {
-                return BranchConductorSelection(selection: selection, ocpdAmps: ocpd, upsizedForProtection: upsized)
+                throw CalcError.notListed(
+                    "No listed \(material.displayName) conductor can be protected by a \(ocpd) A device for this load under 240.4. Reduce the load or split the circuit."
+                )
             }
             minimumSize = larger
             upsized = true
