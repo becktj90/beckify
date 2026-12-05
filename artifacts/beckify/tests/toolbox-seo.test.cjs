@@ -34,7 +34,7 @@ async function main() {
 
   assert.match(generator, /FAQPage/);
   assert.match(generator, /toolDocumentDescription/);
-  assert.equal(seo.RETIRED_REDIRECTS.length, 9);
+  assert.equal(seo.RETIRED_REDIRECTS.length, 11);
   for (const [from, to] of seo.RETIRED_REDIRECTS) {
     assert.ok(seo.STATIC_ROUTE_PATHS.includes(from), from);
     assert.ok(routes.includes("RETIRED_REDIRECTS"), "static routes use the retired list");
