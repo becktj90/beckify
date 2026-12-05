@@ -722,6 +722,16 @@
         }
       }
     },
+    "Legal": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legal"
+          }
+        }
+      }
+    },
     "Length": {
       "localizations": {
         "es": {
@@ -1002,6 +1012,16 @@
         }
       }
     },
+    "Opens the privacy policy in your browser": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la política de privacidad en el navegador"
+          }
+        }
+      }
+    },
     "Optional.": {
       "localizations": {
         "es": {
@@ -1118,6 +1138,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Asistente de potencia"
+          }
+        }
+      }
+    },
+    "Privacy Policy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Política de privacidad"
           }
         }
       }
