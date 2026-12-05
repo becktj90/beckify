@@ -132,8 +132,10 @@ public enum LoadWorksheet {
             case .lighting:
                 lighting += va
             case .continuous:
-                other += va
-                continuousExtra += va * 0.25 // already at 100%; add 25% for continuous
+                // NEC 210.19(A)(1) / 215.2(A)(1) / 230.42(A): continuous loads count at 125%.
+                // `continuousExtra` is the 25% that was added, reported separately for display.
+                other += va * 1.25
+                continuousExtra += va * 0.25
             case .motor:
                 other += va * 1.25
             case .receptacle, .other:
@@ -159,7 +161,7 @@ public enum LoadWorksheet {
             amps: amps,
             voltage: v,
             phases: phases,
-            formula: "Σ lighting → Table 220.42 DF; other/motor/continuous as coded; I = VA / (√3·V) or VA/V"
+            formula: "Σ lighting → Table 220.42 DF; motor ×125%; continuous ×125%; I = VA / (√3·V) or VA/V"
         )
     }
 }

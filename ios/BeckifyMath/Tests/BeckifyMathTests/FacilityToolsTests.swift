@@ -287,6 +287,43 @@ final class LoadWorksheetTests: XCTestCase {
     }
 }
 
+extension LoadWorksheetTests {
+    /// Regression: the 25% continuous adder was computed but never added to the demand.
+    /// 10 kVA continuous at 208 V 3Φ must size for 12.5 kVA = 34.7 A (not 27.8 A).
+    func testContinuousLoadCountsAt125Percent() throws {
+        let r = try LoadWorksheet.calculate(
+            rows: [LoadWorksheetRow(description: "Sign", type: .continuous, vaEach: 10_000)],
+            occupancy: .other,
+            voltage: 208,
+            phases: 3
+        )
+        XCTAssertEqual(r.connectedVA, 10_000, accuracy: 1e-9)
+        XCTAssertEqual(r.continuousAddVA, 2_500, accuracy: 1e-9)
+        XCTAssertEqual(r.otherDemandVA, 12_500, accuracy: 1e-9)
+        XCTAssertEqual(r.totalDemandVA, 12_500, accuracy: 1e-9)
+        XCTAssertEqual(r.amps, 12_500 / (3.0.squareRoot() * 208), accuracy: 1e-9)
+        XCTAssertEqual(r.amps, 34.69, accuracy: 0.01)
+    }
+
+    func testMixedContinuousAndNoncontinuousLoads() throws {
+        let r = try LoadWorksheet.calculate(
+            rows: [
+                LoadWorksheetRow(description: "Receptacles", type: .receptacle, vaEach: 6_000),
+                LoadWorksheetRow(description: "Signs", type: .continuous, quantity: 2, vaEach: 2_000),
+                LoadWorksheetRow(description: "Lighting", type: .lighting, vaEach: 3_000),
+            ],
+            occupancy: .other,
+            voltage: 240,
+            phases: 1,
+            sparePercent: 10
+        )
+        // 6,000 + 4,000 × 1.25 + 3,000 = 14,000 VA demand; +10% spare = 15,400 VA; ÷ 240 V = 64.17 A.
+        XCTAssertEqual(r.totalDemandVA, 14_000, accuracy: 1e-9)
+        XCTAssertEqual(r.grandTotalVA, 15_400, accuracy: 1e-9)
+        XCTAssertEqual(r.amps, 15_400.0 / 240, accuracy: 1e-9)
+    }
+}
+
 final class CableScheduleTests: XCTestCase {
     func testSequentialIDsAndCSV() throws {
         let r = try CableSchedule.generate(
