@@ -43,6 +43,15 @@ assert.match(speakPrompt, /style: 0\.8/);
 assert.match(speakPrompt, /speed: 0\.9/);
 assert.match(speakPrompt, /CrewTalkMember\.voiceID/);
 assert.match(elevenProvider, /BODIE_ELEVEN_VOICE_SETTINGS/);
+assert.match(speakPrompt, /GEN_Z_ELEVEN_VOICE_SETTINGS/);
+assert.match(speakPrompt, /MILLENNIAL_ELEVEN_VOICE_SETTINGS/);
+assert.match(speakPrompt, /GEN_X_ELEVEN_VOICE_SETTINGS/);
+assert.match(speakPrompt, /GEN_ALPHA_ELEVEN_VOICE_SETTINGS/);
+assert.match(speakPrompt, /GEN_Z_ELEVEN_VOICE_SETTINGS = \{[\s\S]*?stability: 0,/);
+assert.match(speakPrompt, /MILLENNIAL_ELEVEN_VOICE_SETTINGS = \{[\s\S]*?stability: 0\.5,/);
+assert.match(elevenProvider, /CREW_TALK_ELEVEN_VOICES\.genZ/);
+assert.match(elevenProvider, /GEN_Z_ELEVEN_VOICE_SETTINGS/);
+
 
 assert.match(speakRoute, /shouldUseElevenLabsSpeak/);
 assert.match(speakRoute, /https:\/\/api\.openai\.com\/v1\/audio\/speech/);

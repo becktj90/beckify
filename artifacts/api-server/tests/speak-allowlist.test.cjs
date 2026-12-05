@@ -19,6 +19,10 @@ const CREW = {
   pearl: "xDnrPZyqSbomyfOcnNpu",
   sloaneMerritt: "qMmZtYs7EKOOIm0u211n",
   lupitaReyes: "iGXRQ0smdhSFlb6iV1Pr",
+  genZ: "cgSgspJ2msm6clMCkdW9",
+  millennial: "bIHbv24MWmeRgasZH58o",
+  genX: "CwhRBWXzGAHq8TQ4Fs17",
+  genAlpha: "TX3LPaxmHKxFdv7VOQHJ",
 };
 /** Retired voice id. It was allowlisted before and must now fail before any provider call. */
 const RETIRED_VOICE = "uYsaRSYDSuxmtyipO9Qt";
@@ -34,6 +38,34 @@ const JUNIE_SETTINGS = {
   similarity_boost: 0.72,
   style: 1,
   speed: 0.64,
+  use_speaker_boost: true,
+};
+const GEN_Z_SETTINGS = {
+  stability: 0,
+  similarity_boost: 0.80,
+  style: 0.50,
+  speed: 1.02,
+  use_speaker_boost: true,
+};
+const MILLENNIAL_SETTINGS = {
+  stability: 0.5,
+  similarity_boost: 0.78,
+  style: 0.42,
+  speed: 0.97,
+  use_speaker_boost: true,
+};
+const GEN_X_SETTINGS = {
+  stability: 0.5,
+  similarity_boost: 0.82,
+  style: 0.36,
+  speed: 0.90,
+  use_speaker_boost: true,
+};
+const GEN_ALPHA_SETTINGS = {
+  stability: 0,
+  similarity_boost: 0.76,
+  style: 0.55,
+  speed: 1.08,
   use_speaker_boost: true,
 };
 
@@ -224,6 +256,24 @@ async function main() {
     const sloane = await speakEleven(port, CREW.sloaneMerritt);
     assert.equal(sloane.voice_settings, undefined);
     assert.equal(sloane.seed, 50505);
+
+    const kaylee = await speakEleven(port, CREW.genZ);
+    assert.deepEqual(kaylee.voice_settings, GEN_Z_SETTINGS);
+    const tylerOverride = await postJson(port, {
+      text: "Need more wire.",
+      voice: CREW.millennial,
+      model: "eleven_v3",
+      stability: 0.99,
+      style: 0.1,
+      speed: 1.4,
+    });
+    assert.equal(tylerOverride.status, 200, JSON.stringify(tylerOverride.json));
+    const tylerPayload = JSON.parse(calls[calls.length - 1].init.body);
+    assert.deepEqual(tylerPayload.voice_settings, MILLENNIAL_SETTINGS);
+    const gary = await speakEleven(port, CREW.genX);
+    assert.deepEqual(gary.voice_settings, GEN_X_SETTINGS);
+    const jaxon = await speakEleven(port, CREW.genAlpha);
+    assert.deepEqual(jaxon.voice_settings, GEN_ALPHA_SETTINGS);
 
     const longRetiredBefore = calls.length;
     const longRetired = await postJson(port, {
