@@ -25,8 +25,17 @@ public enum ConduitFillAvailability {
     }
 
     /// Message for a saved insulation raw value this version does not list (no silent THHN).
+    /// An empty raw value means the saved row carried no insulation at all.
     public static func unlistedInsulationNotice(raw: String) -> String {
-        "Saved insulation “\(raw)” is not in Chapter 9 Table 5. Pick a listed insulation — Beckify will not substitute another row."
+        if raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "A saved conductor row has no insulation. Pick a listed insulation — Beckify will not assume THHN."
+        }
+        return "Saved insulation “\(raw)” is not in Chapter 9 Table 5. Pick a listed insulation — Beckify will not substitute another row."
+    }
+
+    /// Menu label for an insulation raw value that does not resolve to a listed kind.
+    public static func unresolvedInsulationLabel(raw: String) -> String {
+        raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Not set — pick one" : "Unlisted “\(raw)” — pick one"
     }
 
     /// One conductor row as the view stores it: the insulation stays a raw string so an unknown

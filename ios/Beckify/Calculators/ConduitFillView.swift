@@ -87,7 +87,7 @@ struct ConduitFillView: View {
                 set: { if let picked = $0 { raw.wrappedValue = picked.rawValue } }
             ),
             options: ConductorInsulationKind.allCases.map { Optional($0) }
-        ) { $0?.displayName ?? "Unlisted “\(raw.wrappedValue)” — pick one" }
+        ) { $0?.displayName ?? ConduitFillAvailability.unresolvedInsulationLabel(raw: raw.wrappedValue) }
     }
 
     private var inputFingerprint: String {
@@ -457,6 +457,8 @@ struct ConduitFillView: View {
 
     private func applyIncomingHandoff() {
         guard let seed = ConductorHandoff.consume() else { return }
+        // The handoff fills the Same size fields, so show (and validate) that mode instead of stale mixed groups.
+        mode = .same
         size = seed.size
         if seed.parallelRuns > 1 {
             qty = "\(max(3, seed.parallelRuns) + 1)"
@@ -529,12 +531,13 @@ struct ConduitFillView: View {
               let raw = try? JSONSerialization.jsonObject(with: data) as? [[String: String]],
               !raw.isEmpty
         else { return }
-        // Unknown insulation stays raw (flagged by `availabilityNotices`, Calculate blocked) until picked.
+        // Unknown or missing insulation stays raw ("" when absent), flagged by `availabilityNotices`
+        // with Calculate blocked, until the user picks a listed one. Never a silent THHN.
         mixedRows = raw.map { dict in
             MixedRow(
                 qty: dict["qty"] ?? "1",
                 size: dict["size"] ?? "12",
-                insulationRaw: dict["insul"] ?? ConductorInsulationKind.thhn.rawValue
+                insulationRaw: dict["insul"] ?? ""
             )
         }
     }
