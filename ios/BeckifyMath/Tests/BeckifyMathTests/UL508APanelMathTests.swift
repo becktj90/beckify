@@ -172,9 +172,11 @@ final class UL508APanelMathTests: XCTestCase {
         XCTAssertTrue(SCCRComponentKind.busBar.assumptionNote.contains("SB4.1") || UL508APanelMath.assumedSCCRLabel.contains("SB4.1"))
 
         let group = try PanelBranchSizing.group(motorFLCs: [10, 8, 6], device: .inverseTimeBreaker)
+        // 250% of 10 A is 25 A, already a standard rating, so the group ceiling is 25+8+6=39 A and
+        // the largest standard rating at or below that is 35 A, not the next rating (40 A).
         XCTAssertEqual(group.rawAmps, 39, accuracy: 1e-9)
-        XCTAssertEqual(group.nextStandardAmps, 40)
-        XCTAssertEqual(group.tapMinAmps, 4, accuracy: 1e-9)
+        XCTAssertEqual(group.nextStandardAmps, 35)
+        XCTAssertEqual(group.tapMinAmps, 3.5, accuracy: 1e-9)
         XCTAssertEqual(group.motors.map(\.loadSideMinAmps), [12.5, 10, 7.5])
     }
 
@@ -263,5 +265,28 @@ final class UL508APanelMathTests: XCTestCase {
         XCTAssertTrue(PanelNameplate.prompts.contains { $0.id == "sccr" })
         XCTAssertTrue(PanelNameplate.prompts.contains { $0.id == "enclosure" })
         XCTAssertTrue(PanelNameplate.prompts.contains { $0.id == "diagram" })
+    }
+
+    func testGroupDeviceDoesNotRoundUpPastThe43053Ceiling() throws {
+        // 12 A at 250% is 30 A (already standard) plus 8 A = 38 A ceiling. Next-size-up of 38 is 40 A,
+        // which exceeds 430.53(C)(4). The tool must recommend 35 A.
+        let group = try PanelBranchSizing.group(motorFLCs: [12, 8], device: .inverseTimeBreaker)
+        XCTAssertEqual(group.rawAmps, 38, accuracy: 1e-9)
+        XCTAssertEqual(group.nextStandardAmps, 35)
+        XCTAssertEqual(group.tapMinAmps, 3.5, accuracy: 1e-9)
+
+        // Next-size-up applies to the largest motor only: 10 A at 175% is 17.5 A → 20 A, plus 8 A = 28 A,
+        // so the group device is 25 A (not 30 A from rounding 17.5+8=25.5 up, and not 20 A from skipping next-size-up).
+        let fuses = try PanelBranchSizing.group(motorFLCs: [10, 8], device: .timeDelayFuse)
+        XCTAssertEqual(fuses.rawAmps, 28, accuracy: 1e-9)
+        XCTAssertEqual(fuses.nextStandardAmps, 25)
+    }
+
+    func testInstantaneousTripIsAMaximumSettingNotAStandardDevice() throws {
+        let branch = try PanelBranchSizing.singleMotor(flc: 14, device: .instantaneousBreaker)
+        XCTAssertEqual(branch.percent, 800)
+        XCTAssertEqual(branch.rawAmps, 112, accuracy: 1e-9)
+        XCTAssertNil(branch.nextStandardAmps)
+        XCTAssertTrue(branch.notes.contains { $0.contains("listed combination") })
     }
 }

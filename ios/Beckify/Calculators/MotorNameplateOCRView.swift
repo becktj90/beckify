@@ -391,7 +391,8 @@ struct MotorNameplateOCRView: View {
                     horsepower: r.horsepower,
                     overloadAmps: r.overload.amps,
                     overloadPercent: r.overload.percent,
-                    scpdAmps: r.scpd.nextStandardAmps,
+                    scpdValue: r.scpd.displayAmpsText,
+                    scpdCaption: r.scpd.displayCaption,
                     conductorSize: r.suggestedConductorSize
                 )
                 .opacity(necSession.isStale ? 0.72 : 1)
@@ -401,7 +402,13 @@ struct MotorNameplateOCRView: View {
                     Text(r.sizingCurrentBasis).font(Theme.TypeRole.help).foregroundStyle(Theme.muted)
                     ResultRow(label: "Overload max", value: "\(Format.number(r.overload.amps, digits: 1)) A (\(Format.number(r.overload.percent, digits: 0))%)", emphasis: true, tone: Theme.good)
                     ResultRow(label: "OL article", value: "\(r.overload.article) — \(r.overload.reason)", tone: Theme.muted)
-                    ResultRow(label: "SCPD max", value: "\(Format.number(r.scpd.rawAmps, digits: 1)) A → \(r.scpd.nextStandardAmps.map(String.init) ?? "—") A", emphasis: true, tone: Theme.copper)
+                    ResultRow(label: "SCPD max", value: r.scpd.resultRowText, emphasis: true, tone: Theme.copper)
+                    if r.scpd.nextStandardAmps == nil {
+                        Text("Instantaneous-trip breakers use this as a maximum setting (430.52(C)(3)), and only as part of a listed combination motor controller.")
+                            .font(Theme.TypeRole.help)
+                            .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     ResultRow(label: "Conductor ≥", value: "\(Format.amps(r.conductorRequiredAmps))" + (r.suggestedConductorSize.map { " → \($0) AWG/kcmil" } ?? ""))
                 }
                 .opacity(necSession.isStale ? 0.72 : 1)

@@ -939,10 +939,13 @@ public enum PanelBranchSizing {
         if device == .classCCFuse {
             notes.append("Class CC is planned on the nontime-delay percentage for this motor type. Confirm the fuse is the device the controller was evaluated with.")
         }
+        if device == .instantaneousBreaker {
+            notes.append("The instantaneous-trip value is a maximum setting (430.52(C)(3)), not a standard device rating. Instantaneous-trip breakers are for use only as part of a listed combination motor controller.")
+        }
         return BranchMotorResult(
             percent: percent,
             rawAmps: raw,
-            nextStandardAmps: NECTables.nextStandardOCPD(raw),
+            nextStandardAmps: device == .instantaneousBreaker ? nil : NECTables.nextStandardOCPD(raw),
             conductorMinAmps: MotorFLA.conductorAmps(fla: current),
             overloadPercent: overload.pct,
             overloadAmps: current * overload.pct / 100,
@@ -959,14 +962,18 @@ public enum PanelBranchSizing {
         let currents = try motorFLCs.map { try Positive.require($0, name: "Motor FLC") }
         let largest = currents.max() ?? 0
         let rest = currents.reduce(0, +) - largest
-        let raw = largest * device.percentOfLargest / 100 + rest
-        let standard = NECTables.nextStandardOCPD(raw)
-        let deviceAmps = Double(standard ?? 0)
-        let tapBasis = standard == nil ? raw : deviceAmps
+        // 430.53(C)(4): the group device cannot exceed the 430.52 maximum for the largest
+        // motor (including a permitted next-size-up on that motor alone) plus the other FLCs.
+        let largestRaw = largest * device.percentOfLargest / 100
+        let largestCeiling = Self.standardDeviceCeiling(forRawAmps: largestRaw)
+        let raw = largestCeiling + rest
+        let standard = NECTables.largestStandardOCPD(atOrBelow: raw)
+        let tapBasis = standard.map(Double.init) ?? raw
         let notes = [
             "Every power device in the group has to be marked for group installation, and the group device cannot exceed that marking.",
             "Tap conductors to each manual controller are planned at not less than one tenth of the group branch device.",
             "On the load side of a manual controller marked for tap protection, plan the conductors at not less than 125% of that motor FLC.",
+            "The group device is the largest standard rating at or below the 430.53(C)(4) maximum, not the next rating above it.",
         ]
         return GroupMotorResult(
             largestFLC: largest,
@@ -975,9 +982,21 @@ public enum PanelBranchSizing {
             nextStandardAmps: standard,
             tapMinAmps: tapBasis / 10,
             motors: currents.map { GroupMotorTap(flc: $0, loadSideMinAmps: MotorFLA.conductorAmps(fla: $0)) },
-            formula: "Group device ≤ %·largest FLC + other motor FLCs; tap ≥ 1/10 of that device",
+            formula: "Group device ≤ (430.52 max for largest motor) + other motor FLCs; pick the largest standard rating at or below that ceiling; tap ≥ 1/10 of that device",
             notes: notes
         )
+    }
+
+    /// 430.52 planning value for one motor: the percentage itself when it is already a
+    /// standard rating, otherwise the next higher standard rating when one is listed.
+    static func standardDeviceCeiling(forRawAmps raw: Double) -> Double {
+        if let exact = NECTables.largestStandardOCPD(atOrBelow: raw), abs(Double(exact) - raw) <= 1e-9 {
+            return Double(exact)
+        }
+        if let next = NECTables.nextStandardOCPD(raw) {
+            return Double(next)
+        }
+        return raw
     }
 }
 

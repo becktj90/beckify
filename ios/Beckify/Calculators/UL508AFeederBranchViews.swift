@@ -345,7 +345,7 @@ struct UL508ABranchView: View {
                 BranchRow(label: "Tap minimum", value: Format.amps(group.tapMinAmps)),
             ]
             if let standard = group.nextStandardAmps {
-                rows.insert(BranchRow(label: "Next standard device", value: "\(standard) A"), at: 2)
+                rows.insert(BranchRow(label: "Largest permitted device", value: "\(standard) A"), at: 2)
             }
             for (index, motor) in group.motors.enumerated() {
                 rows.append(BranchRow(label: "Motor \(index + 1) load-side", value: "≥ \(Format.amps(motor.loadSideMinAmps))"))

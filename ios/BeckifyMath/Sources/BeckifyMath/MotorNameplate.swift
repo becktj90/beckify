@@ -50,6 +50,26 @@ public struct MotorSCPDResult: Equatable, Sendable {
     public var article: String
     public var motorTypeLabel: String
     public var deviceLabel: String
+
+    /// One-decimal raw planning value, e.g. "112.0".
+    public var rawAmpsText: String { String(format: "%.1f", rawAmps) }
+
+    /// Standard device rating, or the raw maximum setting when there is none
+    /// (instantaneous-trip, 430.52(C)(3)).
+    public var displayAmpsText: String {
+        if let next = nextStandardAmps { return "\(next) A" }
+        return "\(rawAmpsText) A maximum setting"
+    }
+
+    public var displayCaption: String {
+        nextStandardAmps == nil ? "SCPD maximum setting" : "SCPD"
+    }
+
+    /// Result-row text: "35.0 A → 35 A", or "112.0 A maximum setting".
+    public var resultRowText: String {
+        if let next = nextStandardAmps { return "\(rawAmpsText) A → \(next) A" }
+        return "\(rawAmpsText) A maximum setting"
+    }
 }
 
 public struct LockedRotorResult: Equatable, Sendable {
@@ -237,7 +257,8 @@ public enum MotorNameplate {
             scpd: MotorSCPDResult(
                 percent: scpdPct,
                 rawAmps: scpdRaw,
-                nextStandardAmps: NECTables.nextStandardOCPD(scpdRaw),
+                // 430.52(C)(3): the instantaneous-trip setting is a maximum, not a standard device rating.
+                nextStandardAmps: device == .instantaneousBreaker ? nil : NECTables.nextStandardOCPD(scpdRaw),
                 article: "NEC Table 430.52",
                 motorTypeLabel: motorType.label,
                 deviceLabel: device.label

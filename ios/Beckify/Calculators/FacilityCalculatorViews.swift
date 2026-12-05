@@ -478,7 +478,8 @@ struct MotorNameplateView: View {
                     horsepower: r.horsepower,
                     overloadAmps: r.overload.amps,
                     overloadPercent: r.overload.percent,
-                    scpdAmps: r.scpd.nextStandardAmps,
+                    scpdValue: r.scpd.displayAmpsText,
+                    scpdCaption: r.scpd.displayCaption,
                     conductorSize: r.suggestedConductorSize
                 )
                 .opacity(session.isStale ? 0.72 : 1)
@@ -489,7 +490,18 @@ struct MotorNameplateView: View {
                     ResultRow(label: "Overload max", value: "\(Format.number(r.overload.amps, digits: 1)) A (\(Format.number(r.overload.percent, digits: 0))%)", emphasis: true, tone: Theme.good)
                     ResultRow(label: "OL article", value: "\(r.overload.article) — \(r.overload.reason)", tone: Theme.muted)
                     ResultRow(label: "OL next higher", value: "\(Format.number(r.overloadNext.amps, digits: 1)) A (\(Format.number(r.overloadNext.percent, digits: 0))%)")
-                    ResultRow(label: "SCPD max", value: "\(Format.number(r.scpd.rawAmps, digits: 1)) A → \(r.scpd.nextStandardAmps.map(String.init) ?? "—") A", emphasis: true, tone: Theme.copper)
+                    ResultRow(
+                        label: "SCPD max",
+                        value: r.scpd.resultRowText,
+                        emphasis: true,
+                        tone: Theme.copper
+                    )
+                    if r.scpd.nextStandardAmps == nil {
+                        Text("Instantaneous-trip breakers use this as a maximum setting (430.52(C)(3)), and only as part of a listed combination motor controller.")
+                            .font(Theme.TypeRole.help)
+                            .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     ResultRow(label: "Conductor ≥", value: "\(Format.amps(r.conductorRequiredAmps))" + (r.suggestedConductorSize.map { " → \($0) AWG/kcmil" } ?? ""))
                 }
                 .opacity(session.isStale ? 0.72 : 1)
@@ -525,7 +537,7 @@ struct MotorNameplateView: View {
                         inputs: ["FLA": fla, "Table FLC": String(r.tableFullLoadAmps), "HP": hp, "V": volts, "Phases": phases, "SF": sf, "Rise": rise, "Motor type": motorType, "SCPD device": device, "Code": code],
                         outputs: [
                             "OL": Format.number(r.overload.amps, digits: 1),
-                            "SCPD": r.scpd.nextStandardAmps.map(String.init) ?? "",
+                            "SCPD": r.scpd.nextStandardAmps.map(String.init) ?? Format.number(r.scpd.rawAmps, digits: 1),
                         ]
                     ))
                 }
@@ -560,7 +572,7 @@ struct MotorNameplateView: View {
 
     private var sticky: String? {
         guard let r = session.displayedResult else { return nil }
-        return "OL \(Format.number(r.overload.amps, digits: 1)) A · SCPD \(r.scpd.nextStandardAmps.map { "\($0) A" } ?? "—")"
+        return "OL \(Format.number(r.overload.amps, digits: 1)) A · SCPD \(r.scpd.displayAmpsText)"
     }
 
     private var copyText: String? { sticky }
