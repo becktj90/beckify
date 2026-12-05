@@ -111,6 +111,9 @@ final class AppStoreListingCatalogTests: XCTestCase {
     /// Off-grid deep-link ids (`hiddenTools`). The listing names them only as "not listed" / part of another tool.
     static let hiddenToolIDs: Set<String> = ["powerWizard", "phasorDiagram"]
 
+    /// Closing Description paragraph. Checked verbatim so dropping "not" cannot pass.
+    static let designAidDisclaimer = "This app is a design aid. It is not a PE stamp, an AEE stamp, a permit, an inspection, a calibrated instrument, or a substitute for the National Electrical Code, AS/NZS 3000, AS/NZS 3008, or a qualified engineer."
+
     /// Website-only studios. The app listing must not claim them as in-app tools.
     static let websiteOnlyTerms = ["LQR", "Kalman"]
 
@@ -229,17 +232,21 @@ final class AppStoreListingCatalogTests: XCTestCase {
         for phrase in ["outdoor mode", "high-contrast mode", "high contrast mode", "sunlight mode", "glove mode"] {
             XCTAssertFalse(lower.contains(phrase), "listing claims a mode the app does not ship: \(phrase)")
         }
-        // "Sound level meter" / "SLM" may only appear negated ("not a … sound level meter").
-        for term in ["sound level meter", "slm"] {
-            var search = lower.startIndex..<lower.endIndex
-            while let hit = lower.range(of: term, range: search) {
-                let from = lower.index(hit.lowerBound, offsetBy: -40, limitedBy: lower.startIndex) ?? lower.startIndex
-                let before = lower[from..<hit.lowerBound]
-                XCTAssertTrue(before.contains("not"), "listing claims a calibrated \(term)")
-                search = hit.upperBound..<lower.endIndex
-            }
+        // "Sound level meter" / "SLM" may only appear with the negation attached to the term itself
+        // ("Not an SLM", "not a calibrated sound level meter"); an unrelated earlier "not" does not count.
+        let ns = description as NSString
+        let term = try NSRegularExpression(pattern: #"(?i)\b(SLM|sound level meter)\b"#)
+        let negated = try NSRegularExpression(pattern: #"(?i)\bnot (an? )?(calibrated |class [12] )?$"#)
+        for hit in term.matches(in: description, range: NSRange(location: 0, length: ns.length)) {
+            let from = max(0, hit.range.location - 30)
+            let before = ns.substring(with: NSRange(location: from, length: hit.range.location - from))
+            let attached = negated.firstMatch(in: before, range: NSRange(location: 0, length: (before as NSString).length)) != nil
+            XCTAssertTrue(attached, "listing claims an SLM without an attached negation: …\(before)\(ns.substring(with: hit.range))")
         }
-        XCTAssertTrue(description.contains("not a PE stamp"), "Description must keep the design-aid line")
-        XCTAssertTrue(description.contains("a calibrated instrument"), "Description must keep the not-a-calibrated-instrument line")
+        // The closing design-aid paragraph must survive intact (its negation included).
+        XCTAssertTrue(
+            description.contains(Self.designAidDisclaimer),
+            "Description lost the closing design-aid disclaimer"
+        )
     }
 }
