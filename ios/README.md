@@ -61,7 +61,7 @@ ios/
 - Receptacle Selector (NEMA / IEC 60309 / international household / Meltric through 400 A, schematic pinout, cited public PNs — design aid). AS/NZS ranks AS/NZS 3112 Type I ahead of other household faces near 230 V. The list is not copied into a second tool.
 - Receptacles per Circuit (NEMA 5-20R daisy-chained on one 120 V branch circuit: 220.14(I) 180 VA count — 13 on 20 A, 10 at 80 % continuous — dwelling common-practice range with no NEC count limit (220.14(J), 210.11(C) dedicated circuits), planned load vs 80 %, far-receptacle voltage drop reusing the Voltage Drop math, 210.21(B)(3) and 240.4(D) checks, pigtail / through-feed and 314.16 box-fill notes. Section numbers only; 2023 NEC; the AHJ governs.)
 - Short-Circuit Current, Circular Mils, Load & Demand Factors
-- NEC Circuit Calculator (design current, derated conductor, VD, OCPD — live one-shot calc, not paperwork). When phase and amps imply a feeder ground, a NEC 2023 Table 250.122 EGC is shown. A service grounding electrode conductor is Table 250.66, not this row.
+- NEC Circuit Calculator (design current, derated conductor, VD, OCPD — live one-shot calc, not paperwork). When phase and amps imply a feeder ground, a NEC 2023 Table 250.122 EGC is shown. A service grounding electrode conductor is Table 250.66, not this row. A design current of 100 A or less uses the 60 °C termination column unless the equipment is marked for 75 °C (110.14(C)(1)); motor branches use 75 °C.
 - IS Loop Verifier (Entity Concept Voc/Isc/Ca/La vs device + cable)
 
 Wire Size & Ampacity, Flexible Cable Ampacity, Conduit Fill (including the Count EGC toggle), Cable Ladder, Equipment Grounding, Motor FLA, Conductor Cost, Conductor Length, NEC Circuit, Load Calculation Worksheet, and Motor Nameplate Analyzer stay on their NEC tables when AS/NZS is selected. The banner names that. Conduit Fill also shows the AS/NZS 3000 Appendix C C6.2 space factor as guidance and does not relabel the pass/fail. Equipment Grounding does not relabel Table 250.122 as an AS/NZS earth.
@@ -129,7 +129,7 @@ Wire Size & Ampacity, Flexible Cable Ampacity, Conduit Fill (including the Count
 - Instrumentation Amp (3-op-amp G = 1 + 2R/Rg, or 4-resistor difference amp)
 - ADC / DAC & Sampling (LSB, quantization SNR, Nyquist, optional DAC code-to-voltage)
 - RF Power & Link, Number Base Converter
-- Heater Design Wizard (resistive heater current, leg R, element wire length)
+- Heater Design Wizard (resistive heater current, leg R, element wire length; the suggested conductor uses 60 °C terminals at a 125% design current of 100 A or less unless the equipment is marked for 75 °C)
 - Solenoid Design Wizard (winding pack, B/L/force plots, copper loss)
 - EMP / EMC Shielding (skin depth, sheet SE, Faraday loop, aperture — protection-side educational)
 - E-Bike Torque / RPM (shaft torque or RPM from W / kW / hp)

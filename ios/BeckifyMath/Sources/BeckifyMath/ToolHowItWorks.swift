@@ -604,6 +604,7 @@ public enum ToolHowItWorksCatalog {
             context: "Nichrome / Kanthal element planning for wye or delta.",
             bullets: [
                 "I and R from watts and volts. Length from resistivity and gauge.",
+                "125% design current ≤100 A uses 60 °C terminals unless equipment is marked 75 °C (110.14(C)(1)). Over 100 A uses 75 °C.",
                 "Not a thermal FEM or a listing. Verify the alloy datasheet.",
             ]
         ),
@@ -620,6 +621,7 @@ public enum ToolHowItWorksCatalog {
             context: "Branch or feeder when you want ampacity, VD, and breaker together.",
             bullets: [
                 "Chains the same identities as the standalone ampacity and VD tools.",
+                "Design current ≤100 A uses 60 °C terminals unless equipment is marked 75 °C (110.14(C)(1)). Over 100 A and Design B/C/D motors use 75 °C.",
                 "Feeder EGC is NEC 2023 Table 250.122 from the OCPD. A service GEC is Table 250.66.",
                 "Design aid — not a panel schedule or a stamped calc package.",
             ]

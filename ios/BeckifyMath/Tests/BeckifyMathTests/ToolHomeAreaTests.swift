@@ -295,4 +295,24 @@ final class ToolHomeAreaTests: XCTestCase {
         XCTAssertEqual(mapped["jumperR"], "0.01")
         XCTAssertEqual(mapped["qty"], "3")
     }
+
+    func testMarked75CRestoreDefaultsMissingToFalseAndWritesTrue() {
+        let missingHeater = ToolHomeAreaPolicy.booleanStoredFields(
+            toolID: "heaterDesign",
+            inputs: ["W": "9600", "V": "240"]
+        )
+        XCTAssertEqual(missingHeater["marked75C"], false)
+
+        let marked = ToolHomeAreaPolicy.booleanStoredFields(
+            toolID: "necCircuit",
+            inputs: ["kW": "10", "V": "208", "marked75C": "true"]
+        )
+        XCTAssertEqual(marked["marked75C"], true)
+
+        let unmarked = ToolHomeAreaPolicy.booleanStoredFields(
+            toolID: "necCircuit",
+            inputs: ["kW": "10", "marked75C": "false"]
+        )
+        XCTAssertEqual(unmarked["marked75C"], false)
+    }
 }

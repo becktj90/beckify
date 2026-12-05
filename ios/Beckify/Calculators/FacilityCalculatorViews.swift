@@ -580,12 +580,13 @@ struct HeaterDesignView: View {
     @StoredInput(.heaterDesign, "coilDia", default: "8") private var coilDia
     @StoredInput(.heaterDesign, "coilGap", default: "1") private var coilGap
     @StoredInput(.heaterDesign, "jobName", default: "Heater design") private var jobName
+    @StoredToggle(.heaterDesign, "marked75C", default: false) private var equipmentMarked75C
     @State private var session = ExplicitCalculationState<HeaterElectricalResult>()
     @State private var elementSession = ExplicitCalculationState<HeaterElementResult>()
     @State private var successTick = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var inputFingerprint: String { "\(watts)|\(volts)|\(phase)|\(conn)|\(awg)|\(rho)|\(coilDia)|\(coilGap)" }
+    private var inputFingerprint: String { "\(watts)|\(volts)|\(phase)|\(conn)|\(awg)|\(rho)|\(coilDia)|\(coilGap)|\(equipmentMarked75C)" }
 
     private var selectedMaterial: HeaterMaterial {
         HeaterMaterials.material(id: material) ?? HeaterMaterials.material(matching: rho.parsedDouble)
@@ -628,6 +629,13 @@ struct HeaterDesignView: View {
             NumberField(title: "Line voltage", unit: "V", text: $volts, fieldID: "volts", onSubmit: calculate)
             MenuField(title: "Phase", selection: $phase, options: HeaterPhase.allCases.map(\.rawValue)) { HeaterPhase(rawValue: $0)?.label ?? $0 }
             MenuField(title: "Connection", selection: $conn, options: HeaterConnection.allCases.map(\.rawValue)) { HeaterConnection(rawValue: $0)?.label ?? $0 }
+            Toggle("Equipment marked for 75 °C", isOn: $equipmentMarked75C)
+                .tint(Theme.accent)
+                .frame(minHeight: Theme.touchTarget)
+            Text("Loads of 100 A or less use the 60 °C column unless the equipment is listed for 75 °C (110.14(C)(1)).")
+                .font(Theme.TypeRole.help)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
             NumberField(title: "Element AWG", unit: "", text: $awg, fieldID: "awg", onSubmit: calculate)
             MenuField(title: "Element material", selection: $material, options: HeaterMaterials.all.map(\.id)) { id in
                 HeaterMaterials.material(id: id)?.label ?? id
@@ -663,12 +671,12 @@ struct HeaterDesignView: View {
                 onCalculate: calculate,
                 onReset: {
                     watts = ""; volts = ""; phase = "3ph"; conn = "wye"; awg = "18"; rho = "1.09"
-                    material = "nichrome80"; coilDia = "8"; coilGap = "1"
+                    material = "nichrome80"; coilDia = "8"; coilGap = "1"; equipmentMarked75C = false
                     session.reset(); elementSession.reset()
                 },
                 onExample: {
                     watts = "9000"; volts = "480"; phase = "3ph"; conn = "wye"; awg = "18"; rho = "1.09"
-                    material = "nichrome80"; coilDia = "8"; coilGap = "1"
+                    material = "nichrome80"; coilDia = "8"; coilGap = "1"; equipmentMarked75C = false
                     session.prepareForNewInputs(); elementSession.prepareForNewInputs()
                 },
                 exampleTitle: "9 kW, 480 V 3Ø wye, Nichrome 18 AWG"
@@ -696,7 +704,7 @@ struct HeaterDesignView: View {
                     ResultRow(label: "Leg resistance", value: "\(Format.number(r.legResistanceOhms, digits: 2)) Ω")
                     ResultRow(label: "Design current (×1.25)", value: Format.amps(r.designAmps), tone: Theme.copper)
                     if let size = r.suggestedConductorSize {
-                        ResultRow(label: "Suggested conductor", value: "\(size) Cu 75°C", tone: Theme.good)
+                        ResultRow(label: "Suggested conductor", value: "\(size) Cu · \(r.termination.displayName) terminals", tone: Theme.good)
                     }
                     if let ocpd = r.suggestedOCPD {
                         ResultRow(label: "Suggested OCPD", value: "\(ocpd) A")
@@ -739,7 +747,7 @@ struct HeaterDesignView: View {
                     jobs.save(SavedJob(
                         name: jobName,
                         toolID: .heaterDesign,
-                        inputs: ["W": watts, "V": volts, "ph": phase],
+                        inputs: ["W": watts, "V": volts, "ph": phase, "marked75C": equipmentMarked75C ? "true" : "false"],
                         outputs: ["I": Format.amps(r.lineAmps), "Rleg": Format.number(r.legResistanceOhms, digits: 2)]
                     ))
                 }
@@ -776,7 +784,8 @@ struct HeaterDesignView: View {
                 totalWatts: watts.parsedDouble ?? .nan,
                 lineVolts: volts.parsedDouble ?? .nan,
                 phase: HeaterPhase(rawValue: phase) ?? .three,
-                connection: HeaterConnection(rawValue: conn) ?? .wye
+                connection: HeaterConnection(rawValue: conn) ?? .wye,
+                equipmentMarked75C: equipmentMarked75C
             )
         }
         if let elec = session.displayedResult {
@@ -1007,11 +1016,12 @@ struct NECCircuitView: View {
     @StoredInput(.necCircuit, "ambient", default: "30") private var ambient
     @StoredInput(.necCircuit, "loadType", default: "continuous") private var loadType
     @StoredInput(.necCircuit, "jobName", default: "NEC circuit") private var jobName
+    @StoredToggle(.necCircuit, "marked75C", default: false) private var equipmentMarked75C
     @State private var session = ExplicitCalculationState<NECCircuitResult>()
     @State private var successTick = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var inputFingerprint: String { "\(fla)|\(kw)|\(volts)|\(phases)|\(pf)|\(dist)|\(ambient)|\(loadType)" }
+    private var inputFingerprint: String { "\(fla)|\(kw)|\(volts)|\(phases)|\(pf)|\(dist)|\(ambient)|\(loadType)|\(equipmentMarked75C)" }
 
     var body: some View {
         ToolScaffold(
@@ -1025,7 +1035,7 @@ struct NECCircuitView: View {
                 symbolic: "I_des = FLA×mult; ampacity ≥ I_des; VD = φ·K·I·L/CM",
                 substituted: substituted,
                 meaning: "One-shot branch/feeder sketch: design current, derated ampacity pick, voltage drop, and OCPD. Leave FLA blank to compute from kW.",
-                citation: "NEC 210.19 / 215.2 continuous, Table 310.16, 310.15(B)(1), 310.15(C)(1). VD uses field K near 75 °C, not Ch.9 Table 9. Design aid."
+                citation: "NEC 210.19 / 215.2 continuous, Table 310.16, 310.15(B)(1), 310.15(C)(1), 110.14(C)(1). VD uses field K near 75 °C, not Ch.9 Table 9. Design aid."
             )
 
             NumberField(title: "FLA (optional)", unit: "A", text: $fla, optional: true, fieldID: "fla", onSubmit: calculate)
@@ -1038,15 +1048,24 @@ struct NECCircuitView: View {
             MenuField(title: "Load type", selection: $loadType, options: NECCircuitLoadType.allCases.map(\.rawValue)) {
                 NECCircuitLoadType(rawValue: $0)?.label ?? $0
             }
+            Toggle("Equipment marked for 75 °C", isOn: $equipmentMarked75C)
+                .tint(Theme.accent)
+                .frame(minHeight: Theme.touchTarget)
+            Text("Loads of 100 A or less use the 60 °C column unless the equipment is listed for 75 °C (110.14(C)(1)). Motor branches use 75 °C (Design B, C, or D).")
+                .font(Theme.TypeRole.help)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
 
             CalculatorActionBar(
                 onCalculate: calculate,
                 onReset: {
                     fla = ""; kw = ""; volts = "480"; phases = "3"; pf = "90"; dist = ""; ambient = "30"; loadType = "continuous"
+                    equipmentMarked75C = false
                     session.reset()
                 },
                 onExample: {
                     fla = ""; kw = "15"; volts = "480"; phases = "3"; pf = "90"; dist = "150"; ambient = "30"; loadType = "continuous"
+                    equipmentMarked75C = false
                     session.prepareForNewInputs()
                 },
                 exampleTitle: "15 kW, 480 V 3Ø, 150 ft, continuous"
@@ -1103,7 +1122,7 @@ struct NECCircuitView: View {
                     jobs.save(SavedJob(
                         name: jobName,
                         toolID: .necCircuit,
-                        inputs: ["kW": kw, "V": volts, "ft": dist],
+                        inputs: ["kW": kw, "V": volts, "ft": dist, "marked75C": equipmentMarked75C ? "true" : "false"],
                         outputs: ["size": r.conductorSize, "OCPD": r.ocpdAmps.map(String.init) ?? ""]
                     ))
                 }
@@ -1123,7 +1142,8 @@ struct NECCircuitView: View {
                 powerFactor: (pf.parsedDouble ?? .nan) / 100,
                 loadType: NECCircuitLoadType(rawValue: loadType) ?? .continuous,
                 oneWayFeet: dist.parsedDouble ?? .nan,
-                ambientC: ambient.parsedDouble ?? 30
+                ambientC: ambient.parsedDouble ?? 30,
+                equipmentMarked75C: equipmentMarked75C
             )
         }
         if session.displayedResult != nil, !session.isStale, !reduceMotion { successTick += 1 }

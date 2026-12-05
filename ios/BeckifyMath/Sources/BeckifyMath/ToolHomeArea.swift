@@ -63,6 +63,31 @@ public enum ToolHomeAreaPolicy {
     /// Best-effort map from saved-job input labels to `ToolInputStore` field ids.
     /// Unknown keys are returned unchanged so a partial restore can still write
     /// anything that already matches a stored field name. Never throws.
+    /// Toggle fields restored as real Booleans in `UserDefaults` (see `booleanStoredFields`).
+    /// Missing keys default to `false` so an older job cannot inherit a later session's toggle.
+    private static let booleanFields: [String: [String]] = [
+        "heaterDesign": ["marked75C"],
+        "necCircuit": ["marked75C"],
+    ]
+
+    /// Boolean fields for a tool, with missing keys defaulting to `false`.
+    public static func booleanStoredFields(
+        toolID: String,
+        inputs: [String: String]
+    ) -> [String: Bool] {
+        let mapped = storedFields(toolID: toolID, inputs: inputs)
+        var out: [String: Bool] = [:]
+        for field in booleanFields[toolID] ?? [] {
+            if let raw = mapped[field] {
+                let folded = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                out[field] = folded == "true" || folded == "1" || folded == "yes"
+            } else {
+                out[field] = false
+            }
+        }
+        return out
+    }
+
     public static func storedFields(
         toolID: String,
         inputs: [String: String]

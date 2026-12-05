@@ -41,6 +41,8 @@ public struct NECCircuitResult: Equatable, Sendable {
     public var vdVolts: Double
     public var vdPercent: Double
     public var ocpdAmps: Int?
+    /// Termination column the conductor was selected against (110.14(C)).
+    public var termination: ConductorTempColumn
     public var formula: String
     /// Supply the drop was calculated from. Kept on the result so a stale picture does not follow a later edit.
     public var supplyVolts: Double
@@ -147,6 +149,9 @@ public struct NECCircuitRunReadout: Equatable, Sendable {
 
 /// One-shot NEC branch/feeder sketch: design current → derated ampacity → VD → OCPD.
 public enum NECCircuitCalc {
+    /// When `termination` is nil the column follows 110.14(C)(1) from the design current
+    /// (FLA × conductor multiplier): 60 °C at 100 A or less unless `equipmentMarked75C`, else 75 °C.
+    /// Motor branches use 75 °C (Design B, C, or D, (C)(1)(a)(4)). An explicit `termination` wins.
     public static func solve(
         fla: Double? = nil,
         loadKW: Double? = nil,
@@ -158,8 +163,9 @@ public enum NECCircuitCalc {
         ambientC: Double = 30,
         material: ConductorMaterial = .copper,
         insulation: ConductorTempColumn = .c90,
-        termination: ConductorTempColumn = .c75,
-        currentCarryingCount: Int = 3
+        termination: ConductorTempColumn? = nil,
+        currentCarryingCount: Int = 3,
+        equipmentMarked75C: Bool = false
     ) throws -> NECCircuitResult {
         let v = try Positive.require(voltage, name: "System voltage")
         let dist = try Positive.require(oneWayFeet, name: "One-way distance")
@@ -182,6 +188,9 @@ public enum NECCircuitCalc {
         }
 
         let designI = resolvedFLA * loadType.conductorMultiplier
+        let column = termination ?? (loadType == .motor
+            ? .c75
+            : WireAmpacity.defaultTermination(loadAmps: designI, equipmentMarked75C: equipmentMarked75C))
         let ambient = NECAmpacityFactors.ambientCorrectionFactor(ambientC: ambientC, insulation: insulation)
         guard ambient > 0 else {
             throw CalcError.outOfRange("Ambient exceeds insulation rating. Choose a higher temperature column or cooler ambient.")
@@ -198,7 +207,7 @@ public enum NECCircuitCalc {
                 loadAmps: resolvedFLA,
                 material: material,
                 insulation: insulation,
-                termination: termination,
+                termination: column,
                 ambientC: ambientC,
                 currentCarryingCount: currentCarryingCount,
                 parallelRuns: 1,
@@ -212,7 +221,7 @@ public enum NECCircuitCalc {
                 ocpdBasisAmps: ocpdNeed,
                 material: material,
                 insulation: insulation,
-                termination: termination,
+                termination: column,
                 ambientC: ambientC,
                 currentCarryingCount: currentCarryingCount,
                 continuousLoad: loadType != .noncontinuous
@@ -241,7 +250,8 @@ public enum NECCircuitCalc {
             vdVolts: vdVolts,
             vdPercent: vdPct,
             ocpdAmps: ocpd,
-            formula: "I_des = FLA×mult; pick conductor with derated ampacity ≥ I_des; VD = φ·K·I·L/CM",
+            termination: column,
+            formula: "I_des = FLA×mult; pick conductor with derated ampacity (\(column.displayName) termination, 110.14(C)) ≥ I_des; VD = φ·K·I·L/CM",
             supplyVolts: v,
             oneWayFeet: dist
         )

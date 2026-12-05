@@ -30,6 +30,8 @@ public struct HeaterElectricalResult: Equatable, Sendable {
     public var designAmps: Double
     public var suggestedConductorSize: String?
     public var suggestedOCPD: Int?
+    /// Termination column the suggested conductor was selected against (110.14(C)).
+    public var termination: ConductorTempColumn
     public var formula: String
 }
 
@@ -95,12 +97,15 @@ public enum HeaterDesign {
         }
     }
 
+    /// The termination column follows 110.14(C)(1) from the 125% design current: 60 °C at 100 A or
+    /// less unless `equipmentMarked75C`, else 75 °C. Conductor insulation is taken as 75 °C.
     public static func electrical(
         totalWatts: Double,
         lineVolts: Double,
         phase: HeaterPhase,
         connection: HeaterConnection = .wye,
-        material: ConductorMaterial = .copper
+        material: ConductorMaterial = .copper,
+        equipmentMarked75C: Bool = false
     ) throws -> HeaterElectricalResult {
         let p = try Positive.require(totalWatts, name: "Heater power")
         let v = try Positive.require(lineVolts, name: "Line voltage")
@@ -108,6 +113,8 @@ public enum HeaterDesign {
         let design = iLine * 1.25
         let rLeg = legResistance(totalWatts: p, lineVolts: v, phase: phase, connection: connection)
         let vPhase = phaseVoltage(lineVolts: v, phase: phase, connection: connection)
+
+        let termination = WireAmpacity.defaultTermination(loadAmps: design, equipmentMarked75C: equipmentMarked75C)
 
         var size: String?
         var ocpd: Int?
@@ -118,7 +125,7 @@ public enum HeaterDesign {
             ocpdBasisAmps: design,
             material: material,
             insulation: .c75,
-            termination: .c75,
+            termination: termination,
             ambientC: 30,
             currentCarryingCount: 3,
             continuousLoad: false
@@ -138,6 +145,7 @@ public enum HeaterDesign {
             designAmps: design,
             suggestedConductorSize: size,
             suggestedOCPD: ocpd,
+            termination: termination,
             formula: "I_line = P/(√3·V) (3Ø) or P/V (1Ø); R_leg from balanced resistive PF=1; design = 1.25×I"
         )
     }

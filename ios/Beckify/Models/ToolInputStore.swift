@@ -16,7 +16,11 @@ enum ToolInputStore {
             defaults.set(job.name, forKey: key(job.toolID, "jobName"))
         }
         let fields = ToolHomeAreaPolicy.storedFields(toolID: job.toolID.rawValue, inputs: job.inputs)
-        for (field, value) in fields {
+        let bools = ToolHomeAreaPolicy.booleanStoredFields(toolID: job.toolID.rawValue, inputs: job.inputs)
+        for (field, value) in fields where bools[field] == nil {
+            defaults.set(value, forKey: key(job.toolID, field))
+        }
+        for (field, value) in bools {
             defaults.set(value, forKey: key(job.toolID, field))
         }
     }
