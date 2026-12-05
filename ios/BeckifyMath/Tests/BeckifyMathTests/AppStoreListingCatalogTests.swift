@@ -114,6 +114,9 @@ final class AppStoreListingCatalogTests: XCTestCase {
     /// Closing Description paragraph. Checked verbatim so dropping "not" cannot pass.
     static let designAidDisclaimer = "This app is a design aid. It is not a PE stamp, an AEE stamp, a permit, an inspection, a calibrated instrument, or a substitute for the National Electrical Code, AS/NZS 3000, AS/NZS 3008, or a qualified engineer."
 
+    /// The one allowed LQR / Kalman sentence in the Description.
+    static let websiteOnlyDisclaimer = "State-space LQR/Kalman design stays on the website."
+
     /// Website-only studios. The app listing must not claim them as in-app tools.
     static let websiteOnlyTerms = ["LQR", "Kalman"]
 
@@ -174,7 +177,8 @@ final class AppStoreListingCatalogTests: XCTestCase {
 
     func testWebsiteOnlyStudiosAreNotClaimedInTheAppListing() throws {
         let catalog = try RepoSourceFixtures.catalog()
-        let ids = (catalog.toolIDCases + catalog.listed.map(\.title)).map { $0.lowercased() }
+        // Hidden deep-link titles count too: they appear in saved-job screens and navigation titles.
+        let ids = (catalog.toolIDCases + catalog.listed.map(\.title) + catalog.hidden.map(\.title)).map { $0.lowercased() }
         for term in Self.websiteOnlyTerms + ["MPC"] {
             XCTAssertFalse(ids.contains { $0.contains(term.lowercased()) }, "\(term) is website-only; no in-app tool id/title")
         }
@@ -184,10 +188,12 @@ final class AppStoreListingCatalogTests: XCTestCase {
                 XCTAssertFalse(title.contains(term), "listing bullet title claims \(term): \(title)")
             }
         }
-        // Any LQR / Kalman mention in the Description must say it stays on the website.
+        // The only allowed LQR / Kalman mention is the exact website-only sentence; any other wording fails.
         let description = try RepoSourceFixtures.listingDescription()
-        for paragraph in description.components(separatedBy: "\n") where Self.websiteOnlyTerms.contains(where: paragraph.contains) {
-            XCTAssertTrue(paragraph.lowercased().contains("website"), "LQR/Kalman mention must say website-only: \(paragraph.prefix(120))")
+        XCTAssertTrue(description.contains(Self.websiteOnlyDisclaimer), "Description lost the website-only LQR/Kalman sentence")
+        let remainder = description.replacingOccurrences(of: Self.websiteOnlyDisclaimer, with: "")
+        for term in Self.websiteOnlyTerms {
+            XCTAssertFalse(remainder.contains(term), "\(term) may only appear in “\(Self.websiteOnlyDisclaimer)”")
         }
     }
 
