@@ -158,7 +158,7 @@ public enum ToolHowItWorksCatalog {
             bullets: [
                 "Usable ampacity = min(table × ambient × CCC, termination column). The result names which clamp won.",
                 "Cross-section uses Chapter 9 Table 5 construction (THHN/XHHW/RHW) and Table 8 metal Ø — drawn to scale, not actual size. Construction is not invented from 60/75/90 °C.",
-                "Parallels are 1/0 and larger (310.10(H)). 240.4(D) small-conductor OCPD limits are material-specific. EGC from an entered OCPD; otherwise provisional.",
+                "Parallels are 1/0 and larger (310.10(G)). 240.4(D) small-conductor OCPD limits are material-specific. EGC from an entered OCPD; otherwise provisional.",
                 "Continuous loads use 125% as the required amps. Ambient is 310.15(B)(1). CCC adjustment is 310.15(C)(1).",
             ]
         ),
