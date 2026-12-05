@@ -12,7 +12,22 @@ struct ConduitFillView: View {
         var id: UUID = UUID()
         var qty: String
         var size: String
-        var insulation: ConductorInsulationKind
+        /// Raw so an unknown saved insulation is preserved and flagged, never silently THHN (#490).
+        var insulationRaw: String
+
+        init(qty: String, size: String, insulation: ConductorInsulationKind) {
+            self.qty = qty
+            self.size = size
+            self.insulationRaw = insulation.rawValue
+        }
+
+        init(qty: String, size: String, insulationRaw: String) {
+            self.qty = qty
+            self.size = size
+            self.insulationRaw = insulationRaw
+        }
+
+        var insulation: ConductorInsulationKind? { ConduitFillAvailability.restoredInsulation(insulationRaw) }
     }
 
     @EnvironmentObject private var jobs: JobStore
@@ -22,7 +37,9 @@ struct ConduitFillView: View {
     @StoredInput(.conduitFill, "size", default: "12") private var size
     @StoredInput(.conduitFill, "trade", default: "3/4") private var trade
     @StoredChoice(.conduitFill, "raceway", default: RacewayKind.emt) private var raceway
-    @StoredChoice(.conduitFill, "insulation", default: ConductorInsulationKind.thhn) private var insulation
+    /// Raw string (not `StoredChoice`, which rewrites an unknown saved value to THHN) so an
+    /// unlisted insulation stays visible and blocks Calculate until a listed one is picked (#490).
+    @StoredInput(.conduitFill, "insulation", default: ConductorInsulationKind.thhn.rawValue) private var insulationRaw
     @StoredToggle(.conduitFill, "nipple", default: false) private var nipple
     @StoredChoice(.conduitFill, "phaseTint", default: ConduitDistributionColors.off) private var distributionColors
     @StoredChoice(.conduitFill, "grounding", default: EquipmentGroundingContext.none) private var grounding
@@ -50,9 +67,32 @@ struct ConduitFillView: View {
 
     private var trades: [String] { NECTables.tradeSizes(for: raceway) }
 
+    /// Missing Table 4 / Table 5 rows for the current inputs. Shown before Calculate; never replaced by another row.
+    private var insulation: ConductorInsulationKind? { ConduitFillAvailability.restoredInsulation(insulationRaw) }
+
+    private var availabilityNotices: [String] {
+        let rows: [ConduitFillAvailability.Row] = mode == .same
+            ? [ConduitFillAvailability.Row(size: size, insulationRaw: insulationRaw)]
+            : mixedRows.map { ConduitFillAvailability.Row(size: $0.size, insulationRaw: $0.insulationRaw) }
+        return ConduitFillAvailability.notices(rows: rows, raceway: raceway, trade: trade)
+    }
+
+    /// Insulation picker over an optional value: an unlisted saved value shows as such and is only
+    /// replaced when the user explicitly picks a listed insulation.
+    private func insulationMenu(raw: Binding<String>) -> some View {
+        MenuField(
+            title: "Insulation",
+            selection: Binding<ConductorInsulationKind?>(
+                get: { ConduitFillAvailability.restoredInsulation(raw.wrappedValue) },
+                set: { if let picked = $0 { raw.wrappedValue = picked.rawValue } }
+            ),
+            options: ConductorInsulationKind.allCases.map { Optional($0) }
+        ) { $0?.displayName ?? ConduitFillAvailability.unresolvedInsulationLabel(raw: raw.wrappedValue) }
+    }
+
     private var inputFingerprint: String {
-        let mixed = mixedRows.map { "\($0.qty):\($0.size):\($0.insulation.rawValue)" }.joined(separator: ",")
-        return "\(mode)|\(qty)|\(size)|\(trade)|\(raceway)|\(insulation)|\(nipple)|\(grounding)|\(ocpd)|\(loadAmps)|\(egcMaterial)|\(countEGC)|\(mixed)"
+        let mixed = mixedRows.map { "\($0.qty):\($0.size):\($0.insulationRaw)" }.joined(separator: ",")
+        return "\(mode)|\(qty)|\(size)|\(trade)|\(raceway)|\(insulationRaw)|\(nipple)|\(grounding)|\(ocpd)|\(loadAmps)|\(egcMaterial)|\(countEGC)|\(mixed)"
     }
 
     var body: some View {
@@ -107,8 +147,8 @@ struct ConduitFillView: View {
 
             if mode == .same {
                 NumberField(title: "Conductor count", unit: "ea", text: $qty, fieldID: "qty", onSubmit: calculate)
-                MenuField(title: "Size", selection: $size, options: sizes, label: NECTables.wireLabel)
-                MenuField(title: "Insulation", selection: $insulation, options: ConductorInsulationKind.allCases) { $0.displayName }
+                MenuField(title: "Size", selection: $size, options: sizes, label: ConduitFillAvailability.sizeLabel)
+                insulationMenu(raw: $insulationRaw)
             } else {
                 Text("CONDUCTOR GROUPS")
                     .font(Theme.TypeRole.fieldLabel)
@@ -119,10 +159,10 @@ struct ConduitFillView: View {
                         HStack(alignment: .top, spacing: Theme.Space.sm) {
                             NumberField(title: "Qty", unit: "ea", text: $row.qty, fieldID: "mixed-\(row.id.uuidString)", onSubmit: calculate)
                                 .frame(maxWidth: 140)
-                            MenuField(title: "Size", selection: $row.size, options: sizes, label: NECTables.wireLabel)
+                            MenuField(title: "Size", selection: $row.size, options: sizes, label: ConduitFillAvailability.sizeLabel)
                         }
                         // Full width so "THHN / THWN-2" and "RHH / RHW / RHW-2" stay one readable line.
-                        MenuField(title: "Insulation", selection: $row.insulation, options: ConductorInsulationKind.allCases) { $0.displayName }
+                        insulationMenu(raw: $row.insulationRaw)
                         if mixedRows.count > 1 {
                             Button(role: .destructive) {
                                 mixedRows.removeAll { $0.id == row.id }
@@ -155,7 +195,13 @@ struct ConduitFillView: View {
                     : "3× 3/0 + 1× 3/0 + 1× 6 THHN, auto EMT"
             )
 
-            if let error = session.lastValidationError ?? session.error {
+            ForEach(availabilityNotices, id: \.self) { notice in
+                ErrorText(message: notice)
+                    .accessibilityIdentifier("conduitFill.notListed")
+            }
+
+            if let error = session.lastValidationError ?? session.error,
+               !availabilityNotices.contains(error.message) {
                 ErrorText(message: error.message)
             }
 
@@ -243,12 +289,8 @@ struct ConduitFillView: View {
             persistMixedRows()
             session.markInputsChanged()
         }
-        .onChange(of: raceway) { _, newValue in
-            if !trades.contains(trade) {
-                trade = trades.first ?? "3/4"
-            }
-            _ = newValue
-        }
+        // No silent swap: a trade size the new raceway does not list stays as typed, and
+        // `availabilityNotices` says so until the user picks a listed size (#490).
         .sensoryFeedback(.success, trigger: successTick)
     }
 
@@ -293,11 +335,17 @@ struct ConduitFillView: View {
         var groups: [ConduitFillGroup]
         if mode == .same {
             let n = try WholeCount.parse(qty.parsedDouble ?? .nan, name: "Conductor quantity")
+            guard let insulation else {
+                throw CalcError.notListed(ConduitFillAvailability.unlistedInsulationNotice(raw: insulationRaw))
+            }
             groups = [ConduitFillGroup(quantity: n, size: size, insulation: insulation)]
         } else {
             groups = try mixedRows.map { row in
                 let n = try WholeCount.parse(row.qty.parsedDouble ?? .nan, name: "Conductor quantity")
-                return ConduitFillGroup(quantity: n, size: row.size, insulation: row.insulation)
+                guard let insulation = row.insulation else {
+                    throw CalcError.notListed(ConduitFillAvailability.unlistedInsulationNotice(raw: row.insulationRaw))
+                }
+                return ConduitFillGroup(quantity: n, size: row.size, insulation: insulation)
             }
         }
 
@@ -306,18 +354,19 @@ struct ConduitFillView: View {
         var note: String?
         var egcGroupIndex: Int?
         if let recommendation {
-            if countEGC {
-                let egcInsulation: ConductorInsulationKind = mode == .same ? insulation : .thhn
-                if NECTables.conductorArea(size: recommendation.size, insulation: egcInsulation) != nil {
-                    groups.append(ConduitFillGroup(quantity: 1, size: recommendation.size, insulation: egcInsulation))
-                    counted = true
-                    egcGroupIndex = groups.count - 1
-                    note = "Added 1 × \(recommendation.label)"
-                } else {
-                    note = "No Table 5 area — not added"
-                }
-            } else {
-                note = "Recommended, not added"
+            // Mixed mode counts the EGC with the THHN area; the note names the insulation used.
+            let egcInsulation: ConductorInsulationKind = mode == .same ? (insulation ?? .thhn) : .thhn
+            let egc = ConduitFillAvailability.egcNote(
+                egcLabel: recommendation.label,
+                egcSize: recommendation.size,
+                insulation: egcInsulation,
+                countEGC: countEGC
+            )
+            note = egc.note
+            if egc.counted {
+                groups.append(ConduitFillGroup(quantity: 1, size: recommendation.size, insulation: egcInsulation))
+                counted = true
+                egcGroupIndex = groups.count - 1
             }
         }
         return PreparedFill(
@@ -366,7 +415,7 @@ struct ConduitFillView: View {
         size = "12"
         trade = "3/4"
         raceway = .emt
-        insulation = .thhn
+        insulationRaw = ConductorInsulationKind.thhn.rawValue
         nipple = false
         grounding = .none
         ocpd = ""
@@ -399,7 +448,7 @@ struct ConduitFillView: View {
             size = "12"
             trade = "3/4"
             raceway = .emt
-            insulation = .thhn
+            insulationRaw = ConductorInsulationKind.thhn.rawValue
             nipple = false
         }
         persistMixedRows()
@@ -408,11 +457,14 @@ struct ConduitFillView: View {
 
     private func applyIncomingHandoff() {
         guard let seed = ConductorHandoff.consume() else { return }
+        // The handoff fills the Same size fields, so show (and validate) that mode instead of stale mixed groups.
+        mode = .same
         size = seed.size
         if seed.parallelRuns > 1 {
             qty = "\(max(3, seed.parallelRuns) + 1)"
         }
-        importedBanner = "Imported \(NECTables.wireLabel(seed.size)) from \(seed.sourceSummary). Edit freely, then Calculate."
+        importedBanner = "Imported \(ConduitFillAvailability.sizeLabel(seed.size)) from \(seed.sourceSummary). Edit freely, then Calculate."
+        // A handed-off size with no Table 5 row is kept as-is; `availabilityNotices` flags it (#490).
         session.prepareForNewInputs()
     }
 
@@ -466,7 +518,7 @@ struct ConduitFillView: View {
 
     private func persistMixedRows() {
         let payload = mixedRows.map { row in
-            ["qty": row.qty, "size": row.size, "insul": row.insulation.rawValue]
+            ["qty": row.qty, "size": row.size, "insul": row.insulationRaw]
         }
         if let data = try? JSONSerialization.data(withJSONObject: payload),
            let text = String(data: data, encoding: .utf8) {
@@ -479,11 +531,13 @@ struct ConduitFillView: View {
               let raw = try? JSONSerialization.jsonObject(with: data) as? [[String: String]],
               !raw.isEmpty
         else { return }
+        // Unknown or missing insulation stays raw ("" when absent), flagged by `availabilityNotices`
+        // with Calculate blocked, until the user picks a listed one. Never a silent THHN.
         mixedRows = raw.map { dict in
             MixedRow(
                 qty: dict["qty"] ?? "1",
                 size: dict["size"] ?? "12",
-                insulation: ConductorInsulationKind(rawValue: dict["insul"] ?? "") ?? .thhn
+                insulationRaw: dict["insul"] ?? ""
             )
         }
     }
