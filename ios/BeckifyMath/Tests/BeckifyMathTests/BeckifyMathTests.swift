@@ -436,6 +436,38 @@ final class MotorFLATests: XCTestCase {
         XCTAssertEqual(MotorFLA.conductorAmps(fla: 65), 81.25, accuracy: 1e-9)
     }
 
+    /// Regression: 440 V used to fall to the 230 V column, doubling the reported FLC
+    /// (10 HP 3Φ showed 28 A instead of 14 A). Table 430.250: 10 HP is 28 A at 230 V and 14 A at 460 V.
+    func testSystemVoltageMapsToTheMatchingNECColumn() {
+        for volts in [440.0, 460, 480] {
+            XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: volts, threePhase: true), "460", "\(volts) V")
+        }
+        for volts in [220.0, 230, 240] {
+            XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: volts, threePhase: true), "230", "\(volts) V")
+        }
+        XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 120, threePhase: false), "115")
+        XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 208, threePhase: true), "208")
+        XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 200, threePhase: true), "200")
+        XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 600, threePhase: true), "575")
+        XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 575, threePhase: true), "575")
+        // Single-phase tables stop at 230 V: a 480 V single-phase motor has no column.
+        XCTAssertNil(MotorFLA.tableVoltage(forSystemVolts: 480, threePhase: false))
+        // Voltages the tables do not cover are not forced onto a neighbouring column.
+        XCTAssertNil(MotorFLA.tableVoltage(forSystemVolts: 400, threePhase: true))
+        XCTAssertNil(MotorFLA.tableVoltage(forSystemVolts: 380, threePhase: true))
+        XCTAssertNil(MotorFLA.tableVoltage(forSystemVolts: 277, threePhase: false))
+        XCTAssertNil(MotorFLA.tableVoltage(forSystemVolts: .nan, threePhase: true))
+
+        let at440 = MotorFLA.tableVoltage(forSystemVolts: 440, threePhase: true).flatMap {
+            MotorFLA.lookup(horsepower: "10", voltageColumn: $0, threePhase: true)
+        }
+        XCTAssertEqual(at440, 14)
+        let at230 = MotorFLA.tableVoltage(forSystemVolts: 230, threePhase: true).flatMap {
+            MotorFLA.lookup(horsepower: "10", voltageColumn: $0, threePhase: true)
+        }
+        XCTAssertEqual(at230, 28)
+    }
+
     func testTablePlateReadoutFor10HP480() throws {
         let plate = try XCTUnwrap(TableFLAPlate(
             horsepower: "10",

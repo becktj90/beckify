@@ -61,16 +61,25 @@ public enum MotorFLA {
         MotorFLARow(horsepower: "200", amps: ["115": nil, "200": 552, "208": 528, "230": 480, "460": 240, "575": 192]),
     ]
 
-    /// Map a system voltage to the NEC table column. 480 V systems use the 460 V column.
+    /// Map a system voltage to the NEC table column, or nil when the voltage is not covered.
+    ///
+    /// Tables 430.248 and 430.250 list currents for motors rated 115, 200, 208, 230, 460 and 575 V
+    /// and are used for systems of 110–120, 220–240, 440–480 and 550–600 V (NEC 430.250 note),
+    /// so 480 V uses the 460 V column. Voltages between those bands (for example 380/400 V, 277 V)
+    /// are not in the tables and return nil instead of silently using a different column.
     public static func tableVoltage(forSystemVolts volts: Double, threePhase: Bool) -> String? {
-        let columns = threePhase ? threePhaseVoltages : singlePhaseVoltages
-        let numeric = columns.compactMap { col -> (String, Double)? in
-            Double(col).map { (col, $0) }
-        }
-        // Prefer the listed voltage that is ≤ actual, closest (480 → 460).
-        let atOrBelow = numeric.filter { $0.1 <= volts }.max { $0.1 < $1.1 }
-        if let match = atOrBelow { return match.0 }
-        return numeric.min { abs($0.1 - volts) < abs($1.1 - volts) }?.0
+        guard volts.isFinite else { return nil }
+        let bands: [(ClosedRange<Double>, String)] = [
+            (110...120, "115"),
+            (190...204.99, "200"),
+            (205...214.99, "208"),
+            (215...240, "230"),
+            (440...480, "460"),
+            (550...600, "575"),
+        ]
+        guard let column = bands.first(where: { $0.0.contains(volts) })?.1 else { return nil }
+        let allowed = threePhase ? threePhaseVoltages : singlePhaseVoltages
+        return allowed.contains(column) ? column : nil
     }
 
     public static func lookup(horsepower: String, voltageColumn: String, threePhase: Bool) -> Double? {
