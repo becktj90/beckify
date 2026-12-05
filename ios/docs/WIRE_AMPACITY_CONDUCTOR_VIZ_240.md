@@ -20,7 +20,7 @@ PR1: verified geometry model + orthographic 2D cross-section + parameter inspect
 | Insulated area / overall Ø | NEC Chapter 9 Table 5 → equivalent circle |
 | Ampacity / ambient / CCC | Table 310.16, 310.15(B)(1), 310.15(C)(1), 110.14(C) |
 | Small-conductor OCPD | 240.4(D) Cu 14/12/10 · Al 12/10 |
-| Parallel eligibility | 310.10(H) ≥ 1/0 |
+| Parallel eligibility | 310.10(G) ≥ 1/0 |
 | EGC | Table 250.122 (entered OCPD, or provisional from load) |
 
 ## Limitations
