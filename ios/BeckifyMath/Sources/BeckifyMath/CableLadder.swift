@@ -458,6 +458,11 @@ public enum CableLadderTables {
         size == "1000"
     }
 
+    /// 1/0 through 4/0 AWG, the 392.22(B)(1)(d) single-layer range.
+    public static func isOneOughtThroughFourOught(_ size: String) -> Bool {
+        ["1/0", "2/0", "3/0", "4/0"].contains(size)
+    }
+
     /// Pass at or under 80% of the cited limit. Warn through 100%. Fail above 100%.
     public static func fillStatus(percentOfLimit: Double) -> CableLadderStatus {
         if percentOfLimit > 100 + 1e-6 { return .fail }
@@ -836,6 +841,47 @@ public enum CableLadder {
         area: Double,
         cables: [ResolvedCable]
     ) -> FillLimit {
+        guard cables.contains(where: \.isOneOughtThroughFourOught) else {
+            return areaAndLargeKcmilLimit(width: width, area: area, cables: cables)
+        }
+        // 392.22(B)(1)(d): every single conductor counts toward the width.
+        let sumD = cables.reduce(0) { $0 + $1.diameter }
+        let diameterPercent = percent(sumD, of: width)
+        let widthBasis = "392.22(B)(1)(d) — 1/0 through 4/0 AWG present, one layer. Sum of all single-conductor diameters compared with the inside width."
+        let widthNote = "With any 1/0 through 4/0 AWG single conductor in the tray, all single conductors go in one layer."
+        let widthReason = "Sum of diameters exceeds the inside width."
+        if cables.allSatisfy(\.isOneOughtThroughFourOught) {
+            return FillLimit(
+                allowableArea: nil,
+                codePercent: diameterPercent,
+                percentLabel: "Percent of inside width (single layer)",
+                basis: widthBasis,
+                formula: "fill % = sum of diameters / inside width",
+                extrapolated: false,
+                notes: [widthNote],
+                overLimitReason: widthReason
+            )
+        }
+        // Mixed with other sizes: the area rule for those sizes is also checked. Report the worse one.
+        let other = areaAndLargeKcmilLimit(width: width, area: area, cables: cables)
+        let widthGoverns = diameterPercent >= other.codePercent
+        return FillLimit(
+            allowableArea: other.allowableArea,
+            codePercent: max(diameterPercent, other.codePercent),
+            percentLabel: "Worse of single-layer width and area fill",
+            basis: "\(widthBasis) Also \(other.basis)",
+            formula: "fill % = worse of (sum of all diameters / inside width) and (\(other.formula))",
+            extrapolated: other.extrapolated,
+            notes: [widthNote] + other.notes,
+            overLimitReason: widthGoverns ? widthReason : other.overLimitReason
+        )
+    }
+
+    private static func areaAndLargeKcmilLimit(
+        width: Double,
+        area: Double,
+        cables: [ResolvedCable]
+    ) -> FillLimit {
         let column = CableLadderTables.singleConductorColumn1(widthInches: width)
         let large = cables.filter(\.isLargeKcmil)
         let small = cables.filter { !$0.isLargeKcmil }
@@ -899,6 +945,7 @@ public enum CableLadder {
     ) -> PackMode {
         let open = (input.trayType == .ladder || input.trayType == .ventilated) && !solidColumn
         guard input.contents == .singleConductor, open else { return .shelf }
+        if cables.contains(where: \.isOneOughtThroughFourOught) { return .singleLayer }
         if cables.allSatisfy(\.isLargeKcmil) { return .singleLayer }
         if cables.contains(where: \.isLargeKcmil) { return .largeThenSmall }
         return .shelf
@@ -1246,6 +1293,7 @@ public enum CableLadder {
         var role: CableLadderCableRole
         var lbPerFt: Double?
         var isLargeKcmil: Bool
+        var isOneOughtThroughFourOught: Bool
     }
 
     private static func resolve(_ sizing: CableLadderCableInput.Sizing, role: CableLadderCableRole) throws -> ResolvedCable {
@@ -1264,7 +1312,8 @@ public enum CableLadder {
                 diameter: CableLadderTables.diameterInches(areaSquareInches: area),
                 role: role,
                 lbPerFt: lbPerKft / 1000,
-                isLargeKcmil: CableLadderTables.isOneThousandKcmilOrLarger(size)
+                isLargeKcmil: CableLadderTables.isOneThousandKcmilOrLarger(size),
+                isOneOughtThroughFourOught: CableLadderTables.isOneOughtThroughFourOught(size)
             )
         case .overallDiameter(let inches, let weight):
             let od = try Positive.require(inches, name: "Overall diameter")
@@ -1281,7 +1330,8 @@ public enum CableLadder {
                 diameter: od,
                 role: role,
                 lbPerFt: perFoot,
-                isLargeKcmil: false
+                isLargeKcmil: false,
+                isOneOughtThroughFourOught: false
             )
         }
     }
