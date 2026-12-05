@@ -25,7 +25,7 @@
     --sp-2:2px; --sp-4:4px; --sp-5:5px; --sp-6:6px; --sp-8:8px; --sp-10:10px; --sp-12:12px; --sp-14:14px; --sp-16:16px;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  html,body{margin:0;padding:0;overscroll-behavior-y:none;-webkit-touch-callout:none;}
+  html,body{margin:0;padding:0;overscroll-behavior:none;-webkit-touch-callout:none;}
   body{
     font-family:"Nunito",system-ui,sans-serif; color:var(--ink);
     background:
@@ -233,6 +233,9 @@
   .pv-col{display:flex;flex-direction:column;align-items:center;gap:var(--sp-8);min-width:104px;}
   .pv-col h4{margin:0;font-family:Fredoka,sans-serif;font-size:15px;letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:#fff;padding:4px 12px;border-radius:var(--r-pill);}
   .pv-stack{min-width:44px;display:flex;flex-wrap:wrap;gap:var(--sp-5);justify-content:center;max-width:150px;min-height:56px;align-items:flex-start;align-content:flex-start;}
+  /* #105: each Build It stack (tap = take one away) gets an invisible touch pad of at least 64x64. ::before, so the blocks stay on top and draggable. */
+  .pv-stack{position:relative;}
+  .pv-stack::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,64px);height:max(100%,64px);transform:translate(-50%,-50%);}
   .hundred{width:64px;height:64px;border-radius:var(--r-14);background:#1c6ef5;border:var(--bdw) solid rgba(0,0,0,.25);color:#fff;display:grid;place-items:center;font-family:Fredoka,sans-serif;font-weight:700;font-size:19px;background-image:repeating-linear-gradient(0deg,transparent,transparent 11px,rgba(255,255,255,.28) 12px),repeating-linear-gradient(90deg,transparent,transparent 11px,rgba(255,255,255,.28) 12px);text-shadow:0 1px 2px rgba(0,0,0,.4);}
   .ten-rod{width:28px;height:64px;border-radius:var(--r-10);background:#178741;border:var(--bdw) solid rgba(0,0,0,.22);background-image:repeating-linear-gradient(0deg,transparent,transparent 9px,rgba(0,0,0,.18) 10px);display:grid;place-items:end center;color:#fff;font-family:Fredoka,sans-serif;font-size:14px;padding-bottom:2px;}
   .one-cube{width:26px;height:26px;border-radius:var(--r-10);background:#ea1414;border:var(--bdw) solid rgba(0,0,0,.22);}
@@ -273,6 +276,13 @@
   @keyframes softHintGlow{0%,100%{box-shadow:var(--sh-6px),0 0 0 0 rgba(245,158,11,.0)}50%{box-shadow:var(--sh-6px),0 0 0 9px rgba(245,158,11,.35)}}
   @media(prefers-reduced-motion:reduce){.choice.softhint{animation:none;box-shadow:var(--sh-6px),0 0 0 8px rgba(245,158,11,.35);}}
   @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  /* QA #41: Explorer / Master pictures can be taller than the screen. When the answers would start below the fold, the answer row is pinned
+     to the bottom of the screen (one row of four, same buttons) so a child never has to find them by scrolling; the picture scrolls behind it.
+     Starter never pins (it fits), and a win un-pins it so the cheer line and the fixed Next button have the bottom of the screen. */
+  .ans-pin{position:fixed;left:0;right:0;bottom:0;z-index:15;padding:8px 14px calc(8px + env(safe-area-inset-bottom, 0px));background:rgba(255,255,255,.97);border-top:var(--bdw) solid var(--ink);box-shadow:0 -6px 14px -6px rgba(22,34,58,.35);}
+  .ans-pin .choices{grid-template-columns:repeat(4,1fr);gap:var(--sp-8);max-width:620px;margin:0 auto;}
+  .ans-pin .choice{min-height:64px;font-size:30px;border-radius:var(--r-16);box-shadow:var(--sh-4px);}
+  body.ans-pinned{padding-bottom:calc(104px + env(safe-area-inset-bottom, 0px))} /* clearance after the last page control: scrolled to the bottom, nothing (Grown-ups hold included) sits under the pinned row */
   @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
   .pop{animation:pop .35s ease;}
   @keyframes bounceChar{0%,100%{transform:translateY(0)}30%{transform:translateY(-16px) rotate(-3deg)}60%{transform:translateY(0) rotate(3deg)}}
@@ -457,6 +467,16 @@
   }
   /* roadmap 8: Add / Take Away answers stay 64px+ on phones under the tall-phone rule (the shared phone .choice is 60px); short phones
      get 22px frame cells so the fact, its frames and the answers still fit 375x667 with no scrolling */
+  /* QA #40: iPad portrait (and any tablet-width screen up to 1100px) -- the Next button is pinned to the bottom of the screen after a win,
+     exactly like the phone layout above, so a taller picture can never push it half or fully below the fold. */
+  @media(min-width:521px) and (max-width:1100px){
+    .fbrow{min-height:50px}
+    .fbrow .next-row{min-height:0;margin-top:0}
+    .fbrow .next-row:not(:empty){position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom, 0px));z-index:20;margin:0;pointer-events:none}
+    .fbrow .next-row .big-btn{pointer-events:auto;min-width:96px}
+    .fbrow.has-next{padding-bottom:84px}
+    body.next-up #stickerOpen{visibility:hidden}
+  }
   @media(max-width:520px) and (max-height:759px){
     .visual.tf-on ~ #answerArea .choice{min-height:64px}
   }
@@ -464,7 +484,8 @@
     .tf-set{margin-top:0} .tf-cell{width:22px;height:22px;border-radius:7px}
   }
   /* QA #42: narrow phones (iPhone SE/mini, 320-400px): the title may break onto two lines ("Cube / Squad") instead of being cut off by the star pill */
-  @media(max-width:400px){
+  /* 402 to 420pt-wide iPhones (6.3 inch and up): the one-line title ran under the star pill, so wrap up to 430px */
+  @media(max-width:430px){
     .brand h1{white-space:normal;font-size:18px;line-height:1}
   }
   @media(max-width:350px){
@@ -485,6 +506,19 @@
     .count-grid.count-frames{gap:var(--sp-10)} .count-frame{gap:var(--sp-6);padding:5px} .count-slot{width:48px;height:48px}
     .choices{gap:var(--sp-10);margin-top:var(--sp-10)}
     .choice{min-height:72px;font-size:32px}
+  }
+  /* #105 Count It on phones (375px and up): the cubes keep their size, but sit 64px apart and each gets an invisible 64x64 touch pad, so the
+     pads never overlap. The frames use the play card's side padding for the extra width. A counted cube is drawn 1.18x and tilted: its pad is
+     scaled back so it stays 64px. 320px phones keep the old spacing (five 64px columns do not fit). */
+  @media(min-width:375px) and (max-width:520px){
+    .count-grid.count-frames{margin-left:-12px;margin-right:-12px;gap:var(--sp-10);}
+    .count-grid.count-frames .count-frame{gap:20px;padding:3px;}
+    .count-cube::after{content:"";position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);}
+    .count-cube.tapped::after{transform:translate(-50%,-50%) rotate(4deg) scale(.84746);}
+    .count-cube .tap-num{pointer-events:none;} /* the number badge pokes into the pad of the cube above: taps go through it */
+  }
+  @media(min-width:375px) and (max-width:520px) and (min-height:760px){
+    .count-grid.count-frames .count-frame{gap:16px;}
   }
   /* Visible keyboard / switch-control focus on everything that can be pressed (blue ring, offset so it reads on any tile color) */
   :focus-visible{outline:4px solid #1d4ed8;outline-offset:3px;}
@@ -575,6 +609,14 @@
   @media(min-width:600px){.pt-train{flex-direction:row;align-items:flex-end;gap:6px;}}
   .pt-engine{appearance:none;-webkit-appearance:none;background:none;border:0;padding:0;margin:0;width:64px;height:48px;min-width:44px;min-height:44px;flex:none;border-radius:12px;}
   .pt-engine svg{width:100%;height:100%;display:block;}
+  /* #105: invisible 64px touch pads on the engine and the empty cars; nothing on screen moves. The engine pad reaches up, the car pads
+     reach down, so they never meet. With two empty cars the pads are pushed apart (the first one over the picture cars to its left). */
+  .pt-engine{position:relative;}
+  .pt-engine::after,.pt-slot::after{content:"";position:absolute;left:50%;width:64px;height:64px;transform:translateX(-50%);}
+  .pt-engine::after{bottom:-2px;}
+  .pt-slot::after{top:0;}
+  .pt-slot.pad-first::after{transform:translateX(calc(-50% - 58px + var(--cw)));}
+  .pt-slot.pad-second::after{transform:translateX(calc(-50% + 2px));}
   .pt-row{display:flex;flex-wrap:wrap;gap:4px;align-items:flex-end;}
   .ptc{--cw:clamp(44px,calc((100vw - 104px)/6),58px);position:relative;display:inline-block;flex:none;width:var(--cw);height:var(--cw);appearance:none;-webkit-appearance:none;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;}
   .ptc-body{position:absolute;left:0;right:0;top:0;height:78%;border:3px solid #1e293b;border-radius:calc(var(--cw)*.22);display:grid;place-items:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.12), inset 0 3px 0 rgba(255,255,255,.35);}
@@ -665,6 +707,10 @@
   .nl-rail{position:absolute;height:8px;border-radius:4px;background:#a3a3a3;pointer-events:none}
   .nl-stone{position:relative;z-index:1;flex:0 0 auto;box-sizing:border-box;width:var(--nl-s);height:var(--nl-s);min-width:44px;min-height:44px;margin:0;padding:0 0 calc(var(--nl-s)*.07);border:3px solid #1e293b;border-radius:14px;background:#fff;box-shadow:0 4px 0 #1e293b;color:#1e293b;display:flex;align-items:flex-end;justify-content:center;font:700 20px/1 Fredoka,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .nl-stone:active{transform:translateY(2px);box-shadow:0 2px 0 #1e293b}
+  /* #105: invisible touch pad on each stone, 64px tall and as wide as the stone pitch (up to 64px), so neighbours never overlap.
+     A line that pans uses a 64px pitch (full 64x64 pads); the short 0-5 line stays whole on screen, so its pads are 52-54px wide on phones. */
+  .nl-stone::after{content:"";position:absolute;left:50%;top:50%;width:min(64px,calc(var(--nl-s) + var(--nl-g)));height:64px;transform:translate(-50%,-50%);}
+  .nl-path.pans{padding-left:10px;padding-right:10px}
   .nl-stone.zero{background:#e2e8f0}
   .nl-stone.lm{background:#fef3c7;border-color:#92400e;box-shadow:0 4px 0 #92400e;font-size:22px}
   .nl-stone .nl-pad{position:absolute;left:8%;right:8%;top:6%;display:none;pointer-events:none}
@@ -882,6 +928,53 @@
   @media(max-width:359px){.co-tray.co-c5{grid-template-columns:repeat(4,64px);width:auto;margin-left:auto;} .co-jar{width:80px;}}
   @media(prefers-reduced-motion:reduce){.co-coin.co-next,.co-hint,.co-coin.co-hop,.co-cell.lit,.co-pd.co-new,.co-wrap.co-over .co-tag,.co-wrap.co-win .co-art{animation:none;} .co-fill{transition:none;} .co-coin.co-sel{translate:none;}}
   /* ==== END GAME: coins (CSS) ==== */
+  /* ==== GAME: clock (CSS) ==== */
+  .ck-visual{background:#ecfeff;border-color:#67e8f9;}
+  .ck-wrap{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .ck-q{font-size:44px;line-height:1;}
+  .ck-svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none;}
+  .ck-hand{transition:transform .12s ease-out;}
+  .ck-top{display:flex;justify-content:center;align-items:center;gap:14px;max-width:100%;}
+  .ck-buddy{display:flex;justify-content:center;align-items:flex-end;min-width:56px;padding-top:4px;}
+  .ck-top.ck-crowd{gap:10px;} .ck-top.ck-crowd .ck-buddy{display:none;} .ck-top.ck-crowd .ck-wedge{width:48px;height:48px;} .ck-top.ck-crowd .ck-twin{width:80px;height:80px;} /* quarter-to hint: badge + twin clock fit 320px */
+  .ck-buddy .bbadge{visibility:hidden;} /* no stray "1" beside a clock or a number badge */
+  .ck-twin{width:96px;height:96px;flex:none;box-sizing:content-box;padding:5px;border:4px dashed #d97706;border-radius:24px;background:#fef3c7;}
+  .ck-card{display:flex;align-items:center;gap:2px;flex:none;height:106px;box-sizing:border-box;padding:4px 10px 4px 4px;border:4px solid #d97706;border-radius:24px;background:#fff;font-size:34px;}
+  .ck-card .ck-svg{width:90px;height:90px;}
+  .ck-badge{display:flex;align-items:center;gap:10px;flex:none;}
+  .ck-num{display:flex;align-items:center;justify-content:center;width:88px;height:88px;box-sizing:border-box;border:9px solid #f59e0b;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #1e293b;color:#1e293b;font:700 44px/1 Fredoka,sans-serif;}
+  .ck-wedge{display:block;width:64px;height:64px;}
+  .ck-scene{display:block;width:64px;height:64px;flex:none;}
+  .ck-main{position:relative;width:min(300px,100%);aspect-ratio:1;margin:0 auto;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  .ck-main.ck-drag,.ck-main.ck-one{touch-action:none;}
+  .ck-main.ck-one{cursor:grab;}
+  .ck-knob{position:absolute;display:block;width:64px;height:64px;box-sizing:border-box;margin:-32px 0 0 -32px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;}
+  .ck-knob::before{content:"";position:absolute;left:19px;top:19px;width:26px;height:26px;box-sizing:border-box;border:3px solid #1e293b;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 4px var(--ck);}
+  .ck-knob[data-hand="hour"]{--ck:#db2777;z-index:3;}
+  .ck-knob[data-hand="minute"]{--ck:#1d4ed8;z-index:2;}
+  .ck-knob.ck-sel::after{content:"";position:absolute;left:9px;top:9px;width:46px;height:46px;box-sizing:border-box;border:3px dashed var(--ck);border-radius:50%;}
+  .ck-knob:focus-visible{outline:4px solid #1e293b;outline-offset:-4px;}
+  .ck-knob.ck-hint::after{content:"";position:absolute;left:5px;top:5px;width:54px;height:54px;box-sizing:border-box;border:5px solid #16a34a;border-radius:50%;animation:ckGlow 1s ease-in-out infinite;}
+  .ck-ghost{animation:ckGlow 1s ease-in-out infinite;}
+  .choices.ck-chs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;}
+  .choice.ck-ch{flex:0 1 calc((100% - 16px)/3);min-width:88px;min-height:88px;max-width:150px;aspect-ratio:1;box-sizing:border-box;padding:4px;border-radius:28px;}
+  .ck-chs.ck-two .choice.ck-ch{flex-basis:calc((100% - 8px)/2);max-width:164px;}
+  .choice.ck-ch.correct{background:#bbf7d0;}
+  .choice.ck-ch:disabled:not(.correct){opacity:.4;}
+  .ck-turns{display:flex;justify-content:center;gap:22px;margin-top:10px;}
+  .ck-turn{display:flex;align-items:center;justify-content:center;width:104px;height:66px;box-sizing:border-box;margin:0;padding:0;border:4px solid #1e293b;border-radius:22px;background:#fff;box-shadow:0 5px 0 #1e293b;color:#db2777;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .ck-turns[data-sel="minute"] .ck-turn{color:#1d4ed8;}
+  .ck-turn:active{translate:0 3px;box-shadow:0 2px 0 #1e293b;}
+  .ck-turn:disabled{opacity:.45;cursor:default;}
+  .ck-turn:focus-visible{outline:4px solid #1d4ed8;outline-offset:3px;}
+  .ck-turn svg{display:block;width:44px;height:44px;pointer-events:none;}
+  .ck-win .ck-wig{animation:ckWiggle .4s ease-in-out 4;}
+  @keyframes ckGlow{50%{opacity:.35;}}
+  @keyframes ckWiggle{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+  /* short phones (375x667): smaller clock and cues so the whole round fits without scrolling */
+  @media(max-height:719px){.ck-wrap{gap:4px;} .ck-q{font-size:34px;} .ck-main{width:min(214px,100%);} .ck-twin{width:80px;height:80px;padding:2px;border-width:3px;} .ck-card{height:84px;} .ck-card .ck-svg{width:70px;height:70px;} .ck-num{width:72px;height:72px;border-width:7px;font-size:36px;} .ck-wedge{width:54px;height:54px;} .ck-scene{width:52px;height:52px;} .ck-turns{margin-top:4px;}}
+  @media(prefers-reduced-motion:reduce){.ck-win .ck-wig,.ck-ghost,.ck-knob.ck-hint::after{animation:none;} .ck-hand,.ck-turn{transition:none;} .ck-turn:active{translate:none;}}
+  /* ==== END GAME: clock (CSS) ==== */
   /* ==== GAME: share-it (CSS) ==== */
   .sh-visual{flex-direction:column;}
   .sh-wrap{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;}
@@ -1268,6 +1361,8 @@
     <button class="mode" data-mode="balance" aria-pressed="false" aria-label="Balance" style="background:#15803d"><span class="sym" aria-hidden="true"><svg class="cs-pic" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M32 10v40M18 56h28" fill="none" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M8 18h48" fill="none" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="32" cy="10" r="4" fill="#fde68a" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M8 18L2 34h12zM56 18l-6 16h12z" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linejoin="round"/><path d="M1 34a7 5 0 0 0 14 0zM49 34a7 5 0 0 0 14 0z" fill="#fff" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="4" y="24" width="8" height="8" rx="2" fill="#fbcfe8" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="52" y="24" width="8" height="8" rx="2" fill="#bae6fd" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><b>Balance</b></button>
     <!-- GAME: coins tile (label "Coins", emoji 🪙, color #92400e) -->
     <button class="mode" data-mode="coins" aria-pressed="false" aria-label="Coins" style="background:#92400e"><span class="sym" aria-hidden="true"><svg class="cs-pic" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><ellipse cx="22" cy="50" rx="16" ry="6" fill="#fcd34d" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="22" cy="44" rx="16" ry="6" fill="#fde68a" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="22" cy="38" rx="16" ry="6" fill="#fcd34d" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="44" cy="24" r="14" fill="#e2e8f0" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="44" cy="24" r="9" fill="none" stroke="#1e293b" stroke-width="1.6" opacity=".5"/><text x="44" y="30" font-size="16" font-family="Fredoka,sans-serif" font-weight="700" text-anchor="middle" fill="#1e293b">¢</text></svg></span><b>Coins</b></button>
+    <!-- GAME: clock tile (label "Clock Time", drawn clock, color #155e75) -->
+    <button class="mode" data-mode="clock" aria-pressed="false" aria-label="Clock Time" style="background:#155e75"><span class="sym" aria-hidden="true"><svg class="cs-pic" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="27" fill="#fff" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M32 9v4M55 32h-4M32 55v-4M9 32h4" fill="none" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M32 32l11 7" fill="none" stroke="#db2777" stroke-width="8" stroke-linecap="round"/><path d="M32 32V15" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="32" r="4" fill="#fbbf24" stroke="#1e293b" stroke-width="2"/></svg></span><b>Clock Time</b></button>
   </div>
 
   <section class="stage" aria-live="polite">
@@ -1352,7 +1447,7 @@
         <li><b>Good idea:</b> a sensible design choice with no specific research behind it.</li>
       </ul>
 
-      <h3>The 16 games</h3>
+      <h3>The 17 games</h3>
       <ul class="gu-games">
         <li class="gu-game" data-gu="count"><h4>Count It</h4>
           <p><b>What this teaches:</b> Counting one thing at a time, and that the last number you say tells how many there are. On Starter the cubes sit in frames of ten (two rows of five), so fives and tens start to show inside a number.</p>
@@ -1418,6 +1513,10 @@
           <p><b>What this teaches:</b> Sorting and naming coins, counting by 1s, 5s and 10s, then adding coins to pay a price.</p>
           <p class="gu-say">Things to say:</p><ul><li>&ldquo;Which coin is worth the most? Is it the biggest one?&rdquo;</li><li>&ldquo;Let&rsquo;s count these nickels by 5s together.&rdquo;</li></ul>
           <p><span class="gu-tag gi">Good idea</span> <span class="gu-why">Coin values are usually taught around first or second grade, so the early levels (sorting, counting one kind) fit a 5-year-old best and the later levels are a stretch.</span></p></li>
+        <li class="gu-game" data-gu="clock"><h4>Clock Time</h4>
+          <p><b>What this teaches:</b> Telling the short, fat hour hand from the long, thin minute hand, then reading and setting o&rsquo;clock and half past. Quarter past and quarter to are on Master. The voice cannot say &ldquo;o&rsquo;clock&rdquo; yet: it says the numbers (&ldquo;let&rsquo;s build the number three&rdquo; means 3 o&rsquo;clock), and the two-hands rounds are silent, so play those together.</p>
+          <p class="gu-say">Things to say:</p><ul><li>&ldquo;The short hand tells the hour. Which number is it near?&rdquo;</li><li>&ldquo;When the long hand points straight up, we say o&rsquo;clock.&rdquo;</li></ul>
+          <p><span class="gu-tag gi">Good idea</span> <span class="gu-why">Telling time is usually taught around first or second grade, so for a 5-year-old this is a stretch. Starting with the two hands and o&rsquo;clock is the gentle end of it.</span></p></li>
       </ul>
     </div>
   </div>
@@ -2865,11 +2964,11 @@
       if(celebWaiting && celebrateTimer){ clearTimeout(celebrateTimer); celebrateTimer=null; celebWaiting=false; showCelebrate(); return; }
       newRound();
     });
-    nextRow.parentNode.classList.add("has-next"); document.body.classList.add("next-up"); /* QA #39 */
+    nextRow.parentNode.classList.add("has-next"); document.body.classList.add("next-up"); /* QA #39 */ pinAnswers(); /* QA #41: the pinned answer row gives the bottom of the screen to Next */
     if(state.stars%5===BB_AT) bubblesShow(); /* fun review upgrade 2: once between sticker cards (stars 3, 8, 13 ...), never on a sticker win */
     /* phones: the Next button is fixed to the bottom of the screen, so scroll just enough that the cheer line ends above it */
-    if(window.innerWidth<=520) setTimeout(function(){
-      var r = feedbackEl.getBoundingClientRect(), limit = window.innerHeight-76;
+    if(window.innerWidth<=1100) setTimeout(function(){
+      var nb = $("nextBtn"), r = feedbackEl.getBoundingClientRect(), limit = nb ? nb.getBoundingClientRect().top : window.innerHeight-76; /* the real top edge of Next, so a home-indicator inset is counted */
       if(r.bottom>limit){
         var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         window.scrollBy({top:r.bottom-limit+8, behavior: calm ? "auto" : "smooth"});
@@ -3014,7 +3113,22 @@
     else if(state.mode==="first") roundFirst(); /* GAME: first-sound-match registration */
     else if(state.mode==="balance") roundBalance(); /* GAME: balance registration */
     else if(state.mode==="coins") roundCoins(); /* GAME: coins registration */
+    else if(state.mode==="clock") roundClock(); /* GAME: clock registration */
+    pinAnswers(); setTimeout(pinAnswers, 150); /* again once fonts/art/path sizing settle */
   }
+  /* QA #41: pin the answer row to the bottom of the screen when (Explorer / Master, choice rounds) it would otherwise start below the fold.
+     Measured with the row in the page flow at scroll 0; a win, Home and every other mode un-pin it. */
+  function pinAnswers(){
+    var on = false, body = document.body, calm = !answerArea.querySelector(".choice");
+    answerArea.classList.remove("ans-pin"); body.classList.remove("ans-pinned");
+    if(!calm && state.level>=2 && !body.classList.contains("next-up") && !body.classList.contains("view-home") && /^(count|add|sub|mul|div)$/.test(state.mode)){
+      var r = answerArea.getBoundingClientRect();
+      on = r.height>0 && r.bottom + window.scrollY > window.innerHeight;
+    }
+    if(on){ answerArea.classList.add("ans-pin"); body.classList.add("ans-pinned"); }
+    return on;
+  }
+  window.addEventListener("resize", function(){ pinAnswers(); });
 
   function roundCount(){
     var n;
@@ -4182,8 +4296,8 @@
     var row = "", names = [];
     r.shown.forEach(function(c, i){ row += ptCarHTML(c, "pt-car", 'role="img" aria-label="Car '+(i+1)+', '+ptName(c)+'"'); names.push(ptName(c)); });
     r.needed.forEach(function(c, i){
-      var idx = r.shown.length + i + 1;
-      row += '<button class="ptc pt-slot empty" data-want="'+c.key+'" aria-label="Empty car '+idx+'. Put a car here.">'
+      var idx = r.shown.length + i + 1, pad = r.e===2 ? (i ? " pad-second" : " pad-first") : ""; /* #105: keep two touch pads apart */
+      row += '<button class="ptc pt-slot empty'+pad+'" data-want="'+c.key+'" aria-label="Empty car '+idx+'. Put a car here.">'
         + '<span class="ptc-body"><span class="ptc-q" aria-hidden="true">?</span></span><i class="ptc-w l"></i><i class="ptc-w r"></i><i class="ptc-link"></i></button>';
     });
     visual.innerHTML = '<div class="pt-wrap" id="ptWrap"><div class="pt-train" role="group" aria-label="Pattern train: '+names.join(", then ")+', then '+r.e+(r.e===1?' empty car':' empty cars')+'">'
@@ -4725,7 +4839,9 @@
   function nlSize(my){
     var n = my.p.max+1, W = my.scroll.clientWidth - 10, g = 10;
     if(n*44 + (n-1)*g > W && n*44 + (n-1)*8 <= W) g = 8; /* 0-5 on a 375 px phone: 8 px gaps (the rule's minimum) so the line fits with no panning */
-    var s = Math.max(44, Math.min(64, Math.floor((W - (n-1)*g)/n)));
+    var pans = n*44 + (n-1)*g > W; if(pans) g = 20; /* #105: a line that pans anyway puts 44px stones 64px apart, room for a 64px touch pad each */
+    my.root.classList.toggle("pans", pans);
+    var s = pans ? 44 : Math.max(44, Math.min(64, Math.floor((W - (n-1)*g)/n)));
     my.root.style.setProperty("--nl-s", s+"px"); my.root.style.setProperty("--nl-g", g+"px");
   }
   /* one rail behind the stones, from 0 to the last stone: a single straight line */
@@ -5828,6 +5944,308 @@
     if(best) best.classList.add("co-hint");
   }
   /* ==== END GAME: coins ==== */
+  /* ==== GAME: clock ====
+     CLOCK TIME (Cube Squad; telling time, design docs/content/09-clock.md). An original SVG clock: a short fat pink hour hand and a long
+     thin blue minute hand, so length and width carry the difference and colour is never the only cue. Honest note: telling time is
+     usually taught in grades 1-2, so this is a stretch for a 5-year-old.
+       Starter   session ramp (RAMP_TIERS.clock = 3): tier 0 = HANDS: a card shows one hand alone, tap that hand on the clock. tier 1 =
+                 PICK an o'clock from 2 clocks. tier 2 = SET an o'clock (only the hour hand moves).
+       Explorer  PICK (1 of 3) and SET taking turns, o'clock and half past.
+       Master    the same with quarter past and quarter to.
+     Every round is solvable with the voice off (hand card, twin clock, or number badge with a minute wedge). Hands move by dragging
+     (own rotary pointer handler, csDrag conventions) or by tapping a knob and using the two turn buttons; arrows work on the sliders.
+     A wrong hand, wrong clock or wrong drag release is a kind try; button and arrow steps never count. No timer, nothing stored.
+     No new audio yet: ckLine plays a wanted line only when every clip in it is bundled, else the fallback of existing clips.
+     Clips: n1-n12, n15, n30, n40, n5, buildnum, retry-close / retry-hint (noteMiss), ch-smart, praise8-17. */
+  RAMP_TIERS.clock = 3; ramp.clock = { tier:0, wins:0, rough:0 };
+  LEVEL_TEXT.clock = { t:SD_LEVEL_LABELS, a:["Starter, the two hands and o'clock","Explorer, o'clock and half past","Master, quarter past and quarter to"], stars:true };
+  /* ck-plan-begin: pure clock maths and round plans (no DOM), also run by scripts/smoke.mjs outside the page */
+  var CK_HOUR_R = 34, CK_MIN_R = 56; /* knob distance from the centre, in clock units (the face is 200 across) */
+  var CK_N = ["", "n1","n2","n3","n4","n5","n6","n7","n8","n9","n10","n11","n12"];
+  function ckVal(h, m){ return (h%12)*60 + m; }
+  function ckAngles(h, m){ return { hour:(h%12)*30 + m*0.5, minute:m*6 }; }
+  function ckGap(a, b){ var d = Math.abs(a-b) % 360; return d>180 ? 360-d : d; }
+  function ckSnapMinute(deg, allowed){ var best = allowed[0]; for(var i=1;i<allowed.length;i++) if(ckGap(deg, allowed[i]*6) < ckGap(deg, best*6)) best = allowed[i]; return best; }
+  function ckSnapHour(deg, m){ var h = Math.round((deg - m*0.5)/30); h = ((h%12)+12)%12; return h || 12; }
+  function ckPoint(deg, r){ var t = deg*Math.PI/180; return { x:r*Math.sin(t), y:-r*Math.cos(t) }; }
+  function ckPickHand(x, y, h, m){ /* the nearer knob; where they overlap, inner is the hour and outer the minute */
+    var a = ckAngles(h, m), hp = ckPoint(a.hour, CK_HOUR_R), mp = ckPoint(a.minute, CK_MIN_R);
+    return Math.hypot(x-hp.x, y-hp.y) <= Math.hypot(x-mp.x, y-mp.y) ? "hour" : "minute";
+  }
+  function ckNext(h){ return h%12 + 1; }
+  function ckName(h, m){ return m===0 ? h+" o'clock" : m===30 ? "half past "+h : m===15 ? "quarter past "+h : "quarter to "+ckNext(h); }
+  function ckLine(wanted, fallback, has){ return wanted.every(has) ? wanted : fallback.every(has) ? fallback : []; }
+  function ckWanted(h, m){ return m===0 ? [CK_N[h], "ck-oclock"] : m===30 ? ["ck-halfpast", CK_N[h]] : m===15 ? ["ck-qpast", CK_N[h]] : ["ck-qto", CK_N[ckNext(h)]]; }
+  function ckPlain(h, m){ return [CK_N[h]].concat(m===30 ? ["n30"] : m===15 ? ["n15"] : m===45 ? ["n40", "n5"] : []); }
+  function ckSpoken(h, m, has){ return ckLine(ckWanted(h, m), ckPlain(h, m), has); }
+  function ckMinutes(level){ return level===1 ? [0] : level===2 ? [0,30] : [0,15,30,45]; }
+  function ckSwapped(h, m, allowed){ /* the hands the wrong way round, only when that reads as an allowed, different time */
+    var a = ckAngles(h, m);
+    for(var i=0;i<allowed.length;i++) if(ckGap(a.hour, allowed[i]*6) <= 8){
+      var h2 = ckSnapHour(a.minute, allowed[i]);
+      return ckVal(h2, allowed[i])===ckVal(h, m) ? null : { h:h2, m:allowed[i] };
+    }
+    return null;
+  }
+  function ckPlan(level, tier, n, recent){
+    var allowed = ckMinutes(level);
+    var kind = level===1 ? ["hands","pick","set"][Math.max(0, Math.min(2, tier))] : (n%2 ? "set" : "pick");
+    var m = allowed[Math.floor(n/2) % allowed.length], h, tries = 0; /* every minute comes up for both kinds */
+    do { h = kind==="hands" ? rand(3,9) : rand(1,12); tries++; } /* 3 to 9 o'clock: the hands are at least 90 degrees apart */
+    while((recent||[]).indexOf(String(ckVal(h, m)))>=0 && tries<200); /* recent: the last 4 targets */
+    var p = { kind:kind, h:h, m:m, sig:String(ckVal(h, m)) };
+    if(kind==="hands") p.hand = n%2 ? "minute" : "hour";
+    else if(kind==="pick"){
+      var wrong;
+      if(level===1) wrong = [{ h:(h-1+rand(2,10))%12 + 1, m:0 }]; /* at least 2 numbers away */
+      else {
+        var others = allowed.filter(function(x){ return x!==m; });
+        var ideas = [{ h:h, m:others[rand(0, others.length-1)] }, { h:rand(0,1) ? ckNext(h) : (h+10)%12 + 1, m:m }], sw = ckSwapped(h, m, allowed);
+        if(sw && !ideas.some(function(c){ return ckVal(c.h, c.m)===ckVal(sw.h, sw.m); })) ideas.push(sw);
+        wrong = shuffle(ideas).slice(0, 2);
+      }
+      p.choices = shuffle([{ h:h, m:m }].concat(wrong));
+    } else {
+      var s;
+      do { s = { h:rand(1,12), m:allowed[rand(0, allowed.length-1)] }; } while(ckVal(s.h, s.m)===ckVal(h, m)); /* never already solved */
+      p.start = s; p.movable = level===1 ? ["hour"] : ["hour","minute"];
+    }
+    return p;
+  }
+  /* ck-plan-end */
+  var ck = null, ckRecent = [], ckN = [0,0,0,0];
+  var CK_INK = "#1e293b", CK_HOUR = "#db2777", CK_MINUTE = "#1d4ed8";
+  var CK_HANDS = { hour:{ len:44, w:13, c:CK_HOUR }, minute:{ len:68, w:5, c:CK_MINUTE } };
+  var CK_LABEL = { hour:"Hour hand, short and fat", minute:"Minute hand, long and thin" };
+  function ckHas(k){ return !!AUDIO_DATA[k]; }
+  function ckHandSVG(hand, deg){ /* .ck-hand turns, .ck-wig wiggles on a win; both about the centre (0,0) */
+    var d = CK_HANDS[hand], line = function(c, w){ return '<line x1="0" y1="0" x2="0" y2="'+(-d.len)+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/>'; };
+    return '<g class="ck-hand" data-hand="'+hand+'" style="transform:rotate('+deg+'deg)"><g class="ck-wig">'+line(CK_INK, d.w+5)+line(d.c, d.w)+'</g></g>';
+  }
+  function ckFace(){
+    var s = '<circle r="95" fill="#fff" stroke="'+CK_INK+'" stroke-width="6"/>';
+    for(var q=0;q<4;q++) s += '<line x1="0" y1="-91" x2="0" y2="-86" stroke="'+CK_INK+'" stroke-width="4" stroke-linecap="round" transform="rotate('+(q*90)+')"/>';
+    for(var i=1;i<=12;i++){ var p = ckPoint(i*30, 75); s += '<text x="'+p.x.toFixed(1)+'" y="'+(p.y+6.5).toFixed(1)+'" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="18" fill="'+CK_INK+'">'+i+'</text>'; }
+    return s;
+  }
+  function ckSVG(h, m){
+    var a = ckAngles(h, m);
+    return '<svg class="ck-svg" viewBox="-100 -100 200 200" aria-hidden="true" focusable="false">' + ckFace() + '<g class="ck-ghosts"></g>'
+      + ckHandSVG("hour", a.hour) + ckHandSVG("minute", a.minute) + '<circle r="8" fill="#fbbf24" stroke="'+CK_INK+'" stroke-width="3"/></svg>';
+  }
+  function ckTwin(h, m, cue){ return '<div class="ck-twin"'+(cue ? ' data-ck-cue' : '')+' role="img" aria-label="Wanted: clock showing '+ckName(h, m)+'">'+ckSVG(h, m)+'</div>'; }
+  function ckBadge(h, m){ /* the hour numeral in a gold ring and the minute wedge; quarter to shows the next hour */
+    var shade = m===0 ? '' : m===30 ? '<path d="M0 0V-28A28 28 0 0 1 0 28Z" fill="#60a5fa"/>' : m===15 ? '<path d="M0 0V-28A28 28 0 0 1 28 0Z" fill="#60a5fa"/>' : '<path d="M0 0V-28A28 28 0 1 1 -28 0Z" fill="#60a5fa"/>';
+    return '<div class="ck-badge" data-ck-cue role="img" aria-label="Wanted: '+ckName(h, m)+'"><span class="ck-num" aria-hidden="true">'+(m===45 ? ckNext(h) : h)+'</span>'
+      + '<svg class="ck-wedge" viewBox="-32 -32 64 64" aria-hidden="true" focusable="false"><circle r="28" fill="#fff"/>'+shade+'<circle r="28" fill="none" stroke="'+CK_INK+'" stroke-width="4"/>'
+      + '<line x1="0" y1="0" x2="0" y2="-28" stroke="'+CK_INK+'" stroke-width="3"/></svg></div>';
+  }
+  function ckCard(hand){ /* the one wanted hand, alone, drawn at a slant so it is matched by its shape, not by where it points */
+    return '<div class="ck-card" data-ck-cue role="img" aria-label="Find the '+(hand==="hour" ? "short, fat hand" : "long, thin hand")+'">'
+      + '<svg class="ck-svg" viewBox="-12 -68 80 80" aria-hidden="true" focusable="false">'+ckHandSVG(hand, 45)+'<circle r="8" fill="#fbbf24" stroke="'+CK_INK+'" stroke-width="3"/></svg><span aria-hidden="true">👆</span></div>';
+  }
+  function ckScene(h){ /* a day picture for some o'clocks: decoration only, never needed to answer */
+    var sun = function(x, y){ return '<circle cx="'+x+'" cy="'+y+'" r="11" fill="#fbbf24" stroke="'+CK_INK+'" stroke-width="2.5"/>'; };
+    var line = ' stroke="'+CK_INK+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
+    var art = {
+      7:'<path d="M6 30a14 14 0 0 1 28 0z" fill="#fbbf24"'+line+'/><path d="M20 10V5M5 17l-3-3M35 17l3-3M2 30h36" fill="none"'+line+'/><path d="M26 44h34c0 10-7 16-17 16S26 54 26 44z" fill="#93c5fd"'+line+'/>',
+      12:sun(46,17)+'<path d="M6 54l22-26 22 26z" fill="#fde68a"'+line+'/><path d="M10 49h37" fill="none" stroke="#22c55e" stroke-width="4"/>',
+      3:sun(17,17)+'<circle cx="40" cy="43" r="16" fill="#f87171"'+line+'/><path d="M26 36q14 10 29 4" fill="none"'+line+'/>',
+      6:'<circle cx="32" cy="34" r="24" fill="#fff"'+line+'/><circle cx="32" cy="34" r="14" fill="#e0f2fe"'+line+'/><circle cx="28" cy="32" r="5" fill="#fb923c"/><circle cx="37" cy="38" r="5" fill="#4ade80"/>',
+      8:'<path d="M24 5a14 14 0 1 0 14 20A12 12 0 0 1 24 5z" fill="#fde68a"'+line+'/><path d="M6 34v24M6 50h52v8M58 50v-6H6" fill="none"'+line+'/><rect x="10" y="37" width="14" height="8" rx="4" fill="#fff"'+line+'/><path d="M26 44v-8h24q8 0 8 8z" fill="#c4b5fd"'+line+'/>' }[h];
+    return art ? '<svg class="ck-scene" viewBox="0 0 64 64" aria-hidden="true" focusable="false">'+art+'</svg>' : '';
+  }
+  function ckAlive(my){ return ck===my && state.mode==="clock" && my.root && my.root.isConnected; }
+  function ckReady(my){ return ckAlive(my) && !my.done; }
+  function ckTop(cue, scene){ return '<div class="ck-top"><div class="ck-buddy" aria-hidden="true">'+buddyHTML(1, shortPhone() ? 24 : 30)+'</div>'+cue+(scene||'')+'</div>'; }
+  function ckPlace(k, deg, r){ var p = ckPoint(deg, r); k.style.left = (50 + p.x/2)+"%"; k.style.top = (50 + p.y/2)+"%"; }
+  function roundClock(){
+    if(!AUDIO_DATA["mode-clock"]) pendingAnnounce = pendingAnnounce.filter(function(c){ return c!=="mode-clock"; }); /* not recorded yet */
+    var lvl = state.level, p = ckPlan(lvl, ramp.clock.tier, ckN[lvl]++, ckRecent); ckRecent = [p.sig].concat(ckRecent).slice(0, 4);
+    var my = ck = { p:p, done:false, now:null, sel:"hour", rot:{}, timer:null, dragging:false, ptrAt:0 };
+    state.answer = null;
+    visual.className = "visual ck-visual";
+    visual.setAttribute("data-ck-kind", p.kind);
+    visual.setAttribute("data-ck-target", p.kind==="hands" ? p.hand : p.sig);
+    if(p.kind==="hands") ckHandsRound(my);
+    else if(p.kind==="pick") ckPickRound(my);
+    else ckSetRound(my);
+  }
+  function ckQuestion(text, clips){ setQuestion('<span class="ck-q" aria-hidden="true">🕒</span><span class="sr">'+text+'</span>', clips); }
+  /* ---- HANDS (Starter): tap the hand the card shows ---- */
+  function ckHandsRound(my){
+    var p = my.p, a = ckAngles(p.h, p.m);
+    var btn = function(hand){ return '<button class="ck-knob" data-hand="'+hand+'" aria-label="'+(hand==="hour" ? "Short fat hand" : "Long thin hand")+'"></button>'; };
+    visual.innerHTML = '<div class="ck-wrap" id="ckWrap">'+ckTop(ckCard(p.hand))+'<div class="ck-main" id="ckMain">'+ckSVG(p.h, p.m)+'<span class="sr">Clock showing '+ckName(p.h, p.m)+'</span>'+btn("hour")+btn("minute")+'</div></div>';
+    my.root = $("ckWrap");
+    my.root.querySelectorAll("#ckMain .ck-knob").forEach(function(k){
+      var hand = k.getAttribute("data-hand");
+      ckPlace(k, a[hand], hand==="hour" ? CK_HOUR_R : CK_MIN_R);
+      k.addEventListener("click", function(){
+        if(!ckReady(my)) return;
+        if(hand===p.hand){ k.classList.remove("ck-hint"); ckWin(my); return; }
+        noteMiss([]);
+        if(state.misses>=2){ my.root.querySelector('.ck-knob[data-hand="'+p.hand+'"]').classList.add("ck-hint"); hintSound(); }
+      });
+    });
+    ckQuestion(p.hand==="hour" ? "Tap the short, fat hand. That is the hour hand." : "Tap the long, thin hand. That is the minute hand.",
+      ckLine([p.hand==="hour" ? "ck-tap-hour" : "ck-tap-minute"], [], ckHas));
+  }
+  /* ---- PICK: which clock shows it? Starter shows the twin clock; Explorer / Master a number badge with a minute wedge ---- */
+  function ckPickRound(my){
+    var p = my.p, target = ckVal(p.h, p.m);
+    visual.innerHTML = '<div class="ck-wrap" id="ckWrap">'+ckTop(state.level===1 ? ckTwin(p.h, p.m, true) : ckBadge(p.h, p.m), p.m===0 ? ckScene(p.h) : '')+'</div>';
+    my.root = $("ckWrap");
+    var html = '<div class="choices ck-chs'+(p.choices.length===2 ? ' ck-two' : '')+'" role="group" aria-label="Clocks to pick from">';
+    p.choices.forEach(function(c){ html += '<button class="choice ck-ch" data-val="'+ckVal(c.h, c.m)+'" aria-label="Clock showing '+ckName(c.h, c.m)+'">'+ckSVG(c.h, c.m)+'</button>'; });
+    answerArea.innerHTML = html+'</div>';
+    state.answer = target;
+    answerArea.querySelectorAll(".ck-ch").forEach(function(b){
+      b.addEventListener("click", function(){
+        if(!ckReady(my) || b.disabled) return;
+        var val = parseInt(b.getAttribute("data-val"),10);
+        if(val===target){ b.classList.remove("softhint"); b.classList.add("correct","pop"); ckWin(my); return; }
+        b.classList.add("wrong"); b.disabled = true; setTimeout(function(){ b.classList.remove("wrong"); }, 380);
+        noteMiss(ckSpoken(Math.floor(val/60) || 12, val%60, ckHas));
+        /* quarter to shows the next hour on the badge, a hard idea: after one miss the twin clock joins it */
+        if(p.m===45 && state.level!==1 && !my.root.querySelector(".ck-twin")) { my.root.querySelector(".ck-badge").insertAdjacentHTML("afterend", ckTwin(p.h, p.m, false)); my.root.querySelector(".ck-top").classList.add("ck-crowd"); }
+      });
+    });
+    ckQuestion("Find the clock that shows "+ckName(p.h, p.m)+".", ckLine(["ck-find"].concat(ckWanted(p.h, p.m)), ckPlain(p.h, p.m), ckHas));
+  }
+  /* ---- SET: turn the hands until the clock matches the twin ---- */
+  function ckSetRound(my){
+    state.misses = 0; /* a fresh round: no ghost hands left over from the last round's misses */
+    var p = my.p, a = ckAngles(p.start.h, p.start.m), one = p.movable.length===1;
+    my.now = { h:p.start.h, m:p.start.m }; my.rot = { hour:a.hour, minute:a.minute };
+    var knobs = p.movable.map(function(hand){ return '<div class="ck-knob" data-hand="'+hand+'" role="slider" tabindex="0" aria-label="'+CK_LABEL[hand]+'" aria-valuemin="'+(hand==="hour" ? 1 : 0)+'" aria-valuemax="'+(hand==="hour" ? 12 : 59)+'"></div>'; }).join("");
+    visual.innerHTML = '<div class="ck-wrap" id="ckWrap">'+ckTop(ckTwin(p.h, p.m, true), p.m===0 ? ckScene(p.h) : '')
+      + '<div class="ck-main'+(one ? ' ck-one' : ' ck-drag')+'" id="ckMain">'+ckSVG(p.start.h, p.start.m)+'<span class="sr" id="ckSays"></span>'+knobs+'</div></div>';
+    my.root = $("ckWrap"); my.main = $("ckMain");
+    var arrow = function(flip){ return '<svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"'+(flip ? ' style="transform:scaleX(-1)"' : '')+'><path d="M34 22a12 12 0 1 1-6-10.4" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M24 3l13 9-14 7z" fill="currentColor"/></svg>'; };
+    answerArea.innerHTML = '<div class="ck-turns" id="ckTurns"><button class="ck-turn" data-dir="-1">'+arrow(true)+'</button><button class="ck-turn" data-dir="1">'+arrow(false)+'</button></div>';
+    answerArea.querySelectorAll(".ck-turn").forEach(function(b){
+      b.addEventListener("click", function(){ if(ckReady(my) && !my.dragging) ckStep(my, my.sel, +b.getAttribute("data-dir")); });
+    });
+    ckWire(my);
+    ckSelect(my, "hour");
+    ckDraw(my);
+    ckQuestion("Make the clock show "+ckName(p.h, p.m)+".", ckLine(["ck-set"].concat(ckWanted(p.h, p.m)), ["buildnum"].concat(ckPlain(p.h, p.m)), ckHas));
+  }
+  function ckSelect(my, hand){
+    my.sel = hand;
+    my.root.querySelectorAll("#ckMain .ck-knob").forEach(function(k){ k.classList.toggle("ck-sel", k.getAttribute("data-hand")===hand); });
+    $("ckTurns").setAttribute("data-sel", hand);
+    answerArea.querySelectorAll(".ck-turn").forEach(function(b){ b.setAttribute("aria-label", "Turn the "+hand+" hand "+(b.getAttribute("data-dir")==="1" ? "forward" : "back")); });
+  }
+  function ckPut(my, hand, v){ /* one hand to a new snap position; the minute hand never changes the hour */
+    var key = hand==="hour" ? "h" : "m";
+    if(my.now[key]===v) return false;
+    my.now[key] = v; ckDraw(my); countSound(my.now.h);
+    return true;
+  }
+  function ckStep(my, hand, dir){ /* the tap and keyboard way: one snap forward or back; never a miss */
+    clearTimeout(my.timer);
+    if(hand==="hour") ckPut(my, hand, (my.now.h - 1 + dir + 12)%12 + 1);
+    else { var al = ckMinutes(state.level), i = al.indexOf(my.now.m); ckPut(my, hand, al[(i + dir + al.length)%al.length]); }
+    ckLater(my);
+  }
+  function ckDraw(my){
+    var a = ckAngles(my.now.h, my.now.m), name = ckName(my.now.h, my.now.m);
+    ["hour","minute"].forEach(function(hand){
+      var d = ((a[hand] - my.rot[hand])%360 + 540)%360 - 180; my.rot[hand] += d; /* ease the short way round */
+      my.main.querySelector('.ck-hand[data-hand="'+hand+'"]').style.transform = "rotate("+my.rot[hand]+"deg)";
+      var k = my.main.querySelector('.ck-knob[data-hand="'+hand+'"]');
+      if(!k) return;
+      ckPlace(k, a[hand], hand==="hour" ? CK_HOUR_R : CK_MIN_R);
+      k.setAttribute("aria-valuenow", hand==="hour" ? my.now.h : my.now.m);
+      k.setAttribute("aria-valuetext", name);
+    });
+    my.main.setAttribute("data-ck-now", String(ckVal(my.now.h, my.now.m)));
+    $("ckSays").textContent = "Clock showing "+name;
+    ckGhost(my);
+  }
+  function ckGhost(my){ /* after 2 misses a dashed picture of each hand that is not there yet */
+    var h = "";
+    if(state.misses>=2 && !my.done) my.p.movable.forEach(function(hand){
+      if(hand==="hour" ? my.now.h===my.p.h : my.now.m===my.p.m) return;
+      var d = CK_HANDS[hand], deg = hand==="hour" ? ckAngles(my.p.h, my.now.m).hour : ckAngles(my.p.h, my.p.m).minute; /* the hour ghost sits where the hour hand snaps with the minute hand where it is now */
+      h += '<line class="ck-ghost" x1="0" y1="0" x2="0" y2="'+(-d.len)+'" stroke="#16a34a" stroke-width="'+(d.w+4)+'" stroke-linecap="round" stroke-dasharray="3 '+(d.w+9)+'" transform="rotate('+deg+')"/>';
+    });
+    my.main.querySelector(".ck-ghosts").innerHTML = h;
+  }
+  function ckWire(my){
+    var el = my.main;
+    el.querySelectorAll(".ck-knob").forEach(function(k){
+      var hand = k.getAttribute("data-hand");
+      k.addEventListener("keydown", function(e){
+        var dir = (e.key==="ArrowUp" || e.key==="ArrowRight") ? 1 : (e.key==="ArrowDown" || e.key==="ArrowLeft") ? -1 : 0;
+        if(!dir && e.key!=="Enter" && e.key!==" ") return;
+        e.preventDefault();
+        if(!ckReady(my) || my.dragging) return;
+        ckSelect(my, hand);
+        if(dir) ckStep(my, hand, dir);
+      });
+      /* VoiceOver / Switch Control send a bare click; a finger or mouse already chose its hand on pointerdown */
+      k.addEventListener("click", function(){ if(ckReady(my) && Date.now()-my.ptrAt > 600) ckSelect(my, hand); });
+    });
+    el.addEventListener("pointerdown", function(ev){ /* the rotary drag, following the csDrag conventions */
+      if(csBusyEl && !csBusyEl.isConnected){ csBusyEl = null; document.body.classList.remove("cs-is-dragging"); }
+      if(csBusyEl || !ev.isPrimary || (ev.pointerType==="mouse" && ev.button!==0) || !ckReady(my)) return;
+      var box = el.getBoundingClientRect(), cx = box.left + box.width/2, cy = box.top + box.height/2, unit = box.width/200;
+      var one = my.p.movable.length===1;
+      if(!one && !(ev.target.closest && ev.target.closest(".ck-knob"))) return;
+      var hand = one ? my.p.movable[0] : ckPickHand((ev.clientX-cx)/unit, (ev.clientY-cy)/unit, my.now.h, my.now.m);
+      ev.preventDefault();
+      csBusyEl = el; my.dragging = true; my.ptrAt = Date.now(); clearTimeout(my.timer);
+      var sx = ev.clientX, sy = ev.clientY, moved = false, was = { h:my.now.h, m:my.now.m };
+      ckSelect(my, hand);
+      try{ el.setPointerCapture(ev.pointerId); }catch(e){}
+      document.body.classList.add("cs-is-dragging");
+      function mv(e){
+        if(e.pointerId!==ev.pointerId || !ckReady(my)) return;
+        if(!moved && Math.hypot(e.clientX-sx, e.clientY-sy) > CSD.SLOP) moved = true;
+        var dx = e.clientX-cx, dy = e.clientY-cy;
+        if(!moved || Math.hypot(dx, dy) < 8*unit) return; /* too near the centre to mean a direction */
+        var deg = (Math.atan2(dx, -dy)*180/Math.PI + 360)%360;
+        ckPut(my, hand, hand==="hour" ? ckSnapHour(deg, my.now.m) : ckSnapMinute(deg, ckMinutes(state.level)));
+      }
+      function finish(e){
+        if(e.pointerId!==ev.pointerId) return;
+        el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", finish); el.removeEventListener("pointercancel", finish); el.removeEventListener("lostpointercapture", finish);
+        if(csBusyEl===el) csBusyEl = null;
+        document.body.classList.remove("cs-is-dragging");
+        my.dragging = false; my.ptrAt = Date.now();
+        if(!ckReady(my)) return;
+        if(e.type!=="pointerup"){ my.now = was; ckDraw(my); ckLater(my); return; } /* a cancelled drag is not a drop */
+        if(moved){
+          snapSound();
+          if(hand==="hour" ? my.now.h!==my.p.h : my.now.m!==my.p.m){ noteMiss([]); ckGhost(my); if(state.misses===2) hintSound(); } /* the hand stays put */
+        }
+        ckLater(my);
+      }
+      el.addEventListener("pointermove", mv);
+      el.addEventListener("pointerup", finish);
+      el.addEventListener("pointercancel", finish);
+      el.addEventListener("lostpointercapture", finish);
+    });
+  }
+  function ckLater(my){ clearTimeout(my.timer); my.timer = setTimeout(function(){ ckCheck(my); }, 700); } /* a moment to settle; touching again cancels */
+  function ckCheck(my){
+    if(!ckReady(my) || my.dragging || homeView) return;
+    if(my.now.h===my.p.h && my.now.m===my.p.m) ckWin(my);
+  }
+  function ckWin(my){
+    my.done = true; clearTimeout(my.timer); state.answer = null; state.locked = true;
+    if(my.main) ckGhost(my);
+    answerArea.querySelectorAll(".ck-turn").forEach(function(b){ b.disabled = true; });
+    my.root.querySelectorAll(".ck-knob").forEach(function(k){ k.classList.remove("ck-hint","ck-sel"); k.setAttribute("aria-disabled","true"); });
+    my.root.classList.add("ck-win");
+    answerArea.querySelectorAll(".ck-ch.correct").forEach(function(b){ b.classList.add("ck-win"); });
+    celebAfterVoice = true;
+    winRound(ckSpoken(my.p.h, my.p.m, ckHas), rand(0,3)===0 ? "ch-smart" : "praise"+rand(8,17));
+  }
+  /* ==== END GAME: clock ==== */
   /* ==== GAME: share-it ====
      SHARE IT (roadmap item 13, "Share It you actually do"). Replaces the old round that showed the boxes already dealt.
      The child deals plain cubes from a pile into the friends' boxes, one at a time ("one for you, one for you..."):
