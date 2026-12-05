@@ -22,6 +22,13 @@ math tests do not exercise SwiftUI, VoiceOver, or system file pickers.
 
 - [ ] Test the largest Dynamic Type sizes on a compact iPhone and iPad. No input,
   result, warning, or action may be clipped or made unreachable.
+  - Layout work only (#491), not a device pass. At accessibility sizes, shared
+    `ResultRow` stacks label over value, `CalculatorActionBar` stacks Reset /
+    Example full-width, and `StickyAnswerBar` caps its height (scrolling inside)
+    so the sticky Calculate bar stays on screen (`ToolLayoutPolicy`). UI check:
+    `LargeTextLayoutTests` in `BeckifyUITests/NavigationTests.swift` (Voltage Drop
+    at AX XXXL on the CI iPhone 16 simulator). This checkbox stays open until
+    someone runs it on a compact iPhone and an iPad.
 - [ ] Test light and dark appearance, Increase Contrast, and Button Shapes.
   Status must not rely on color alone.
 - [ ] Enable Reduce Motion. Navigation and disclosure changes must remain

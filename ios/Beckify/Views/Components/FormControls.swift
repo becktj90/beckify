@@ -161,21 +161,45 @@ struct ResultRow: View {
     let value: String
     var emphasis: Bool = false
     var tone: Color = Theme.foreground
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label)
-                .font(.subheadline)
-                .foregroundStyle(Theme.muted)
-            Spacer(minLength: 12)
-            Text(value)
-                .font(emphasis ? .title3.monospacedDigit().weight(.semibold) : .body.monospacedDigit())
-                .foregroundStyle(tone)
-                .multilineTextAlignment(.trailing)
+        // At accessibility sizes the label sits above the value so neither is squeezed or
+        // truncated mid-number on a compact phone (#491). Both always wrap.
+        Group {
+            if ToolLayoutPolicy.stacksLabelAndValue(accessibilitySize: dynamicTypeSize.isAccessibilitySize) {
+                VStack(alignment: .leading, spacing: 2) {
+                    labelText
+                    valueText
+                        .multilineTextAlignment(.leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(alignment: .firstTextBaseline) {
+                    labelText
+                    Spacer(minLength: 12)
+                    valueText
+                        .multilineTextAlignment(.trailing)
+                }
+            }
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label): \(value)")
+    }
+
+    private var labelText: some View {
+        Text(label)
+            .font(.subheadline)
+            .foregroundStyle(Theme.muted)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var valueText: some View {
+        Text(value)
+            .font(emphasis ? .title3.monospacedDigit().weight(.semibold) : .body.monospacedDigit())
+            .foregroundStyle(tone)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
