@@ -127,6 +127,14 @@ struct SettingsView: View {
                     Text("Design aid")
                 }
 
+                Section {
+                    Link("Privacy Policy", destination: URL(string: "https://beckify.com/privacy")!)
+                        .accessibilityHint("Opens the privacy policy in your browser")
+                        .accessibilityIdentifier("privacyPolicyLink")
+                } header: {
+                    Text("Legal")
+                }
+
                 ToolboxTipJarSection()
             }
             .navigationTitle("Settings")
