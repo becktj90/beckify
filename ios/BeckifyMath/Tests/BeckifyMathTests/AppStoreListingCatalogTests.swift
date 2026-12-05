@@ -162,6 +162,20 @@ final class AppStoreListingCatalogTests: XCTestCase {
         return websiteOnlyTerms.filter { remainder.contains($0.lowercased()) }
     }
 
+    func testCatalogParserIgnoresCommentedOutToolDefinitions() {
+        let raw = """
+        ToolDefinition(id: .voltageDrop, kind: .calculator, title: "Voltage Drop", subtitle: "s", symbol: "x", synonyms: [])
+        /* ToolDefinition(id: .ohmsLaw, kind: .calculator, title: "Ohm's Law", subtitle: "s", symbol: "x", synonyms: []) */
+        // ToolDefinition(id: .power, kind: .calculator, title: "Power", subtitle: "s", symbol: "x", synonyms: [])
+        /* /* disabled */ ToolDefinition(id: .transformer, kind: .calculator, title: "Transformer", subtitle: "s", symbol: "x", synonyms: []) */
+        """
+        let tools = RepoSourceFixtures.parseDefinitions(RepoSourceFixtures.strippingComments(raw))
+        XCTAssertEqual(tools.map(\.id), ["voltageDrop"])
+        XCTAssertFalse(tools.contains(where: { $0.id == "ohmsLaw" }), "a block-commented tool must not be counted")
+        XCTAssertFalse(tools.contains(where: { $0.id == "power" }), "a line-commented tool must not be counted")
+        XCTAssertFalse(tools.contains(where: { $0.id == "transformer" }), "a nested block-commented tool must not be counted")
+    }
+
     func testCatalogSourceParsesAndMatchesKnownToolIDs() throws {
         let catalog = try RepoSourceFixtures.catalog()
         XCTAssertGreaterThan(catalog.listed.count, 80, "catalog parse broke")
