@@ -46,13 +46,39 @@ final class DeviceHealthMathTests: XCTestCase {
         XCTAssertTrue(DeviceHealthMath.lowPowerNote(enabled: true).localizedCaseInsensitiveContains("background"))
     }
 
-    func testUptimeBuckets() {
-        XCTAssertEqual(DeviceHealthMath.formatUptime(seconds: 12), "under 1 min")
-        XCTAssertEqual(DeviceHealthMath.formatUptime(seconds: 5 * 60), "5 min")
-        XCTAssertEqual(DeviceHealthMath.formatUptime(seconds: 4 * 3600 + 12 * 60), "4h 12m")
-        XCTAssertEqual(DeviceHealthMath.formatUptime(seconds: 2 * 86_400 + 3 * 3600), "2d 3h")
-        XCTAssertEqual(DeviceHealthMath.formatUptime(seconds: -4), "—")
-        XCTAssertEqual(DeviceHealthMath.formatUptime(seconds: .infinity), "—")
+    func testNoBootDateOrUptimeInSnapshotOutputOrHelp() {
+        let snap = DeviceHealthMath.snapshot(
+            batteryLevel: 0.64,
+            charge: .unplugged,
+            lowPower: false,
+            thermal: .nominal,
+            freeImportantBytes: 32_000_000_000,
+            freeOpportunisticBytes: 20_000_000_000,
+            volumeTotalBytes: 128_000_000_000,
+            identifier: "iPhone15,2",
+            udiModel: "iPhone",
+            systemName: "iOS",
+            systemVersion: "18.6",
+            brightness: 0.5,
+            physicalMemoryBytes: nil,
+            appHeadroomBytes: nil,
+            activeProcessors: 6,
+            installedProcessors: 6
+        )
+        XCTAssertEqual(
+            snap.copyText,
+            "iPhone 14 Pro, iOS 18.6. Identifier iPhone15,2 is not the product name. "
+                + "Battery 64 %, Unplugged, Low Power Off. "
+                + "\(DeviceHealthMath.batteryHealthUnavailableNote). "
+                + "Thermal Nominal — \(DeviceHealthMath.thermalMeaning(.nominal)). "
+                + "Available 32.00 GB of 128 GB capacity (96.00 GB used). "
+                + "Brightness 50 %"
+        )
+        XCTAssertNil(snap.saveOutputs["uptime"])
+        XCTAssertNil(snap.saveOutputs["uptime kind"])
+        XCTAssertNil(snap.saveOutputs["booted"])
+        let help = ToolHowItWorksCatalog.copy(forToolID: "deviceHealth")
+        XCTAssertFalse(String(describing: help).localizedCaseInsensitiveContains("uptime"))
     }
 
     func testStorageAndMemoryFormatting() {
@@ -162,8 +188,6 @@ final class DeviceHealthMathTests: XCTestCase {
     }
 
     func testSnapshotCopySaveAndStickyStayHonest() {
-        let now = Date(timeIntervalSince1970: 1_800_000_000)
-        let boot = now.addingTimeInterval(-2 * 86_400 - 3 * 3600)
         let snap = DeviceHealthMath.snapshot(
             batteryLevel: 0.64,
             charge: .unplugged,
@@ -176,9 +200,6 @@ final class DeviceHealthMathTests: XCTestCase {
             udiModel: "iPhone",
             systemName: "iOS",
             systemVersion: "18.6",
-            uptimeSeconds: 2 * 86_400 + 3 * 3600,
-            bootDate: boot,
-            now: now,
             brightness: 0.5,
             physicalMemoryBytes: 6 * 1024 * 1024 * 1024,
             appHeadroomBytes: 800 * 1024 * 1024,
@@ -191,8 +212,6 @@ final class DeviceHealthMathTests: XCTestCase {
         XCTAssertEqual(snap.lowPower, "On")
         XCTAssertEqual(snap.thermal, "Fair")
         XCTAssertEqual(snap.system, "iOS 18.6")
-        XCTAssertEqual(snap.uptime, "2d 3h")
-        XCTAssertEqual(snap.uptimeLabel, "Since boot")
         XCTAssertEqual(snap.model, "iPhone 14 Pro")
         XCTAssertEqual(snap.identifier, "iPhone15,2")
         XCTAssertEqual(snap.identifierCaption, "Identifier `iPhone15,2` is not the product name.")
@@ -235,8 +254,6 @@ final class DeviceHealthMathTests: XCTestCase {
             udiModel: "iPhone",
             systemName: "iOS",
             systemVersion: "26.7",
-            uptimeSeconds: 3600,
-            bootDate: nil,
             brightness: 0.5,
             physicalMemoryBytes: 8 * 1024 * 1024 * 1024,
             appHeadroomBytes: 800 * 1024 * 1024,
@@ -270,8 +287,6 @@ final class DeviceHealthMathTests: XCTestCase {
             udiModel: "iPhone",
             systemName: "iOS",
             systemVersion: "18.6",
-            uptimeSeconds: 12,
-            bootDate: nil,
             brightness: -1,
             physicalMemoryBytes: nil,
             appHeadroomBytes: nil,
@@ -279,8 +294,6 @@ final class DeviceHealthMathTests: XCTestCase {
             installedProcessors: 0
         )
         XCTAssertEqual(snap.battery, "—")
-        XCTAssertEqual(snap.booted, "—")
-        XCTAssertEqual(snap.uptimeLabel, "Awake")
         XCTAssertEqual(snap.freeImportant, "—")
         XCTAssertEqual(snap.brightness, "—")
         XCTAssertEqual(snap.model, "Simulator")

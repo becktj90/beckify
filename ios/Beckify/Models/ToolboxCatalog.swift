@@ -623,9 +623,9 @@ enum ToolboxCatalog {
             id: .deviceHealth,
             kind: .sensor,
             title: "Device Health",
-            subtitle: "Battery, thermal, storage, and uptime. Diagnostics only.",
+            subtitle: "Battery, thermal, and storage. Diagnostics only.",
             symbol: "battery.100",
-            synonyms: ["battery", "thermal", "diagnostics", "temperature", "charge", "storage", "uptime", "low power", "disk", "brightness"]
+            synonyms: ["battery", "thermal", "diagnostics", "temperature", "charge", "storage", "low power", "disk", "brightness"]
         ),
         ToolDefinition(
             id: .reactance,

@@ -351,7 +351,7 @@ public enum ToolHowItWorksCatalog {
             ]
         ),
         "deviceHealth": ToolHowItWorks(
-            summary: "Charge, Low Power Mode, thermal throttle band, free storage, model / iOS, and uptime from public APIs.",
+            summary: "Charge, Low Power Mode, thermal throttle band, free storage, and model / iOS from public APIs.",
             context: "Why the phone is slow, hot, or almost full — not a charger tester or pack health %.",
             bullets: [
                 "Not Apple Battery Health (Maximum Capacity). Third-party apps cannot read that.",

@@ -19,8 +19,6 @@ final class DeviceHealthModel: ObservableObject {
         udiModel: "",
         systemName: "",
         systemVersion: "",
-        uptimeSeconds: 0,
-        bootDate: nil,
         brightness: -1,
         physicalMemoryBytes: nil,
         appHeadroomBytes: nil,
@@ -50,14 +48,6 @@ final class DeviceHealthModel: ObservableObject {
         let device = UIDevice.current
         let info = ProcessInfo.processInfo
         let volume = Self.volumeCapacity()
-        let boot = Self.bootDate()
-        let now = Date()
-        let wallUptime: TimeInterval
-        if let boot {
-            wallUptime = max(0, now.timeIntervalSince(boot))
-        } else {
-            wallUptime = info.systemUptime
-        }
         snapshot = DeviceHealthMath.snapshot(
             batteryLevel: Double(device.batteryLevel),
             charge: Self.charge(device.batteryState),
@@ -70,9 +60,6 @@ final class DeviceHealthModel: ObservableObject {
             udiModel: device.model,
             systemName: device.systemName,
             systemVersion: device.systemVersion,
-            uptimeSeconds: wallUptime,
-            bootDate: boot,
-            now: now,
             brightness: Self.screenBrightness(),
             physicalMemoryBytes: info.physicalMemory,
             appHeadroomBytes: Self.appHeadroomBytes(),
@@ -117,15 +104,6 @@ final class DeviceHealthModel: ObservableObject {
         }
     }
 
-    private static func bootDate() -> Date? {
-        var boot = timeval()
-        var size = MemoryLayout<timeval>.size
-        let status = sysctlbyname("kern.boottime", &boot, &size, nil, 0)
-        guard status == 0, boot.tv_sec > 0 else { return nil }
-        let seconds = TimeInterval(boot.tv_sec) + TimeInterval(boot.tv_usec) / 1_000_000
-        return Date(timeIntervalSince1970: seconds)
-    }
-
     private static func volumeCapacity() -> (important: Int64?, opportunistic: Int64?, total: Int64?) {
         let url = URL(fileURLWithPath: NSHomeDirectory())
         let keys: Set<URLResourceKey> = [
@@ -167,7 +145,7 @@ struct DeviceHealthView: View {
         ) {
             ShowWorkCard(
                 toolID: .deviceHealth,
-                symbolic: "UIDevice.batteryLevel + batteryState + ProcessInfo.thermalState + isLowPowerModeEnabled + FileManager volume + utsname + kern.boottime",
+                symbolic: "UIDevice.batteryLevel + batteryState + ProcessInfo.thermalState + isLowPowerModeEnabled + FileManager volume + utsname",
                 substituted: snap.copyText,
                 meaning: "Public snapshot for field notes. Charge is not pack health. Thermal is Apple’s throttle band, not a thermometer. utsname.machine is an internal identifier, not the marketing name. Unavailable values stay blank — this tool will not invent them."
             )
@@ -241,8 +219,6 @@ struct DeviceHealthView: View {
                         .padding(.bottom, 4)
                 }
                 ResultRow(label: "System", value: snap.system)
-                ResultRow(label: snap.uptimeLabel, value: snap.uptime)
-                ResultRow(label: "Booted", value: snap.booted)
             }
             ResultCard(title: "Runtime") {
                 ResultRow(label: "Brightness", value: snap.brightness)
@@ -315,7 +291,7 @@ struct DeviceHealthView: View {
             toolID: .deviceHealth,
             notes: notes,
             inputs: [
-                "source": "UIDevice / ProcessInfo / FileManager / utsname / kern.boottime",
+                "source": "UIDevice / ProcessInfo / FileManager / utsname",
             ],
             outputs: snap.saveOutputs
         ))
