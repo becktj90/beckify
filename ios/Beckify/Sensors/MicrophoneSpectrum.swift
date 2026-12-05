@@ -74,6 +74,11 @@ final class MicrophoneSpectrumCenter: ObservableObject {
 
     private struct WorkerFlags: Sendable {
         var running = false
+        /// Bumped every time the DSP loop is stopped. Each loop remembers the
+        /// generation it was started with and exits as soon as it changes, so a
+        /// stale loop can never outlive a stop/restart and keep running with an
+        /// old sample rate or a destroyed FFT setup.
+        var generation: UInt64 = 0
         var enableBass = true
         var fingerprint = RoomRigRouteFingerprint(
             sampleRateHz: 0,
@@ -186,8 +191,17 @@ final class MicrophoneSpectrumCenter: ObservableObject {
         requestThenRun()
     }
 
+    /// Tells any running DSP loop to exit. The loop may still be inside an FFT
+    /// when this returns, so nothing it uses may be freed until `worker` drains.
+    private func signalWorkerStop() {
+        workerLock.withLock {
+            $0.running = false
+            $0.generation &+= 1
+        }
+    }
+
     private func stopEngine(status: String) {
-        workerLock.withLock { $0.running = false }
+        signalWorkerStop()
         running = false
         self.status = status
         if installed {
@@ -196,13 +210,17 @@ final class MicrophoneSpectrumCenter: ObservableObject {
         }
         if engine.isRunning { engine.stop() }
         detachStimulus()
-        if let fftSetupLive {
-            vDSP_destroy_fftsetup(fftSetupLive)
-            self.fftSetupLive = nil
-        }
-        if let fftSetupBass {
-            vDSP_destroy_fftsetup(fftSetupBass)
-            self.fftSetupBass = nil
+        // The DSP loop can still be mid-FFT with these setups. Free them on the
+        // serial worker queue so the destroy runs only after that loop has exited.
+        nonisolated(unsafe) let liveToDestroy = fftSetupLive
+        nonisolated(unsafe) let bassToDestroy = fftSetupBass
+        fftSetupLive = nil
+        fftSetupBass = nil
+        if liveToDestroy != nil || bassToDestroy != nil {
+            worker.async {
+                if let liveToDestroy { vDSP_destroy_fftsetup(liveToDestroy) }
+                if let bassToDestroy { vDSP_destroy_fftsetup(bassToDestroy) }
+            }
         }
         ring.reset()
         if sessionActive {
@@ -212,7 +230,7 @@ final class MicrophoneSpectrumCenter: ObservableObject {
     }
 
     private func recycleAndStart() {
-        workerLock.withLock { $0.running = false }
+        signalWorkerStop()
         if installed {
             engine.inputNode.removeTap(onBus: 0)
             installed = false
@@ -306,16 +324,19 @@ final class MicrophoneSpectrumCenter: ObservableObject {
             }
             try engine.start()
             running = true
-            workerLock.withLock { $0.running = true }
+            let generation = workerLock.withLock { flags -> UInt64 in
+                flags.running = true
+                return flags.generation
+            }
             status = engineStatus(playing: wantsPlay)
-            kickWorker(sampleRate: sampleRate, liveSetup: fftSetupLive, bassSetup: fftSetupBass)
+            kickWorker(sampleRate: sampleRate, liveSetup: fftSetupLive, bassSetup: fftSetupBass, generation: generation)
         } catch {
             status = "Could not start audio: \(error.localizedDescription)"
             running = false
         }
     }
 
-    private func kickWorker(sampleRate: Double, liveSetup: FFTSetup, bassSetup: FFTSetup?) {
+    private func kickWorker(sampleRate: Double, liveSetup: FFTSetup, bassSetup: FFTSetup?, generation: UInt64) {
         let liveLength = RoomRigMath.liveFFTLength
         let bassLength = RoomRigMath.bassFFTLengthPreferred
         let bassHop = bassLength / 4
@@ -328,7 +349,7 @@ final class MicrophoneSpectrumCenter: ObservableObject {
         nonisolated(unsafe) let bassSetup = bassSetup
         worker.async { [weak self] in
             var bassCursor: UInt64 = 0
-            while flags.withLock({ $0.running }) {
+            while flags.withLock({ $0.running && $0.generation == generation }) {
                 let kind = windows.get()
                 let enableBass = flags.withLock { $0.enableBass }
                 let fingerprint = flags.withLock { $0.fingerprint }
