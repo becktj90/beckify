@@ -3,6 +3,7 @@ import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes/index.js";
 import { logger } from "./lib/logger.js";
+import { errorHandler } from "./middlewares/errorHandler.js";
 
 const app: Express = express();
 
@@ -71,5 +72,8 @@ app.use(express.json({ limit: "64kb" }));
 app.use(express.urlencoded({ extended: true, limit: "64kb" }));
 
 app.use("/api", router);
+
+// Must stay last so it also catches body-parser errors.
+app.use(errorHandler);
 
 export default app;

@@ -12,7 +12,7 @@ const MAX_VALUE_KEY_LENGTH = 64;
 const reviewRateBuckets = new Map<string, { count: number; resetAt: number; inFlight: number }>();
 
 router.post("/review-calculation", async (req, res) => {
-  const body = req.body as { calculation?: unknown; values?: unknown; units?: unknown };
+  const body = (req.body ?? {}) as { calculation?: unknown; values?: unknown; units?: unknown };
   if (typeof body.calculation !== "string" || body.calculation.length < 1 || body.calculation.length > 160 || !isNumberRecord(body.values)) return res.status(400).json({ error: "Invalid calculation payload." });
   const origin = req.get("origin");
   if (origin && !allowedOrigins.has(origin)) return res.status(403).json({ error: "Origin not allowed." });
