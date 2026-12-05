@@ -747,7 +747,7 @@ struct HeaterDesignView: View {
                     jobs.save(SavedJob(
                         name: jobName,
                         toolID: .heaterDesign,
-                        inputs: ["W": watts, "V": volts, "ph": phase],
+                        inputs: ["W": watts, "V": volts, "ph": phase, "marked75C": equipmentMarked75C ? "true" : "false"],
                         outputs: ["I": Format.amps(r.lineAmps), "Rleg": Format.number(r.legResistanceOhms, digits: 2)]
                     ))
                 }
@@ -1122,7 +1122,7 @@ struct NECCircuitView: View {
                     jobs.save(SavedJob(
                         name: jobName,
                         toolID: .necCircuit,
-                        inputs: ["kW": kw, "V": volts, "ft": dist],
+                        inputs: ["kW": kw, "V": volts, "ft": dist, "marked75C": equipmentMarked75C ? "true" : "false"],
                         outputs: ["size": r.conductorSize, "OCPD": r.ocpdAmps.map(String.init) ?? ""]
                     ))
                 }
