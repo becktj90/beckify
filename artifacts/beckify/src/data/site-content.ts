@@ -237,7 +237,7 @@ export const GAMES: Game[] = [
     name: "Cube Squad",
     description:
       "A talking cube math game for kids: count, build, add, subtract, multiply, and share with cube friends, up to 1,000. Visual and audio-led, no reading needed.",
-    url: "/games/number-blocks",
+    url: "/games/cube-squad",
   },
 ];
 

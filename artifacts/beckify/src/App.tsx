@@ -20,7 +20,7 @@ const AppsPage = lazy(() => import("@/pages/apps"));
 const GamesPage = lazy(() => import("@/pages/games"));
 const SiteMapPage = lazy(() => import("@/pages/sitemap"));
 const KestrelHeavyPage = lazy(() => import("@/pages/kestrel-heavy"));
-const NumberBlocksPage = lazy(() => import("@/pages/number-blocks"));
+const CubeSquadPage = lazy(() => import("@/pages/cube-squad"));
 const CubeSquadPrivacyPage = lazy(() => import("@/pages/cube-squad-privacy"));
 const KestrelHeavyPrivacyPage = lazy(() => import("@/pages/kestrel-heavy-privacy"));
 const VespaP200EPage = lazy(() => import("@/pages/vespa-p200e"));
@@ -76,10 +76,14 @@ function Router() {
         <Route path="/games/kestrel-heavy/" component={KestrelHeavyPage} />
         <Route path="/games/kestrel-heavy/privacy" component={KestrelHeavyPrivacyPage} />
         <Route path="/games/kestrel-heavy/privacy/" component={KestrelHeavyPrivacyPage} />
-        <Route path="/games/number-blocks" component={NumberBlocksPage} />
-        <Route path="/games/number-blocks/" component={NumberBlocksPage} />
-        <Route path="/games/number-blocks/privacy" component={CubeSquadPrivacyPage} />
-        <Route path="/games/number-blocks/privacy/" component={CubeSquadPrivacyPage} />
+        <Route path="/games/cube-squad" component={CubeSquadPage} />
+        <Route path="/games/cube-squad/" component={CubeSquadPage} />
+        <Route path="/games/cube-squad/privacy" component={CubeSquadPrivacyPage} />
+        <Route path="/games/cube-squad/privacy/" component={CubeSquadPrivacyPage} />
+        <Route path="/games/number-blocks">{() => <Redirect to="/games/cube-squad/" />}</Route>
+        <Route path="/games/number-blocks/">{() => <Redirect to="/games/cube-squad/" />}</Route>
+        <Route path="/games/number-blocks/privacy">{() => <Redirect to="/games/cube-squad/privacy/" />}</Route>
+        <Route path="/games/number-blocks/privacy/">{() => <Redirect to="/games/cube-squad/privacy/" />}</Route>
         <Route path="/games/new-glenn-runner">{() => <Redirect to="/games/kestrel-heavy/" />}</Route>
         <Route path="/games/new-glenn-runner/">{() => <Redirect to="/games/kestrel-heavy/" />}</Route>
         <Route path="/toolbox" component={ToolboxPage} />

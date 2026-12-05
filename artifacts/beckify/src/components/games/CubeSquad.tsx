@@ -2,9 +2,9 @@ import { useEffect, useRef } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { useGameFullscreen } from "@/hooks/use-game-fullscreen";
 
-const GAME_SRC = `${import.meta.env.BASE_URL}games/number-blocks/game.html`.replace(/([^:]\/)\/+/g, "$1");
+const GAME_SRC = `${import.meta.env.BASE_URL}games/cube-squad/game.html`.replace(/([^:]\/)\/+/g, "$1");
 
-export function NumberBlocks() {
+export function CubeSquad() {
   const stageRef = useRef<HTMLDivElement>(null);
   const { immersive, toggleFullscreen, exitFullscreen } = useGameFullscreen();
 
@@ -47,7 +47,7 @@ export function NumberBlocks() {
               &larr; BECKIFY
             </a>
             <a
-              href={`${import.meta.env.BASE_URL}games/number-blocks/privacy`}
+              href={`${import.meta.env.BASE_URL}games/cube-squad/privacy`}
               className="inline-flex h-9 items-center rounded-md border border-white/30 bg-[#0a0f24]/70 px-2.5 text-xs font-bold tracking-wide text-white/80 backdrop-blur"
             >
               Privacy
@@ -69,4 +69,4 @@ export function NumberBlocks() {
   );
 }
 
-export default NumberBlocks;
+export default CubeSquad;

@@ -5,8 +5,8 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { SchemaHead, toCanonicalUrl } from "@/components/seo/SchemaHead";
 import { PAGE_SEO } from "@/data/seo-copy.mjs";
 
-const PRIVACY_URL = toCanonicalUrl("/games/number-blocks/privacy");
-const GAME_URL = "/games/number-blocks/";
+const PRIVACY_URL = toCanonicalUrl("/games/cube-squad/privacy");
+const GAME_URL = "/games/cube-squad/";
 const CONTACT_EMAIL = "trevorjohnbeck@gmail.com";
 
 const pageSchema = {
@@ -27,9 +27,9 @@ export default function CubeSquadPrivacyPage() {
   return (
     <Layout showAds={false}>
       <SchemaHead
-        title={PAGE_SEO["/games/number-blocks/privacy"].title}
-        description={PAGE_SEO["/games/number-blocks/privacy"].description}
-        path="/games/number-blocks/privacy"
+        title={PAGE_SEO["/games/cube-squad/privacy"].title}
+        description={PAGE_SEO["/games/cube-squad/privacy"].description}
+        path="/games/cube-squad/privacy"
         type="article"
         schema={pageSchema}
       />
@@ -50,7 +50,7 @@ export default function CubeSquadPrivacyPage() {
             <dt className="text-[var(--muted)]">Play it at</dt>
             <dd>
               <a className="text-[var(--accent)] underline-offset-4 hover:underline" href={GAME_URL}>
-                beckify.com/games/number-blocks
+                beckify.com/games/cube-squad
               </a>
             </dd>
             <dt className="text-[var(--muted)]">Developer</dt>
@@ -68,7 +68,7 @@ export default function CubeSquadPrivacyPage() {
               </a>
             </dd>
             <dt className="text-[var(--muted)]">Last updated</dt>
-            <dd>27 October 2026</dd>
+            <dd>4 December 2026</dd>
           </dl>
 
           <section className="space-y-3">
