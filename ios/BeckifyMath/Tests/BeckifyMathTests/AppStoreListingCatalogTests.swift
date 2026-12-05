@@ -5,7 +5,8 @@ import XCTest
 /// and its honesty lines must stay. Guideline 2.3: a listing that claims a tool the binary lacks (or omits
 /// the honest limits of an instrument) is a rejection / 1★ risk. Not an App Store Connect check.
 final class AppStoreListingCatalogTests: XCTestCase {
-    /// Listing bullet (start of the `• ` line) → shipped `ToolID` raw values it advertises.
+    /// Complete listing bullet title (see `bulletTitle(of:)`) → shipped `ToolID` raw values it advertises.
+    /// Bullets with no title delimiter are keyed by their entire text.
     /// Adding a Description bullet or a catalog tool means updating this table on purpose.
     static let listingBulletTools: [String: [String]] = [
         // Field
@@ -16,7 +17,7 @@ final class AppStoreListingCatalogTests: XCTestCase {
         "Equipment Grounding": ["equipmentGround"],
         "Flexible Cable Ampacity": ["flexibleCable"],
         "Cable Ladder": ["cableLadder"],
-        "Motor full-load current": ["motorFLA"],
+        "Motor full-load current from NEC Tables 430.248 and 430.250": ["motorFLA"],
         "Motor Speed & Torque": ["motorSpeed"],
         "Motor Nameplate Analyzer": ["motorNameplate"],
         "Motor Nameplate OCR": ["motorNameplateOCR"],
@@ -27,9 +28,9 @@ final class AppStoreListingCatalogTests: XCTestCase {
         "NEC Circuit Calculator": ["necCircuit"],
         "IS Loop Verifier": ["isLoopVerifier"],
         // Field → Power
-        "Power —": ["power"],
+        "Power": ["power"],
         "Three-Phase Power": ["threePhasePower"],
-        "Transformer sizing": ["transformer"],
+        "Transformer sizing and overcurrent protection (NEC 450.3(B), including Note 1), plus a winding and phasor diagram with common North American conductor colors. Secondary impedance refers by (Np/Ns)². A line-loss row compares the same load watts with and without a step-up and labels the ideal-transformer assumption. The AHJ and the project spec win. Selecting AS/NZS does not switch this tool; it says the result is still NEC.": ["transformer"],
         "Tap-Changer Calculator": ["tapChanger"],
         "Power-factor correction": ["powerFactor"],
         "Harmonics (THD)": ["harmonicsTHD"],
@@ -51,12 +52,12 @@ final class AppStoreListingCatalogTests: XCTestCase {
         "Statistics": ["statistics"],
         // Toolkit → Basics
         "Ohm's Law": ["ohmsLaw"],
-        "Voltage divider": ["voltageDivider"],
-        "Series / parallel": ["seriesParallel"],
-        "Resistor color code": ["resistorColor"],
-        "Frequency, period": ["frequencyWave"],
-        "LED current-limiting resistor and RC time constant": ["ledRC"],
-        "555 timer": ["timer555"],
+        "Voltage divider (Vout, or solve R1 / R2)": ["voltageDivider"],
+        "Series / parallel resistors and capacitors": ["seriesParallel"],
+        "Resistor color code (4-band and 5-band, decode and encode)": ["resistorColor"],
+        "Frequency, period, free-space wavelength, and LC resonance f = 1/(2π√(LC))": ["frequencyWave"],
+        "LED current-limiting resistor and RC time constant τ = RC (555 timing stays in the 555 tool)": ["ledRC"],
+        "555 timer (astable and monostable)": ["timer555"],
         "Unit converter": ["unitConverter"],
         // Toolkit → Bench
         "Electronics Lab": ["electronicsLab"],
@@ -90,19 +91,33 @@ final class AppStoreListingCatalogTests: XCTestCase {
         "Cable Schedule Generator": ["cableSchedule"],
         // Field → Instruments
         "Wi-Fi path": ["wifiStatus"],
-        "Cellular path": ["cellularStatus"],
-        "BLE scanner": ["bluetoothScan"],
-        "Noise meter": ["noiseMeter"],
-        "Acoustic Imager": ["acousticImager"],
-        "RigScope": ["setupCheck"],
-        "Bubble level": ["bubbleLevel"],
+        "Cellular path (CoreTelephony + Network.framework)": ["cellularStatus"],
+        "BLE scanner (CoreBluetooth)": ["bluetoothScan"],
+        "Noise meter (microphone)": ["noiseMeter"],
+        "Acoustic Imager (microphone, Field → Instruments, next to Noise Meter)": ["acousticImager"],
+        "RigScope (microphone, Field → Instruments; search still finds “setup check”, “room & rig”, or “RigScope”)": ["setupCheck"],
+        "Bubble level / plumb (CoreMotion)": ["bubbleLevel"],
         "Magnetometer": ["magnetometer"],
-        "Barometer": ["barometer"],
+        "Barometer / relative altitude": ["barometer"],
         "Stillness Anomaly Watch": ["stillnessWatch"],
         "g-force snapshot": ["motionSnapshot"],
         "Coupled Vibration": ["coupledVibration"],
-        "Position (GPS)": ["fieldPosition"],
+        "Position (GPS) when that tool is opened": ["fieldPosition"],
         "Device Health": ["deviceHealth"],
+    ]
+
+    /// Titles of the bullets that end their title with `: ` instead of ` — `. Only these split at a colon.
+    static let colonTitledBullets: [String] = [
+        "Unit converter",
+        "Wi-Fi path",
+        "Cellular path (CoreTelephony + Network.framework)",
+        "BLE scanner (CoreBluetooth)",
+        "Noise meter (microphone)",
+        "Acoustic Imager (microphone, Field → Instruments, next to Noise Meter)",
+        "RigScope (microphone, Field → Instruments; search still finds “setup check”, “room & rig”, or “RigScope”)",
+        "Magnetometer",
+        "Stillness Anomaly Watch",
+        "Coupled Vibration",
     ]
 
     /// Ids kept in `ToolID` for saved jobs only; not in the catalog and never listed.
@@ -120,10 +135,31 @@ final class AppStoreListingCatalogTests: XCTestCase {
     /// Website-only studios. The app listing must not claim them as in-app tools.
     static let websiteOnlyTerms = ["LQR", "Kalman"]
 
-    private func bulletKey(for bullet: String) -> String? {
-        Self.listingBulletTools.keys
-            .filter { bullet.hasPrefix($0) }
-            .max { $0.count < $1.count }
+    /// The bullet's complete title: an allowlisted colon title, else the exact text before the first
+    /// ` — `, else (no delimiter) the whole bullet.
+    private static func bulletTitle(of bullet: String) -> String {
+        if let title = colonTitledBullets.first(where: { bullet.hasPrefix($0 + ": ") }) {
+            return title
+        }
+        return bullet.components(separatedBy: " — ").first ?? bullet
+    }
+
+    /// Table key for a bullet. The title must match exactly; prefixes and added suffixes do not count.
+    private static func bulletKey(for bullet: String) -> String? {
+        let title = bulletTitle(of: bullet)
+        return listingBulletTools[title] == nil ? nil : title
+    }
+
+    /// Website-only terms (any capitalization) claimed in the text before the bullet's first ` — `.
+    private static func websiteOnlyTitleClaims(in bullet: String) -> [String] {
+        let head = (bullet.components(separatedBy: " — ").first ?? bullet).lowercased()
+        return (websiteOnlyTerms + ["MPC"]).filter { head.contains($0.lowercased()) }
+    }
+
+    /// LQR / Kalman mentions (any capitalization) left after removing the verbatim website-only sentence.
+    private static func websiteOnlyRemainderClaims(in description: String) -> [String] {
+        let remainder = description.replacingOccurrences(of: websiteOnlyDisclaimer, with: "").lowercased()
+        return websiteOnlyTerms.filter { remainder.contains($0.lowercased()) }
     }
 
     func testCatalogSourceParsesAndMatchesKnownToolIDs() throws {
@@ -152,7 +188,7 @@ final class AppStoreListingCatalogTests: XCTestCase {
 
         var seenKeys: [String: Int] = [:]
         for bullet in bullets {
-            guard let key = bulletKey(for: bullet) else {
+            guard let key = Self.bulletKey(for: bullet) else {
                 XCTFail("APP_STORE.md bullet is not mapped to a shipped tool (map it or remove the claim): \(bullet.prefix(80))")
                 continue
             }
@@ -162,7 +198,7 @@ final class AppStoreListingCatalogTests: XCTestCase {
             }
         }
         for key in Self.listingBulletTools.keys.sorted() {
-            XCTAssertEqual(seenKeys[key], 1, "expected exactly one Description bullet starting with “\(key)”")
+            XCTAssertEqual(seenKeys[key], 1, "expected exactly one Description bullet titled “\(key)”")
         }
     }
 
@@ -183,24 +219,44 @@ final class AppStoreListingCatalogTests: XCTestCase {
             XCTAssertFalse(ids.contains { $0.contains(term.lowercased()) }, "\(term) is website-only; no in-app tool id/title")
         }
         for bullet in try RepoSourceFixtures.listingBullets() {
-            let title = bullet.components(separatedBy: " — ").first ?? bullet
-            for term in Self.websiteOnlyTerms + ["MPC"] {
-                XCTAssertFalse(title.contains(term), "listing bullet title claims \(term): \(title)")
-            }
+            let claims = Self.websiteOnlyTitleClaims(in: bullet)
+            XCTAssertTrue(claims.isEmpty, "listing bullet title claims \(claims.joined(separator: ", ")): \(bullet.prefix(80))")
         }
         // The only allowed LQR / Kalman mention is the exact website-only sentence; any other wording fails.
         let description = try RepoSourceFixtures.listingDescription()
         XCTAssertTrue(description.contains(Self.websiteOnlyDisclaimer), "Description lost the website-only LQR/Kalman sentence")
-        let remainder = description.replacingOccurrences(of: Self.websiteOnlyDisclaimer, with: "")
-        for term in Self.websiteOnlyTerms {
-            XCTAssertFalse(remainder.contains(term), "\(term) may only appear in “\(Self.websiteOnlyDisclaimer)”")
-        }
+        let claims = Self.websiteOnlyRemainderClaims(in: description)
+        XCTAssertTrue(claims.isEmpty, "\(claims.joined(separator: ", ")) may only appear in “\(Self.websiteOnlyDisclaimer)”")
+    }
+
+    // MARK: - Mutation cases (synthetic strings)
+
+    func testBulletKeyRequiresTheCompleteTitle() {
+        XCTAssertEqual(Self.bulletKey(for: "Magnetics Lab — synthetic body"), "Magnetics Lab")
+        XCTAssertNil(Self.bulletKey(for: "Magnetics Lab and Power Wizard — synthetic body"))
+        XCTAssertNil(Self.bulletKey(for: "Magnetics Lab: and Power Wizard — synthetic body"))
+        // Colon-titled bullets.
+        XCTAssertEqual(Self.bulletKey(for: "Magnetometer: synthetic body — more"), "Magnetometer")
+        XCTAssertNil(Self.bulletKey(for: "Magnetometer and Power Wizard: synthetic body"))
+        // Bullets with no delimiter must match in full.
+        XCTAssertEqual(Self.bulletKey(for: "g-force snapshot"), "g-force snapshot")
+        XCTAssertNil(Self.bulletKey(for: "g-force snapshot and Power Wizard"))
+    }
+
+    func testWebsiteOnlyChecksIgnoreCapitalization() {
+        XCTAssertEqual(Self.websiteOnlyTitleClaims(in: "Control Systems mpc — synthetic body"), ["MPC"])
+        XCTAssertEqual(Self.websiteOnlyTitleClaims(in: "Control Systems lqr KALMAN — synthetic body"), ["LQR", "Kalman"])
+        XCTAssertEqual(Self.websiteOnlyTitleClaims(in: "Control Systems — mpc in the body"), [])
+        let allowed = Self.websiteOnlyDisclaimer
+        XCTAssertEqual(Self.websiteOnlyRemainderClaims(in: allowed), [])
+        XCTAssertEqual(Self.websiteOnlyRemainderClaims(in: allowed + " A kalman filter runs in the app."), ["Kalman"])
+        XCTAssertEqual(Self.websiteOnlyRemainderClaims(in: allowed + " An Lqr design runs in the app."), ["LQR"])
     }
 
     // MARK: - Honesty strings
 
     private func bullet(_ key: String) throws -> String {
-        let match = try RepoSourceFixtures.listingBullets().first { bulletKey(for: $0) == key }
+        let match = try RepoSourceFixtures.listingBullets().first { Self.bulletKey(for: $0) == key }
         return try XCTUnwrap(match, "missing Description bullet \(key)")
     }
 
@@ -209,7 +265,7 @@ final class AppStoreListingCatalogTests: XCTestCase {
         XCTAssertTrue(wifi.contains("will not invent dBm"), "Wi-Fi Path must say it will not invent dBm")
         XCTAssertTrue(wifi.contains("not ICMP ping"), "Wi-Fi RTT must not be called ping")
 
-        let cellular = try bullet("Cellular path")
+        let cellular = try bullet("Cellular path (CoreTelephony + Network.framework)")
         XCTAssertTrue(cellular.contains("RSRP, RSRQ, SINR, RSSI, or dBm; this tool will not invent those"))
         XCTAssertTrue(cellular.contains("not RSRP"), "radio-generation gauge must not read as RSRP")
         XCTAssertTrue(cellular.contains("labeled as not measured on this device"), "RSRP reference bands must be marked not measured")
@@ -224,11 +280,11 @@ final class AppStoreListingCatalogTests: XCTestCase {
         let howItWorks = try XCTUnwrap(ToolHowItWorksCatalog.copy(forToolID: "conductorLength"))
         XCTAssertTrue(howItWorks.bullets.joined(separator: " ").contains("Not a TDR"), "in-app Conductor Length copy must keep “Not a TDR”")
 
-        let noise = try bullet("Noise meter")
+        let noise = try bullet("Noise meter (microphone)")
         XCTAssertTrue(noise.contains("uncalibrated dBFS"))
         XCTAssertTrue(noise.contains("not dB SPL"))
 
-        let imager = try bullet("Acoustic Imager")
+        let imager = try bullet("Acoustic Imager (microphone, Field → Instruments, next to Noise Meter)")
         XCTAssertTrue(imager.contains("Not a Fluke acoustic camera"))
     }
 
