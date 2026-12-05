@@ -178,6 +178,8 @@ public enum VoltageDropSizing {
         var candidates: [VoltageDropCandidate] = []
         for size in NECTables.wireSizeOrder where NECTables.circularMils[size] != nil {
             guard NECTables.ampacity75C(size: size, material: input.material) != nil else { continue }
+            // 310.10(G): never recommend paralleled conductors smaller than 1/0 AWG.
+            if runs > 1, !WireAmpacity.isParallelEligible(size: size) { continue }
             let row = try candidate(
                 system: input.system,
                 current: i,
@@ -230,7 +232,7 @@ public enum VoltageDropSizing {
         if runs > 1, let minParallel = NECTables.circularMils["1/0"], cm + 1e-9 < minParallel {
             warnings.append(DesignWarning(
                 severity: .critical,
-                message: "Paralleling generally requires 1/0 AWG and larger (310.10(H)).",
+                message: "Paralleling generally requires 1/0 AWG and larger (310.10(G)).",
                 provenance: .codeRequirement
             ))
         }
