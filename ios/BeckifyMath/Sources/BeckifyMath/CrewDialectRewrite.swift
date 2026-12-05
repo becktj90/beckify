@@ -473,37 +473,37 @@ enum CrewDialectRewrite {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return "" }
         let cleaned = scrub(trimmed)
-        guard !cleaned.isEmpty else { return "Okay, tell me what you need, no cap, for real for real." }
-        let fallback = "Okay, say that one more time, no cap, for real for real. I'm lowkey lost."
+        guard !cleaned.isEmpty else { return "Okay, tell me what you need, for real for real. No cap." }
+        let fallback = "Okay, say that one more time, for real for real. No cap. I'm lowkey lost."
         let timing = trimmed.lowercased().contains("lunch") ? " before lunch" : ""
         let line: String
         switch CrewRewriteGuard.intent(trimmed) {
         case .cutPower:
-            line = "Okay, the power needs to be cut first, no cap. That's highkey the move, for real for real."
+            line = "Okay, the power needs to be cut first. No cap. That's highkey the move, for real for real."
         case .conduit:
-            line = "Lowkey, pass me that conduit, no cap. It's giving handoff, for real for real. Bet."
+            line = "Lowkey, pass me that conduit. No cap. It's giving handoff, for real for real. Bet."
         case .ladder:
-            line = "Okay, slide that ladder over, no cap, for real for real. That would slay."
+            line = "Okay, slide that ladder over, for real for real. No cap. That would slay."
         case .head:
-            line = "Okay, mind your head up there, no cap. That's highkey important, for real for real."
+            line = "Okay, mind your head up there. No cap. That's highkey important, for real for real."
         case .wire:
-            line = "Lowkey we are so short on wire, no cap. It's giving empty-box, for real for real. Bring more. That would slay."
+            line = "Lowkey we are so short on wire. No cap. It's giving empty-box, for real for real. Bring more. That would slay."
         case .mess:
-            line = "Lowkey it's a mess in here, no cap. It's giving chaos, for real for real. Not bussin."
+            line = "Lowkey it's a mess in here. No cap. It's giving chaos, for real for real. Not bussin."
         case .feeder:
-            line = "Okay, that feeder needs to go in\(timing), no cap, for real for real. Say less, slay."
+            line = "Okay, that feeder needs to go in\(timing), for real for real. No cap. Say less, slay."
         case .breaker:
-            line = "Okay, let that breaker be, no cap. That's highkey important, for real for real."
+            line = "Okay, let that breaker be. No cap. That's highkey important, for real for real."
         case .racks:
-            line = "Lowkey those racks need a clean, no cap. It's giving dusty, for real for real. Not bussin."
+            line = "Lowkey those racks need a clean. No cap. It's giving dusty, for real for real. Not bussin."
         case .hold:
-            line = "Okay, keep this steady for a sec, no cap, for real for real. Bet, slay."
+            line = "Okay, keep this steady for a sec, for real for real. No cap. Bet, slay."
         case .compliment:
-            line = "Lowkey you are so good at this, no cap. That's highkey slay, for real for real."
+            line = "Lowkey you are so good at this. No cap. That's highkey slay, for real for real."
         case .greeting:
             line = "Hey, hey, good to see you. Lowkey the best vibe, no cap, for real for real."
         case .free:
-            line = "Okay, lowkey, \(voicedWords(cleaned)), no cap, for real for real. Say less."
+            line = "Okay, lowkey, \(voicedWords(cleaned)), for real for real. No cap. Say less."
         case nil:
             line = fallback
         }
@@ -602,37 +602,37 @@ enum CrewDialectRewrite {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return "" }
         let cleaned = scrub(trimmed)
-        guard !cleaned.isEmpty else { return "Okay, tell me what you need, no cap, for real for real." }
-        let fallback = "Okay, say that one more time, no cap, that's so Ohio. I'm losing aura points."
+        guard !cleaned.isEmpty else { return "Okay, tell me what you need, for real for real. No cap." }
+        let fallback = "Okay, say that one more time, that's so Ohio. No cap. I'm losing aura points."
         let timing = trimmed.lowercased().contains("lunch") ? " before lunch" : ""
         let line: String
         switch CrewRewriteGuard.intent(trimmed) {
         case .cutPower:
-            line = "Okay, the power needs to be cut first, no cap. That's a sigma move, for real for real."
+            line = "Okay, the power needs to be cut first. No cap. That's a sigma move, for real for real."
         case .conduit:
-            line = "Pass me that conduit, no cap. That's a little fanum tax, for real for real. Sigma."
+            line = "Pass me that conduit. No cap. That's a little fanum tax, for real for real. Sigma."
         case .ladder:
-            line = "Okay, slide that ladder over, no cap. That's plus aura points, for real for real."
+            line = "Okay, slide that ladder over. No cap. That's plus aura points, for real for real."
         case .head:
-            line = "Okay, mind your head up there, no cap. Hitting that would be so Ohio. Keep the aura, for real for real."
+            line = "Okay, mind your head up there. No cap. Hitting that would be so Ohio. Keep the aura, for real for real."
         case .wire:
-            line = "We're out of wire, no cap, that's so Ohio. That's minus aura points. Grab some more and that's a sigma move, for real for real."
+            line = "We're out of wire, that's so Ohio. No cap. That's minus aura points. Grab some more and that's a sigma move, for real for real."
         case .mess:
-            line = "It's a mess in here, no cap. That's so skibidi. That's minus aura points, for real for real."
+            line = "It's a mess in here. No cap. That's so skibidi. That's minus aura points, for real for real."
         case .feeder:
-            line = "Okay, that feeder needs to go in\(timing), no cap. That's a sigma move, for real for real."
+            line = "Okay, that feeder needs to go in\(timing). No cap. That's a sigma move, for real for real."
         case .breaker:
-            line = "Okay, let that breaker be, no cap. Touching it would be so Ohio, for real for real."
+            line = "Okay, let that breaker be. No cap. Touching it would be so Ohio, for real for real."
         case .racks:
-            line = "Those racks need a clean, no cap. That's so Ohio. Plus aura points if we clean them, for real for real."
+            line = "Those racks need a clean. No cap. That's so Ohio. Plus aura points if we clean them, for real for real."
         case .hold:
-            line = "Okay, keep this steady for a sec, no cap. That's rizz, for real for real."
+            line = "Okay, keep this steady for a sec. No cap. That's rizz, for real for real."
         case .compliment:
-            line = "You are so good at this, no cap. That's insane rizz. Plus aura points, for real for real. Sigma."
+            line = "You are so good at this. No cap. That's insane rizz. Plus aura points, for real for real. Sigma."
         case .greeting:
             line = "What's good. Six seven. Good to see you, no cap, for real for real."
         case .free:
-            line = "Okay, \(voicedWords(cleaned)), no cap. That's a sigma move, for real for real."
+            line = "Okay, \(voicedWords(cleaned)). No cap. That's a sigma move, for real for real."
         case nil:
             line = fallback
         }
