@@ -132,3 +132,50 @@ public enum WholeCount {
         return count
     }
 }
+
+/// Crash-proof `Int(Double)` for values that come from typed input, saved state or a server.
+///
+/// `Int(Double)` traps (crashes the app) for NaN, ±infinity and anything beyond `Int.max`,
+/// and a field can easily hold `1e19` or twenty typed digits. `SafeInt` rounds with the requested
+/// rule, maps NaN to 0 and saturates at ±`limit`. The limit is far above any real count (conductors,
+/// turns, teeth, quantities) so downstream validation still rejects the value with its normal
+/// "out of range" message, and it is small enough that products of two clamped values cannot overflow.
+public enum SafeInt {
+    /// Largest magnitude `SafeInt` returns.
+    public static let limit = 1_000_000_000
+
+    public static func value(_ x: Double, _ rule: FloatingPointRoundingRule = .towardZero) -> Int {
+        guard !x.isNaN else { return 0 }
+        let rounded = x.rounded(rule)
+        if rounded >= Double(limit) { return limit }
+        if rounded <= -Double(limit) { return -limit }
+        return Int(rounded)
+    }
+
+    /// Nearest integer, halves away from zero (same as `Int(x.rounded())`).
+    public static func rounded(_ x: Double) -> Int { value(x, .toNearestOrAwayFromZero) }
+    public static func ceiling(_ x: Double) -> Int { value(x, .up) }
+    public static func floor(_ x: Double) -> Int { value(x, .down) }
+
+    /// Typed whole-number count for a calculator field. Missing/NaN input becomes 0 (so the tool's usual
+    /// "missing" or "must be positive" message still fires); infinity or anything above `max` throws,
+    /// instead of being silently changed to a different value or driving a huge search loop.
+    public static func count(_ x: Double?, name: String, max: Int) throws -> Int {
+        guard let x, !x.isNaN else { return 0 }
+        guard x.isFinite, x.rounded(.towardZero) <= Double(max) else {
+            throw CalcError.outOfRange("\(name) is too large (maximum \(max)).")
+        }
+        return value(x)
+    }
+
+    /// Whole-number text for display. Unlike `rounded`, it never changes the magnitude: every value that fits an
+    /// `Int` prints exactly, larger finite values print as full digits (below 1e21) or scientific notation,
+    /// and NaN/infinity show "—".
+    public static func wholeText(_ x: Double) -> String {
+        guard x.isFinite else { return "—" }
+        let r = x.rounded(.toNearestOrAwayFromZero)
+        if let exact = Int(exactly: r) { return String(exact) }
+        if abs(r) < 1e21 { return String(format: "%.0f", r) }
+        return String(format: "%.6g", r)
+    }
+}

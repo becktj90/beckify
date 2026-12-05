@@ -932,7 +932,7 @@ extension BreadboardBuilder {
 
     mutating func seven() -> BreadboardLayout? {
         guard let r = qty("r"), let digitValue = qty("digit"), let vcc = qty("vcc") else { return nil }
-        let digit = Int(digitValue.rounded())
+        let digit = SafeInt.rounded(digitValue)
         let mask = LabKit.segmentMask(digit: digit)
         singleSupply(BreadboardFormat.trim(vcc) + " V", "Vcc", "GND")
         let pins = ["e", "d", "CC", "c", "DP", "b", "a", "CC", "f", "g"]

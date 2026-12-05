@@ -1682,5 +1682,5 @@ extension ReceptacleSelector {
         )
     }
 
-    static func int(_ amps: Double) -> Int { Int(amps.rounded()) }
+    static func int(_ amps: Double) -> Int { SafeInt.rounded(amps) }
 }

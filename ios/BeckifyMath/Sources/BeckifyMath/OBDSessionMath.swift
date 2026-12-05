@@ -805,7 +805,7 @@ public enum DrivePresentationBuilder {
     }
 
     private static func kphCopy(_ kph: Double) -> String {
-        "\(Int(kph.rounded())) km/h"
+        "\(SafeInt.wholeText(kph)) km/h"
     }
 
     private static func ampsCopy(_ amps: Double) -> String {
@@ -823,7 +823,7 @@ public enum DrivePresentationBuilder {
 
 
     private static func duration(_ seconds: Double) -> String {
-        let total = Int(seconds.rounded())
+        let total = SafeInt.rounded(seconds)
         return String(format: "%d:%02d", total / 60, total % 60)
     }
 

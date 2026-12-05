@@ -37,7 +37,7 @@ struct FlexibleCableAmpacityView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var cccCount: Int {
-        Int(ccc.parsedDouble ?? 0)
+        SafeInt.value(ccc.parsedDouble ?? 0)
     }
 
     private var availableSizes: [String] {

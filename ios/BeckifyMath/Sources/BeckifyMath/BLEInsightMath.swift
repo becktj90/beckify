@@ -240,7 +240,7 @@ public enum BLEInsightMath {
         guard weighted.isFinite, weighted > 0 else { return 0 }
         let raw = 100 * (1 - exp(-weighted / activityScale))
         guard raw.isFinite else { return 0 }
-        return min(100, max(0, Int(raw.rounded())))
+        return min(100, max(0, SafeInt.rounded(raw)))
     }
 
     public static func activity(from live: [BLEInsightSample]) -> BLERFActivity {
@@ -293,7 +293,7 @@ public enum BLEInsightMath {
         historyWindow: TimeInterval = churnWindowSeconds,
         warmingUp: TimeInterval = warmingUpSeconds
     ) -> BLEChurn {
-        let windowSeconds = Int(historyWindow.rounded())
+        let windowSeconds = SafeInt.rounded(historyWindow)
         let historyStart = now.addingTimeInterval(-historyWindow)
         let liveStart = now.addingTimeInterval(-liveWindow)
         let rows = history.filter { $0.lastSeen >= historyStart }

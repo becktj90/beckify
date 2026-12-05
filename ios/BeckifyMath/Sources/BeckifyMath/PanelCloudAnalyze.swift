@@ -223,7 +223,7 @@ public enum PanelCloudAnalyze {
             if let n = Int(folded), (1...3).contains(n) { return "\(n)" }
         }
         if let n = BeckifyVisionAPI.asFiniteDouble(value) {
-            let i = Int(n.rounded())
+            let i = SafeInt.rounded(n)
             if (1...3).contains(i) { return "\(i)" }
         }
         return ""
@@ -236,14 +236,14 @@ public enum PanelCloudAnalyze {
             if folded.contains("1") || folded.contains("SINGLE") { return "1" }
         }
         guard let n = BeckifyVisionAPI.asFiniteDouble(BeckifyVisionAPI.unwrapValue(raw)) else { return nil }
-        let i = Int(n.rounded())
+        let i = SafeInt.rounded(n)
         return i == 1 || i == 3 ? "\(i)" : nil
     }
 
     private static func parseSlotCount(_ raw: Any?) -> Int {
         let value = BeckifyVisionAPI.unwrapValue(raw) ?? raw
         guard let n = BeckifyVisionAPI.asFiniteDouble(value) else { return 0 }
-        let rounded = Int(n.rounded())
+        let rounded = SafeInt.rounded(n)
         guard rounded >= 6 else { return 0 }
         return min(maxCircuits, rounded)
     }

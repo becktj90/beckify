@@ -88,7 +88,7 @@ public enum ASNZSTables {
 
     public static func token(for mm2: Double) -> String {
         if abs(mm2 - mm2.rounded()) < 0.01 {
-            return "\(Int(mm2.rounded()))"
+            return "\(SafeInt.wholeText(mm2))"
         }
         return String(format: "%.1f", mm2)
     }

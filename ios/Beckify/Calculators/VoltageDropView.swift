@@ -529,7 +529,7 @@ struct VoltageDropView: View {
                     oneWayFeet: feet,
                     size: size,
                     material: material,
-                    parallelRuns: Int(runs.parsedDouble ?? 0),
+                    parallelRuns: try SafeInt.count(runs.parsedDouble, name: "Parallel runs", max: 100),
                     targetDropPercent: target.parsedDouble ?? .nan
                 )
             )
@@ -554,7 +554,7 @@ struct VoltageDropView: View {
                     oneWayMetres: metres,
                     sizeMM2: sizeMM2,
                     material: material,
-                    parallelRuns: Int(asRuns.parsedDouble ?? 0),
+                    parallelRuns: try SafeInt.count(asRuns.parsedDouble, name: "Parallel runs", max: 100),
                     targetDropPercent: asTarget.parsedDouble ?? .nan,
                     conductorTemperatureC: asTemp.parsedDouble ?? .nan
                 )

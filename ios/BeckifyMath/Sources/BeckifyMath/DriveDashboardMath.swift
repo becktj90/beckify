@@ -34,7 +34,7 @@ public enum DriveFreshness: Equatable, Sendable {
         guard age >= 0, age <= expireAfter else { return .notReported }
         guard sample.value.isFinite else { return .outOfRange }
         if let validRange, !validRange.contains(sample.value) { return .outOfRange }
-        if age > staleAfter { return .stale(ageSeconds: Int(age.rounded(.down))) }
+        if age > staleAfter { return .stale(ageSeconds: SafeInt.floor(age)) }
         return .live
     }
 }

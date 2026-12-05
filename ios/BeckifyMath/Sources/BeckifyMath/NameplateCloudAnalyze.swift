@@ -191,7 +191,7 @@ public enum NameplateCloudAnalyze {
 
     private static func intCell(_ raw: Any?) -> String? {
         guard let n = BeckifyVisionAPI.asFiniteDouble(BeckifyVisionAPI.unwrapValue(raw)) else { return nil }
-        return String(Int(n.rounded()))
+        return SafeInt.wholeText(n)
     }
 
     private static func phaseCell(_ raw: Any?) -> String? {
@@ -203,7 +203,7 @@ public enum NameplateCloudAnalyze {
             if ["3", "3.0", "3P", "3PH", "3PHASE", "THREE"].contains(folded) { return "3" }
         }
         guard let n = BeckifyVisionAPI.asFiniteDouble(BeckifyVisionAPI.unwrapValue(raw)) else { return nil }
-        let i = Int(n.rounded())
+        let i = SafeInt.rounded(n)
         return i == 1 || i == 3 ? "\(i)" : nil
     }
 

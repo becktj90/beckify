@@ -797,7 +797,7 @@ struct HeaterDesignView: View {
                     targetResistanceOhms: elec.legResistanceOhms,
                     targetWatts: elec.totalWatts / (elec.phase == .three ? 3 : 1),
                     resistivityOhmMm2PerM: rho.parsedDouble ?? .nan,
-                    awg: Int(awgVal.rounded())
+                    awg: SafeInt.rounded(awgVal)
                 )
             }
         }
@@ -1411,18 +1411,18 @@ struct CableScheduleView: View {
     private func calculate() {
         session.calculate {
             var lines: [CableScheduleLineInput] = []
-            let qA = Int(qtyA.parsedDouble ?? 0)
+            let qA = try SafeInt.count(qtyA.parsedDouble, name: "Quantity", max: CableSchedule.maximumCables)
             if qA > 0 {
                 lines.append(CableScheduleLineInput(typeId: typeA, quantity: qA, from: fromA, to: toA, system: "power"))
             }
-            let qB = Int(qtyB.parsedDouble ?? 0)
+            let qB = try SafeInt.count(qtyB.parsedDouble, name: "Quantity", max: CableSchedule.maximumCables)
             if qB > 0 {
                 lines.append(CableScheduleLineInput(typeId: typeB, quantity: qB, from: fromB, to: toB, system: "control"))
             }
             return try CableSchedule.generate(
                 lines: lines,
                 prefix: prefix,
-                startNumber: Int(start.parsedDouble ?? 1)
+                startNumber: try SafeInt.count(start.parsedDouble ?? 1, name: "Start number", max: 1_000_000_000)
             )
         }
         if session.displayedResult != nil, !session.isStale, !reduceMotion { successTick += 1 }
@@ -1659,8 +1659,8 @@ struct SolenoidDesignView: View {
             guard let awgValRaw = awg.parsedDouble, awgValRaw.isFinite else {
                 throw CalcError.missing("Wire AWG")
             }
-            let n = Int(turnsVal.rounded())
-            let awgVal = Int(awgValRaw.rounded())
+            let n = try SafeInt.count(turnsVal.rounded(), name: "Turns", max: 1_000_000)
+            let awgVal = SafeInt.rounded(awgValRaw)
             let mur = muR.parsedDouble ?? .nan
             let gapText = gapMm.trimmingCharacters(in: .whitespacesAndNewlines)
             let gapM: Double?

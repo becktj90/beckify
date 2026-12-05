@@ -355,9 +355,11 @@ public enum StatisticsMath {
             guard spec.rate > 0, x >= 0 else { return 0 }
             return spec.rate * exp(-spec.rate * x)
         case .binomial:
-            return mass(Int(x.rounded()), spec: spec)
+            guard x.isFinite else { return 0 }
+            return mass(SafeInt.rounded(x), spec: spec)
         case .poisson:
-            return mass(Int(x.rounded()), spec: spec)
+            guard x.isFinite else { return 0 }
+            return mass(SafeInt.rounded(x), spec: spec)
         }
     }
 
@@ -726,7 +728,7 @@ public enum StatisticsMath {
             let n = spec.trials
             return (-0.5, Double(n) + 0.5, n + 1, false)
         case .poisson:
-            let hi = min(80, max(8, Int(ceil(spec.lambda + 4 * sqrt(spec.lambda)))))
+            let hi = min(80, max(8, SafeInt.ceiling(spec.lambda + 4 * sqrt(spec.lambda))))
             return (-0.5, Double(hi) + 0.5, hi + 1, false)
         }
     }
@@ -738,8 +740,8 @@ public enum StatisticsMath {
         continuous: Bool
     ) -> [StatPoint] {
         if !continuous {
-            let first = Int(ceil(start))
-            let last = Int(floor(end))
+            let first = SafeInt.ceiling(start)
+            let last = SafeInt.floor(end)
             guard last >= first else { return [] }
             return (first...last).map { k in
                 StatPoint(x: Double(k), y: mass(k, spec: spec))
@@ -815,7 +817,7 @@ public enum StatisticsMath {
             return (start, end, spec.trials + 1, false)
         case .poisson:
             let step = abs(factor)
-            let hi = min(80, max(8, Int(ceil(spec.lambda + 4 * sqrt(spec.lambda)))))
+            let hi = min(80, max(8, SafeInt.ceiling(spec.lambda + 4 * sqrt(spec.lambda))))
             let images = (0...hi).map { factor * Double($0) + offset }
             let start = (images.min() ?? offset) - step / 2
             let end = (images.max() ?? offset) + step / 2
@@ -844,7 +846,7 @@ public enum StatisticsMath {
         let upper: Int
         switch spec.family {
         case .binomial: upper = spec.trials
-        case .poisson: upper = min(80, max(8, Int(ceil(spec.lambda + 4 * sqrt(spec.lambda)))))
+        case .poisson: upper = min(80, max(8, SafeInt.ceiling(spec.lambda + 4 * sqrt(spec.lambda))))
         default: upper = 0
         }
         let step = abs(factor)
@@ -991,6 +993,9 @@ public enum StatisticsMath {
 
     private static func poissonPMF(k: Int, lambda: Double) -> Double {
         guard k >= 0, lambda > 0 else { return 0 }
+        // The mass underflows to 0 long before this for any plottable lambda; the cap keeps a huge
+        // typed value from turning the product loop below into a multi-minute hang.
+        guard k <= 100_000 else { return 0 }
         var value = exp(-lambda)
         if k == 0 { return value }
         for index in 1...k {

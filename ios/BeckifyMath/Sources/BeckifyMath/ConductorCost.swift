@@ -305,6 +305,9 @@ public enum ConductorCost {
         let length = try Positive.require(input.oneWayFeet, name: "One-way length")
         let vs = try Positive.require(input.supplyVolts, name: "Supply voltage")
         let target = try Positive.require(input.targetDropPercent, name: "Maximum voltage drop")
+        guard input.maxParallelRuns <= 100 else {
+            throw CalcError.outOfRange("Max parallel runs is too large (maximum 100).")
+        }
         let maxRuns = try WholeCount.parse(Double(max(input.maxParallelRuns, 1)), name: "Max parallel runs")
         let ccc = try WholeCount.parse(Double(input.currentCarryingCount), name: "Current-carrying conductor count")
         if let kft = input.dollarsPerKft, kft.isFinite, kft < 0 {
