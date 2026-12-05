@@ -66,8 +66,8 @@ public struct FieldRaster: Equatable, Sendable {
             let d = values[index(column: c0 + 1, row: r0 + 1)]
             return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty
         }
-        let nearC = min(max(Int(fx.rounded()), 0), columns - 1)
-        let nearR = min(max(Int(fy.rounded()), 0), rows - 1)
+        let nearC = min(max(SafeInt.rounded(fx), 0), columns - 1)
+        let nearR = min(max(SafeInt.rounded(fy), 0), rows - 1)
         let tagHere = tag[index(column: nearC, row: nearR)]
         let bxHere = mix(bx)
         let byHere = mix(by)

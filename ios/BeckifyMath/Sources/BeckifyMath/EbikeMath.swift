@@ -42,7 +42,7 @@ public enum EbikeMath {
     }
 
     public static func roundHalfAwayFromZero(_ value: Double) -> Int {
-        Int(value.rounded(.toNearestOrAwayFromZero))
+        SafeInt.rounded(value)
     }
 }
 
@@ -500,7 +500,7 @@ public enum EbikePack {
         guard required > 0 else {
             throw CalcError.outOfRange("Enter a continuous current and/or continuous power greater than zero.")
         }
-        let requiredParallel = max(1, Int(ceil(required / cellA)))
+        let requiredParallel = max(1, SafeInt.ceiling(required / cellA))
 
         let diameter = positiveOrNil(cellDiameterMM)
         let maxW = positiveOrNil(enclosureWidthMM)

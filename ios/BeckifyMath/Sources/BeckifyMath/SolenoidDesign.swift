@@ -86,8 +86,8 @@ public enum SolenoidDesign {
         guard d > 0, d < length else {
             throw CalcError.outOfRange("Wire diameter is incompatible with coil length.")
         }
-        let turnsPerLayer = max(1, Int(floor(length / d)))
-        let layers = Int(ceil(Double(n) / Double(turnsPerLayer)))
+        let turnsPerLayer = max(1, SafeInt.floor(length / d))
+        let layers = SafeInt.ceiling(Double(n) / Double(turnsPerLayer))
         let copperArea = Double(n) * (.pi / 4) * pow(awgDiameterMetres(awg), 2)
         let build = Double(layers) * d
         let outer = radius + build / 2

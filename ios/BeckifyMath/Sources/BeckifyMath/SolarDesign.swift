@@ -278,7 +278,7 @@ public enum SolarDesign {
         let panelCount: Int
         let arrayKw: Double
         if let override = panelCountOverride, override.isFinite, override > 0 {
-            panelCount = max(1, Int(override.rounded()))
+            panelCount = max(1, SafeInt.rounded(override))
             arrayKw = Double(panelCount) * watts / 1000
         } else {
             // Array_kW = Daily_kWh / (PSH × η × orientation)
@@ -287,7 +287,7 @@ public enum SolarDesign {
                 throw CalcError.outOfRange("Effective sun hours after losses must be greater than zero.")
             }
             let neededKw = load / denom
-            panelCount = max(1, Int(ceil(neededKw * 1000 / watts - 1e-9)))
+            panelCount = max(1, SafeInt.ceiling(neededKw * 1000 / watts - 1e-9))
             arrayKw = Double(panelCount) * watts / 1000
         }
 
@@ -388,7 +388,7 @@ public enum SolarDesign {
             let prod = try Positive.require(dailyProductionKwh, name: "Daily production")
             usableNeeded = prod * (selfConsumptionFractionPercent / 100)
             powerKw = max(arrayKwDc * 0.4, usableNeeded / 6)
-            label = "Self-consumption (\(Int(selfConsumptionFractionPercent.rounded())) % of daily PV)"
+            label = "Self-consumption (\(SafeInt.rounded(selfConsumptionFractionPercent)) % of daily PV)"
         }
 
         let nameplate = usableNeeded / denom
@@ -405,12 +405,12 @@ public enum SolarDesign {
     }
 
     private static func formatDays(_ d: Double) -> String {
-        if abs(d - d.rounded()) < 1e-9 { return String(Int(d.rounded())) }
+        if abs(d - d.rounded()) < 1e-9 { return String(SafeInt.rounded(d)) }
         return String(format: "%.1f", d)
     }
 
     private static func formatHours(_ h: Double) -> String {
-        if abs(h - h.rounded()) < 1e-9 { return String(Int(h.rounded())) }
+        if abs(h - h.rounded()) < 1e-9 { return String(SafeInt.rounded(h)) }
         return String(format: "%.1f", h)
     }
 }

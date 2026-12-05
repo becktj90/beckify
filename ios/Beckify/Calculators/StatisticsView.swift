@@ -658,7 +658,10 @@ private extension StatisticsView {
         guard value == value.rounded() else {
             throw CalcError.outOfRange("\(name) must be a whole number.")
         }
-        return Int(value)
+        guard let whole = Int(exactly: value) else {
+            throw CalcError.outOfRange("\(name) is too large.")
+        }
+        return whole
     }
 
     func normalCurve(mean: Double, sd: Double, start: Double, end: Double) -> [StatPoint] {

@@ -797,7 +797,7 @@ struct HeaterDesignView: View {
                     targetResistanceOhms: elec.legResistanceOhms,
                     targetWatts: elec.totalWatts / (elec.phase == .three ? 3 : 1),
                     resistivityOhmMm2PerM: rho.parsedDouble ?? .nan,
-                    awg: Int(awgVal.rounded())
+                    awg: SafeInt.rounded(awgVal)
                 )
             }
         }
@@ -1411,18 +1411,18 @@ struct CableScheduleView: View {
     private func calculate() {
         session.calculate {
             var lines: [CableScheduleLineInput] = []
-            let qA = Int(qtyA.parsedDouble ?? 0)
+            let qA = SafeInt.value(qtyA.parsedDouble ?? 0)
             if qA > 0 {
                 lines.append(CableScheduleLineInput(typeId: typeA, quantity: qA, from: fromA, to: toA, system: "power"))
             }
-            let qB = Int(qtyB.parsedDouble ?? 0)
+            let qB = SafeInt.value(qtyB.parsedDouble ?? 0)
             if qB > 0 {
                 lines.append(CableScheduleLineInput(typeId: typeB, quantity: qB, from: fromB, to: toB, system: "control"))
             }
             return try CableSchedule.generate(
                 lines: lines,
                 prefix: prefix,
-                startNumber: Int(start.parsedDouble ?? 1)
+                startNumber: SafeInt.value(start.parsedDouble ?? 1)
             )
         }
         if session.displayedResult != nil, !session.isStale, !reduceMotion { successTick += 1 }
@@ -1659,8 +1659,8 @@ struct SolenoidDesignView: View {
             guard let awgValRaw = awg.parsedDouble, awgValRaw.isFinite else {
                 throw CalcError.missing("Wire AWG")
             }
-            let n = Int(turnsVal.rounded())
-            let awgVal = Int(awgValRaw.rounded())
+            let n = SafeInt.rounded(turnsVal)
+            let awgVal = SafeInt.rounded(awgValRaw)
             let mur = muR.parsedDouble ?? .nan
             let gapText = gapMm.trimmingCharacters(in: .whitespacesAndNewlines)
             let gapM: Double?

@@ -192,7 +192,7 @@ public enum ConduitCrossSection {
     ) -> Int {
         guard conductorArea > 0, racewayArea > 0 else { return 0 }
         if nipple {
-            return Int(floor((racewayArea * 0.60 + 1e-12) / conductorArea))
+            return SafeInt.floor((racewayArea * 0.60 + 1e-12) / conductorArea)
         }
         var best = 0
         if conductorArea <= racewayArea * 0.53 + 1e-12 {
@@ -201,7 +201,7 @@ public enum ConduitCrossSection {
         if 2 * conductorArea <= racewayArea * 0.31 + 1e-12 {
             best = max(best, 2)
         }
-        let at40 = Int(floor((racewayArea * 0.40 + 1e-12) / conductorArea))
+        let at40 = SafeInt.floor((racewayArea * 0.40 + 1e-12) / conductorArea)
         if at40 >= 3 {
             best = max(best, at40)
         }

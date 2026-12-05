@@ -96,6 +96,9 @@ public enum CableSchedule {
         return "—"
     }
 
+    /// Upper bound on generated rows so a typo like 9999999 cannot freeze the app.
+    public static let maximumCables = 5_000
+
     public static func generate(
         catalog: [CableCatalogItem] = seedCatalog,
         lines: [CableScheduleLineInput],
@@ -114,6 +117,11 @@ public enum CableSchedule {
         let byID = Dictionary(uniqueKeysWithValues: catalog.map { ($0.id.uppercased(), $0) })
         var rows: [CableScheduleRow] = []
         var seq = 0
+
+        let totalRequested = lines.reduce(0) { $0 + max(1, min($1.quantity, SafeInt.limit)) }
+        guard totalRequested <= maximumCables else {
+            throw CalcError.outOfRange("A schedule is limited to \(maximumCables) cables; reduce the quantities.")
+        }
 
         for line in lines {
             let qty = max(1, line.quantity)

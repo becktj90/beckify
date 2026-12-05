@@ -53,7 +53,7 @@ public enum MotorSpeed {
         let rpm = try Positive.require(nameplateRPM, name: "Nameplate RPM")
         guard rpm <= sync else {
             throw CalcError.outOfRange(
-                "Nameplate RPM (\(Int(rpm.rounded()))) is above synchronous speed (\(Int(sync.rounded()))). Check the pole count and the line frequency."
+                "Nameplate RPM (\(SafeInt.rounded(rpm))) is above synchronous speed (\(SafeInt.rounded(sync))). Check the pole count and the line frequency."
             )
         }
 

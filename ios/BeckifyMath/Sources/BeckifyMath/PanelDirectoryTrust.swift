@@ -444,7 +444,7 @@ public struct PanelDemandPresentation: Equatable, Sendable {
     }
 
     public var copyLine: String {
-        var parts = [scenario.label, "Demand \(Int(result.totalDemandVA.rounded())) VA", String(format: "%.1f A", result.demandAmps)]
+        var parts = [scenario.label, "Demand \(SafeInt.rounded(result.totalDemandVA)) VA", String(format: "%.1f A", result.demandAmps)]
         if showsCapacityToAdd, let add = result.capacityToAddAmps {
             parts.append(String(format: "remaining main %.1f A (not OCR capacity)", add))
         } else if let reason = capacityWithheldReason {
@@ -510,7 +510,7 @@ public struct PanelWorksheetHandoffPreview: Equatable, Sendable {
         return keys.compactMap { key in
             let value = source[key] ?? 0
             guard value > 0 else { return nil }
-            return "\(key.label): \(Int(value.rounded())) VA"
+            return "\(key.label): \(SafeInt.rounded(value)) VA"
         }
     }
 }

@@ -178,7 +178,7 @@ public enum SprocketGeometry {
         let c = centerDistanceMM / pitchMM
         let diff = (n2 - n1) / (2 * Double.pi)
         let exact = 2 * c + (n1 + n2) / 2 + diff * diff / c
-        var links = Int(exact.rounded(.up))
+        var links = SafeInt.ceiling(exact)
         if links % 2 != 0 { links += 1 }
         return links
     }
@@ -201,8 +201,8 @@ public enum SprocketGeometry {
         centerDistanceMM requestedCenter: Double? = nil
     ) -> SprocketSetup? {
         guard driveTeeth.isFinite, drivenTeeth.isFinite else { return nil }
-        let n1 = Int(driveTeeth.rounded())
-        let n2 = Int(drivenTeeth.rounded())
+        let n1 = SafeInt.rounded(driveTeeth)
+        let n2 = SafeInt.rounded(drivenTeeth)
         guard (minimumTeeth...maximumTeeth).contains(n1), (minimumTeeth...maximumTeeth).contains(n2) else { return nil }
         let p = chain.pitchMM
         let d1 = pitchDiameterMM(teeth: n1, pitchMM: p)

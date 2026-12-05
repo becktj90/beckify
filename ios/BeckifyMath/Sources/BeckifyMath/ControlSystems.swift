@@ -1011,7 +1011,7 @@ public enum ControlSystems {
             if power != 0, abs(absv - 1) < 1e-9 {
                 coeff = value < 0 ? "−" : ""
             } else if absv == absv.rounded(), abs(absv - absv.rounded()) < 1e-9 {
-                coeff = "\(value < 0 ? "−" : "")\(Int(absv.rounded()))"
+                coeff = "\(value < 0 ? "−" : "")\(SafeInt.rounded(absv))"
             } else {
                 var text = String(format: "%.4g", absv)
                 if text.hasSuffix(".0") { text = String(text.dropLast(2)) }
