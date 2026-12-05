@@ -457,6 +457,12 @@ final class MotorFLATests: XCTestCase {
         XCTAssertNil(MotorFLA.tableVoltage(forSystemVolts: 380, threePhase: true))
         XCTAssertNil(MotorFLA.tableVoltage(forSystemVolts: 277, threePhase: false))
         XCTAssertNil(MotorFLA.tableVoltage(forSystemVolts: .nan, threePhase: true))
+        // Values between the .0 edges still land in their band.
+        XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 204.995, threePhase: true), "200")
+        XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 214.995, threePhase: true), "208")
+        XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 205, threePhase: true), "208")
+        XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 215, threePhase: true), "230")
+        XCTAssertEqual(MotorFLA.tableVoltage(forSystemVolts: 240.4, threePhase: true), nil)
 
         let at440 = MotorFLA.tableVoltage(forSystemVolts: 440, threePhase: true).flatMap {
             MotorFLA.lookup(horsepower: "10", voltageColumn: $0, threePhase: true)

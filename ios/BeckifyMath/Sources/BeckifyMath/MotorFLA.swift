@@ -69,13 +69,14 @@ public enum MotorFLA {
     /// are not in the tables and return nil instead of silently using a different column.
     public static func tableVoltage(forSystemVolts volts: Double, threePhase: Bool) -> String? {
         guard volts.isFinite else { return nil }
-        let bands: [(ClosedRange<Double>, String)] = [
-            (110...120, "115"),
-            (190...204.99, "200"),
-            (205...214.99, "208"),
-            (215...240, "230"),
-            (440...480, "460"),
-            (550...600, "575"),
+        // Half-open bands so no finite voltage falls into a gap (e.g. 204.995 V).
+        let bands: [(Range<Double>, String)] = [
+            (110..<120.0.nextUp, "115"),
+            (190..<205, "200"),
+            (205..<215, "208"),
+            (215..<240.0.nextUp, "230"),
+            (440..<480.0.nextUp, "460"),
+            (550..<600.0.nextUp, "575"),
         ]
         guard let column = bands.first(where: { $0.0.contains(volts) })?.1 else { return nil }
         let allowed = threePhase ? threePhaseVoltages : singlePhaseVoltages
