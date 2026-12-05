@@ -41,28 +41,28 @@ const JUNIE_SETTINGS = {
   use_speaker_boost: true,
 };
 const GEN_Z_SETTINGS = {
-  stability: 0.35,
+  stability: 0,
   similarity_boost: 0.80,
   style: 0.50,
   speed: 1.02,
   use_speaker_boost: true,
 };
 const MILLENNIAL_SETTINGS = {
-  stability: 0.40,
+  stability: 0.5,
   similarity_boost: 0.78,
   style: 0.42,
   speed: 0.97,
   use_speaker_boost: true,
 };
 const GEN_X_SETTINGS = {
-  stability: 0.44,
+  stability: 0.5,
   similarity_boost: 0.82,
   style: 0.36,
   speed: 0.90,
   use_speaker_boost: true,
 };
 const GEN_ALPHA_SETTINGS = {
-  stability: 0.32,
+  stability: 0,
   similarity_boost: 0.76,
   style: 0.55,
   speed: 1.08,

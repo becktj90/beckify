@@ -47,7 +47,8 @@ assert.match(speakPrompt, /GEN_Z_ELEVEN_VOICE_SETTINGS/);
 assert.match(speakPrompt, /MILLENNIAL_ELEVEN_VOICE_SETTINGS/);
 assert.match(speakPrompt, /GEN_X_ELEVEN_VOICE_SETTINGS/);
 assert.match(speakPrompt, /GEN_ALPHA_ELEVEN_VOICE_SETTINGS/);
-assert.match(speakPrompt, /stability: 0\.35/);
+assert.match(speakPrompt, /GEN_Z_ELEVEN_VOICE_SETTINGS = \{[\s\S]*?stability: 0,/);
+assert.match(speakPrompt, /MILLENNIAL_ELEVEN_VOICE_SETTINGS = \{[\s\S]*?stability: 0\.5,/);
 assert.match(elevenProvider, /CREW_TALK_ELEVEN_VOICES\.genZ/);
 assert.match(elevenProvider, /GEN_Z_ELEVEN_VOICE_SETTINGS/);
 

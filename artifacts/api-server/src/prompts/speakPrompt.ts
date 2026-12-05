@@ -156,36 +156,44 @@ export const BODIE_ELEVEN_VOICE_SETTINGS = {
   use_speaker_boost: true,
 } as const;
 
-/** Kaylee (Gen Z). Light vocal fry and uptalk; natural pitch movement, not a flat read. */
+/** Kaylee (Gen Z). Light vocal fry and uptalk; natural pitch movement, not a flat read.
+ *  eleven_v3 stability is discrete: 0 Creative, 0.5 Natural, 1 Robust.
+ */
 export const GEN_Z_ELEVEN_VOICE_SETTINGS = {
-  stability: 0.35,
+  stability: 0,
   similarity_boost: 0.80,
   style: 0.50,
   speed: 1.02,
   use_speaker_boost: true,
 } as const;
 
-/** Tyler (Millennial). Warm, self-deprecating, slight mid-sentence lift. */
+/** Tyler (Millennial). Warm, self-deprecating, slight mid-sentence lift.
+ *  eleven_v3 stability is discrete: 0 Creative, 0.5 Natural, 1 Robust.
+ */
 export const MILLENNIAL_ELEVEN_VOICE_SETTINGS = {
-  stability: 0.40,
+  stability: 0.5,
   similarity_boost: 0.78,
   style: 0.42,
   speed: 0.97,
   use_speaker_boost: true,
 } as const;
 
-/** Gary (Gen X). Dry, low, deadpan, unhurried. */
+/** Gary (Gen X). Dry, low, deadpan, unhurried.
+ *  eleven_v3 stability is discrete: 0 Creative, 0.5 Natural, 1 Robust.
+ */
 export const GEN_X_ELEVEN_VOICE_SETTINGS = {
-  stability: 0.44,
+  stability: 0.5,
   similarity_boost: 0.82,
   style: 0.36,
   speed: 0.90,
   use_speaker_boost: true,
 } as const;
 
-/** Jaxon (Gen Alpha). Bright, fast teen energy with lively pitch. */
+/** Jaxon (Gen Alpha). Bright, fast teen energy with lively pitch.
+ *  eleven_v3 stability is discrete: 0 Creative, 0.5 Natural, 1 Robust.
+ */
 export const GEN_ALPHA_ELEVEN_VOICE_SETTINGS = {
-  stability: 0.32,
+  stability: 0,
   similarity_boost: 0.76,
   style: 0.55,
   speed: 1.08,
