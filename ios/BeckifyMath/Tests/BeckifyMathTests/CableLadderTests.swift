@@ -420,6 +420,23 @@ final class CableLadderTests: XCTestCase {
         XCTAssertTrue(result.basis.contains("392.22(B)(1)(d)"))
     }
 
+    func testFourOughtMixedWithOneThousandCanBeAreaGoverned() throws {
+        // Four 1000 kcmil plus five 4/0 in a 6 in tray: the area percentage governs, not the width sum.
+        var input = singleSize("1000", count: 4, role: .phaseA)
+        input.widthInches = 6
+        input.cables.append(singleSize("4/0", count: 5, role: .egc).cables[0])
+        let result = try CableLadder.calculate(input)
+        let large = try XCTUnwrap(NECTables.conductorArea(size: "1000", insulation: .thhn))
+        let small = try XCTUnwrap(NECTables.conductorArea(size: "4/0", insulation: .thhn))
+        let sd = 4 * CableLadderTables.diameterInches(areaSquareInches: large)
+        let widthPercent = (sd + 5 * CableLadderTables.diameterInches(areaSquareInches: small)) / 6 * 100
+        // Width alone would be about 140.8%; the reported figure is the larger, area-based one.
+        XCTAssertEqual(widthPercent, 140.8, accuracy: 0.2)
+        XCTAssertEqual(result.codePercent, 219.9, accuracy: 0.2)
+        XCTAssertGreaterThan(result.codePercent, widthPercent + 50)
+        XCTAssertEqual(result.status, .fail)
+    }
+
     func testSolidBottomFourOughtStaysOnTheAreaColumn() throws {
         var input = singleSize("4/0", count: 12, role: .phaseA)
         input.trayType = .solidBottom
