@@ -118,4 +118,37 @@ final class WireProtectionLimitsTests: XCTestCase {
             guard case CalcError.notListed = error else { return XCTFail("expected notListed, got \(error)") }
         }
     }
+
+    func testUnlistedMinimumSizeIsRejected() {
+        XCTAssertThrowsError(try WireAmpacity.selectConductor(
+            loadAmps: 5, material: .copper, minimumSize: "1500"
+        )) { error in
+            guard case CalcError.notListed = error else { return XCTFail("expected notListed, got \(error)") }
+        }
+    }
+
+    func testBranchHelperRejectsNonPositiveOrNonFiniteDeviceBasis() {
+        for basis in [0.0, -20.0, Double.nan, Double.infinity] {
+            XCTAssertThrowsError(try WireAmpacity.selectBranchConductor(
+                loadAmps: 20, ocpdBasisAmps: basis, material: .copper
+            ), "basis \(basis)")
+        }
+    }
+
+    func testWarnsWhenLargestPermittedDeviceIsBelowTheLoadsStandardRating() throws {
+        // 1,100 A load on 3 × 500 kcmil (1,140 A): passes ampacity, but 240.4(C) caps the device at 1,000 A while the
+        // load's next standard rating is 1,200 A. The result must say so instead of passing quietly.
+        let r = try WireAmpacity.evaluate(AmpacityDeratingInput(
+            size: "500", material: .copper, insulation: .c75, termination: .c75,
+            parallelRuns: 3, loadAmps: 1_100
+        ))
+        XCTAssertEqual(r.passesLoad, true)
+        XCTAssertEqual(r.recommendedOCPD, 1_000)
+        XCTAssertTrue(r.warnings.contains { $0.severity == .caution && $0.message.contains("1200 A") })
+        // A load whose rating the conductor can carry gets no such warning.
+        let ok = try WireAmpacity.evaluate(AmpacityDeratingInput(
+            size: "500", material: .copper, insulation: .c75, termination: .c75, loadAmps: 300
+        ))
+        XCTAssertFalse(ok.warnings.contains { $0.message.contains("largest device this conductor may carry") })
+    }
 }

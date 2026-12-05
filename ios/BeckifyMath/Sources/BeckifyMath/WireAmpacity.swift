@@ -221,6 +221,15 @@ public enum WireAmpacity {
             warnings.append(DesignWarning(severity: .info, message: note, provenance: .codeRequirement))
         }
 
+        if passes == true, let required, let recommendedOCPD,
+           let wanted = NECTables.nextStandardOCPD(required), recommendedOCPD < wanted {
+            warnings.append(DesignWarning(
+                severity: .caution,
+                message: "The largest device this conductor may carry (\(recommendedOCPD) A, 240.4) is below the next standard rating for the load (\(wanted) A). Use a larger or additional conductor if the device must be rated for the load.",
+                provenance: .codeRequirement
+            ))
+        }
+
         var ocpdOK: Bool?
         if let ocpd = input.ocpdAmps {
             let device = try Positive.require(ocpd, name: "OCPD rating")
@@ -353,7 +362,13 @@ public enum WireAmpacity {
 
         var selected: AmpacityDeratingResult?
         let order = NECTables.wireSizeOrder
-        let minimumIndex = minimumSize.flatMap { order.firstIndex(of: $0) } ?? 0
+        var minimumIndex = 0
+        if let minimumSize {
+            guard let found = order.firstIndex(of: minimumSize) else {
+                throw CalcError.notListed("Minimum conductor size \(minimumSize) is not a listed size.")
+            }
+            minimumIndex = found
+        }
         for (index, size) in order.enumerated() {
             if index < minimumIndex { continue }
             guard NECAmpacityFactors.ampacity(size: size, material: material, column: insulation) != nil else { continue }
@@ -440,7 +455,8 @@ public enum WireAmpacity {
         currentCarryingCount: Int = 3,
         continuousLoad: Bool = false
     ) throws -> BranchConductorSelection {
-        let ocpd = NECTables.nextStandardOCPD(ocpdBasisAmps)
+        let basis = try Positive.require(ocpdBasisAmps, name: "Overcurrent device basis")
+        let ocpd = NECTables.nextStandardOCPD(basis)
         var minimumSize: String?
         var upsized = false
         while true {
