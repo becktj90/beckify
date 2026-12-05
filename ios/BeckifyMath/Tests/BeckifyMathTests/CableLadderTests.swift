@@ -343,6 +343,109 @@ final class CableLadderTests: XCTestCase {
         XCTAssertTrue(ten.circles.contains { !$0.fits })
     }
 
+    func testTwentyOf4_0InSixInchLadderFailsOnWidth() throws {
+        var input = singleSize("4/0", count: 20, role: .phaseA)
+        input.widthInches = 6
+        let result = try CableLadder.calculate(input)
+        // 4/0 THHN: 0.3237 in², OD 0.6420 in. Area is 6.474 of 6.5 in² (99.6%),
+        // but 20 diameters are 12.84 in across a 6 in tray.
+        XCTAssertEqual(result.cableArea, 6.474, accuracy: 1e-9)
+        XCTAssertEqual(result.codePercent, 214.0, accuracy: 0.05)
+        XCTAssertEqual(result.status, .fail)
+        XCTAssertNil(result.allowableArea)
+        XCTAssertTrue(result.basis.contains("392.22(B)(1)(d)"))
+        XCTAssertTrue(result.reasons.contains("Sum of diameters exceeds the inside width."))
+        XCTAssertTrue(result.circles.allSatisfy { abs($0.centerYInches - $0.diameterInches / 2) < 1e-9 })
+        XCTAssertEqual(result.circles.filter(\.fits).count, 9)
+    }
+
+    func testFourOughtCountThatFitsTheWidth() throws {
+        var seven = singleSize("4/0", count: 7, role: .phaseA)
+        seven.widthInches = 6
+        let pass = try CableLadder.calculate(seven)
+        // 7 × 0.6420 = 4.494 in of 6 in.
+        XCTAssertEqual(pass.codePercent, 74.9, accuracy: 0.05)
+        XCTAssertEqual(pass.status, .pass)
+        XCTAssertTrue(pass.circles.allSatisfy(\.fits))
+
+        var nine = seven
+        nine.cables[0].count = 9
+        let warn = try CableLadder.calculate(nine)
+        XCTAssertEqual(warn.codePercent, 96.3, accuracy: 0.05)
+        XCTAssertEqual(warn.status, .warn)
+
+        var ten = seven
+        ten.cables[0].count = 10
+        let fail = try CableLadder.calculate(ten)
+        XCTAssertEqual(fail.codePercent, 107.0, accuracy: 0.05)
+        XCTAssertEqual(fail.status, .fail)
+    }
+
+    func testSingleLayerRangeIsOneOughtThroughFourOught() throws {
+        for size in ["1/0", "2/0", "3/0", "4/0"] {
+            let result = try CableLadder.calculate(singleSize(size, count: 2, role: .phaseA))
+            XCTAssertTrue(result.basis.contains("392.22(B)(1)(d)"), size)
+        }
+        for size in ["1", "250"] {
+            let result = try CableLadder.calculate(singleSize(size, count: 2, role: .phaseA))
+            XCTAssertFalse(result.basis.contains("392.22(B)(1)(d)"), size)
+        }
+    }
+
+    func testFourOughtMixedWithFiveHundredCountsEveryDiameter() throws {
+        var input = singleSize("4/0", count: 5, role: .phaseA)
+        input.widthInches = 6
+        input.cables.append(singleSize("500", count: 4, role: .phaseB).cables[0])
+        let result = try CableLadder.calculate(input)
+        // 5 × 0.6420 + 4 × 0.9490 = 7.006 in. Area alone is 68% of Column 1.
+        XCTAssertEqual(result.codePercent, 116.8, accuracy: 0.05)
+        XCTAssertEqual(result.status, .fail)
+        XCTAssertEqual(result.allowableArea ?? 0, 6.5, accuracy: 1e-9)
+        XCTAssertTrue(result.basis.contains("392.22(B)(1)(d)"))
+        XCTAssertTrue(result.reasons.contains("Sum of diameters exceeds the inside width."))
+        XCTAssertTrue(result.circles.allSatisfy { abs($0.centerYInches - $0.diameterInches / 2) < 1e-9 })
+    }
+
+    func testFourOughtMixedWithOneThousandKeepsTheAreaCheck() throws {
+        var input = singleSize("1000", count: 3, role: .phaseA)
+        input.widthInches = 6
+        input.cables.append(singleSize("4/0", count: 2, role: .egc).cables[0])
+        let result = try CableLadder.calculate(input)
+        let large = try XCTUnwrap(NECTables.conductorArea(size: "1000", insulation: .thhn))
+        let sd = 3 * CableLadderTables.diameterInches(areaSquareInches: large)
+        let allDiameters = sd + 2 * CableLadderTables.diameterInches(areaSquareInches: 0.3237)
+        XCTAssertEqual(result.allowableArea ?? 0, 6.5 - 1.1 * sd, accuracy: 1e-9)
+        XCTAssertEqual(result.codePercent, allDiameters / 6 * 100, accuracy: 1e-6)
+        XCTAssertTrue(result.basis.contains("392.22(B)(1)(c)"))
+        XCTAssertTrue(result.basis.contains("392.22(B)(1)(d)"))
+    }
+
+    func testFourOughtMixedWithOneThousandCanBeAreaGoverned() throws {
+        // Four 1000 kcmil plus five 4/0 in a 6 in tray: the area percentage governs, not the width sum.
+        var input = singleSize("1000", count: 4, role: .phaseA)
+        input.widthInches = 6
+        input.cables.append(singleSize("4/0", count: 5, role: .egc).cables[0])
+        let result = try CableLadder.calculate(input)
+        let large = try XCTUnwrap(NECTables.conductorArea(size: "1000", insulation: .thhn))
+        let small = try XCTUnwrap(NECTables.conductorArea(size: "4/0", insulation: .thhn))
+        let sd = 4 * CableLadderTables.diameterInches(areaSquareInches: large)
+        let widthPercent = (sd + 5 * CableLadderTables.diameterInches(areaSquareInches: small)) / 6 * 100
+        // Width alone would be about 140.8%; the reported figure is the larger, area-based one.
+        XCTAssertEqual(widthPercent, 140.8, accuracy: 0.2)
+        XCTAssertEqual(result.codePercent, 219.9, accuracy: 0.2)
+        XCTAssertGreaterThan(result.codePercent, widthPercent + 50)
+        XCTAssertEqual(result.status, .fail)
+    }
+
+    func testSolidBottomFourOughtStaysOnTheAreaColumn() throws {
+        var input = singleSize("4/0", count: 12, role: .phaseA)
+        input.trayType = .solidBottom
+        input.widthInches = 6
+        let result = try CableLadder.calculate(input)
+        XCTAssertEqual(result.allowableArea ?? 0, 5.5, accuracy: 1e-9)
+        XCTAssertFalse(result.basis.contains("392.22(B)(1)(d)"))
+    }
+
     private func feeder(perPhase: Int, environment: CableLadderEnvironment = .indoorDry) -> CableLadderInput {
         CableLadderInput(
             environment: environment,
