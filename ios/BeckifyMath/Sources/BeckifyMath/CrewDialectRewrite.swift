@@ -616,7 +616,7 @@ enum CrewDialectRewrite {
         case .head:
             line = "Okay, mind your head up there. No cap. Hitting that would be so Ohio. Keep the aura, for real for real."
         case .wire:
-            line = "We're out of wire, that's so Ohio. No cap. That's minus aura points. Grab some more and that's a sigma move, for real for real."
+            line = "We are out of wire, that is so Ohio. No cap. That's minus aura points. Grab some more and that's a sigma move, for real for real."
         case .mess:
             line = "It's a mess in here. No cap. That's so skibidi. That's minus aura points, for real for real."
         case .feeder:
