@@ -68,7 +68,7 @@ public struct AmpacityDeratingResult: Equatable, Sendable {
     public var ocpdGuidanceNote: String?
     public var ocpdOK: Bool?
     public var nextLargerSize: String?
-    /// False when parallel runs were requested for a size below 1/0 AWG (310.10(H)).
+    /// False when parallel runs were requested for a size below 1/0 AWG (310.10(G)).
     public var parallelEligible: Bool
 
     public var trace: [CalculationTraceStep]
@@ -158,7 +158,7 @@ public enum WireAmpacity {
         let parallelEligible = isParallelEligible(size: input.size)
         if runs > 1, !parallelEligible {
             throw CalcError.outOfRange(
-                "NEC 310.10(H) generally permits paralleling only for 1/0 AWG and larger. \(NECTables.wireLabel(input.size)) is not eligible for parallel runs in this tool."
+                "NEC 310.10(G) generally permits paralleling only for 1/0 AWG and larger. \(NECTables.wireLabel(input.size)) is not eligible for parallel runs in this tool."
             )
         }
 
@@ -353,6 +353,9 @@ public enum WireAmpacity {
         var selected: AmpacityDeratingResult?
         for size in NECTables.wireSizeOrder {
             guard NECAmpacityFactors.ampacity(size: size, material: material, column: insulation) != nil else { continue }
+            // 310.10(G): paralleled conductors are 1/0 AWG and larger. Skip smaller sizes rather than
+            // letting `evaluate` throw on the first one and abort the whole selection.
+            if runs > 1, !isParallelEligible(size: size) { continue }
             let result = try evaluate(AmpacityDeratingInput(
                 size: size,
                 material: material,
