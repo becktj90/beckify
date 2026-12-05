@@ -47,8 +47,9 @@ struct NumberField: View {
                     .submitLabel(onSubmit == nil ? .done : .go)
                     .onSubmit { onSubmit?() }
                     .formFieldFocus(fieldID ?? title)
-                    .accessibilityLabel(spokenLabel ?? title)
-                    .accessibilityHint(accessibilityHint)
+                    .accessibilityLabel(fieldSpeech.label)
+                    .accessibilityValue(fieldSpeech.value)
+                    .accessibilityHint(fieldSpeech.hint)
                     .accessibilityIdentifier(fieldID.map { "numberField.\($0)" } ?? "numberField.\(title)")
                 Text(unit)
                     .font(.subheadline.weight(.medium))
@@ -80,12 +81,16 @@ struct NumberField: View {
         return .decimalPad
     }
 
-    private var accessibilityHint: String {
-        let unitBit = optional ? "Optional. Unit \(unit)." : "Unit \(unit)."
-        if allowsEngineering {
-            return "\(unitBit) Suffixes such as k, M, m, u, n, and p are accepted."
-        }
-        return unitBit
+    /// Label + unit, typed value or empty / optional state, and the validation message (#492).
+    private var fieldSpeech: ToolAccessibilityText.FieldSpeech {
+        ToolAccessibilityText.numberField(
+            title: spokenLabel ?? title,
+            unit: unit,
+            text: text,
+            optional: optional,
+            errorMessage: errorMessage,
+            acceptsEngineeringSuffixes: allowsEngineering
+        )
     }
 
     private var strokeColor: Color {
@@ -162,6 +167,8 @@ struct ResultRow: View {
     var emphasis: Bool = false
     var tone: Color = Theme.foreground
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Set by `ToolScaffold` from `isResultStale` (the same flag that disables Copy / Save).
+    @Environment(\.resultCopyDisabled) private var isStale
 
     var body: some View {
         // At accessibility sizes the label sits above the value so neither is squeezed or
@@ -184,8 +191,9 @@ struct ResultRow: View {
             }
         }
         .padding(.vertical, 4)
+        // One announcement: label, value, and spelled-out units; stale results say so first (#492).
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label): \(value)")
+        .accessibilityLabel(ToolAccessibilityText.resultRow(label: label, value: value, isStale: isStale))
     }
 
     private var labelText: some View {

@@ -315,6 +315,7 @@ struct CopyResultButton: View {
         .disabled(resultCopyDisabled || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         .accessibilityLabel(copied ? "Copied. \(accessibilityName)" : accessibilityName)
         .accessibilityValue(copyPayload)
+        .accessibilityHint(resultCopyDisabled ? ToolAccessibilityText.staleActionHint : "")
         .onDisappear {
             resetTask?.cancel()
             copied = false
