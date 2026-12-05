@@ -106,3 +106,62 @@ final class NavigationTests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end)
     }
 }
+
+/// #491: a Field tool stays usable at the largest accessibility text size. Calculate must be on screen
+/// and hittable, and Reset / Example must be reachable by scrolling. Runs in the navigation CI job on
+/// the iPhone 16 simulator (393 pt wide), so CI does not cover the 320–375 pt compact widths; for those,
+/// run it by hand on a Mac, e.g.
+/// `xcodebuild -project ios/Beckify.xcodeproj -scheme Beckify -destination 'platform=iOS Simulator,name=iPhone SE (3rd generation)' CODE_SIGNING_ALLOWED=NO test -only-testing:BeckifyUITests/LargeTextLayoutTests`.
+final class LargeTextLayoutTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app.launchArguments += [
+            "-skipLaunchSplash",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ]
+        app.launch()
+    }
+
+    func testVoltageDropPrimaryActionsStayReachableAtLargestText() {
+        let shelf = element("shelfCard.jobsite")
+        reveal(shelf)
+        shelf.tap()
+        let tool = element("toolTile.voltageDrop")
+        reveal(tool)
+        tool.tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "howItWorksToolbar.voltageDrop").firstMatch.waitForExistence(timeout: 5))
+
+        // ToolScaffold hoists Calculate into `StickyCalculateBar`, whose outer identifier
+        // ("stickyCalculateBar") overrides the inner "calculateButton"; accept either.
+        let calculate = app.buttons
+            .matching(NSPredicate(format: "identifier IN %@", ["stickyCalculateBar", "calculateButton"]))
+            .firstMatch
+        XCTAssertTrue(calculate.waitForExistence(timeout: 5), "sticky Calculate is missing at AX XXXL")
+        XCTAssertTrue(calculate.isHittable, "sticky Calculate is clipped at AX XXXL")
+
+        let example = app.buttons.matching(identifier: "exampleButton").firstMatch
+        reveal(example)
+        example.tap()
+        XCTAssertTrue(calculate.isHittable, "Calculate must stay hittable after loading the example")
+        calculate.tap()
+        XCTAssertTrue(element("stickyAnswerBar").waitForExistence(timeout: 5), "answer bar did not appear")
+        XCTAssertTrue(calculate.isHittable, "the answer bar must not push Calculate off screen")
+
+        // Reset sits above Example when stacked, so search back up the form.
+        reveal(app.buttons.matching(identifier: "resetButton").firstMatch, scrollingUp: true)
+    }
+
+    private func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    private func reveal(_ target: XCUIElement, scrollingUp: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0..<20 {
+            if target.exists && target.isHittable { return }
+            if scrollingUp { app.swipeDown() } else { app.swipeUp() }
+        }
+        XCTFail("Could not reach \(target)", file: file, line: line)
+    }
+}

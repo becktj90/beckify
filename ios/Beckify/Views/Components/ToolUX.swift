@@ -213,6 +213,10 @@ struct StickyAnswerBar: View {
     let answer: String
     var copyText: String? = nil
     var isStale: Bool = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// About three lines of body text at the current size. At accessibility sizes a long answer
+    /// scrolls inside this height instead of pushing the form (and Calculate) off a compact screen (#491).
+    @ScaledMetric(relativeTo: .body) private var accessibilityAnswerMaxHeight: CGFloat = 66
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -230,11 +234,17 @@ struct StickyAnswerBar: View {
                             .accessibilityLabel("Stale result")
                     }
                 }
-                Text(answer)
-                    .font(.body.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(isStale ? Theme.muted : Theme.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityLabel(isStale ? "Stale answer \(answer). Inputs changed — Calculate again." : "Answer \(answer)")
+                if ToolLayoutPolicy.capsStickyAnswerHeight(accessibilitySize: dynamicTypeSize.isAccessibilitySize) {
+                    // Full value stays readable: it wraps, scrolls within the cap, and is also in the result card.
+                    ViewThatFits(in: .vertical) {
+                        answerText
+                        ScrollView(.vertical) { answerText }
+                            .accessibilityIdentifier("stickyAnswerScroll")
+                    }
+                    .frame(maxHeight: accessibilityAnswerMaxHeight)
+                } else {
+                    answerText
+                }
             }
             Spacer(minLength: 8)
             if let copyText, !copyText.isEmpty {
@@ -252,6 +262,15 @@ struct StickyAnswerBar: View {
                 .frame(height: 1)
         }
         .accessibilityIdentifier("stickyAnswerBar")
+    }
+
+    private var answerText: some View {
+        Text(answer)
+            .font(.body.monospacedDigit().weight(.semibold))
+            .foregroundStyle(isStale ? Theme.muted : Theme.foreground)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel(isStale ? "Stale answer \(answer). Inputs changed — Calculate again." : "Answer \(answer)")
     }
 }
 

@@ -164,6 +164,15 @@ struct CalculatorActionBar: View {
     var calculateEnabled: Bool = true
 
     @Environment(\.toolChrome) private var chrome
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Reset and Example sit side by side normally and stack full-width at accessibility sizes,
+    /// so neither label is clipped on a compact phone (#491).
+    private var secondaryLayout: AnyLayout {
+        ToolLayoutPolicy.stacksSecondaryActions(accessibilitySize: dynamicTypeSize.isAccessibilitySize)
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.sm))
+            : AnyLayout(HStackLayout(spacing: Theme.Space.sm))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
@@ -171,7 +180,7 @@ struct CalculatorActionBar: View {
                 CalculateButton(isEnabled: calculateEnabled, action: onCalculate)
             }
             if onReset != nil || onExample != nil {
-                HStack(spacing: Theme.Space.sm) {
+                secondaryLayout {
                     if let onReset {
                         Button("Reset", action: onReset)
                             .buttonStyle(.bordered)
@@ -187,7 +196,7 @@ struct CalculatorActionBar: View {
                                 exampleTitle.map { "Example: \($0)" } ?? "Example",
                                 systemImage: "sparkle"
                             )
-                            .lineLimit(2)
+                            .lineLimit(ToolLayoutPolicy.exampleLabelLineLimit(accessibilitySize: dynamicTypeSize.isAccessibilitySize))
                             .fixedSize(horizontal: false, vertical: true)
                         }
                         .buttonStyle(.bordered)
