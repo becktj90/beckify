@@ -228,6 +228,7 @@ final class NECCircuitTests: XCTestCase {
             vdVolts: 4.2,
             vdPercent: 3.5,
             ocpdAmps: 150,
+            termination: .c75,
             formula: "test",
             supplyVolts: 120,
             oneWayFeet: 80
@@ -257,6 +258,7 @@ final class NECCircuitTests: XCTestCase {
             vdVolts: 4.2,
             vdPercent: 3.5,
             ocpdAmps: 150,
+            termination: .c75,
             formula: "test",
             supplyVolts: 120,
             oneWayFeet: 80

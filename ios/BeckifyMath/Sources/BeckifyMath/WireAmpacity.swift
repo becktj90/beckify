@@ -119,7 +119,22 @@ public enum WireAmpacity {
         }
     }
 
+    /// Termination column to assume when the caller has not chosen one, per NEC 110.14(C)(1).
+    ///
+    /// Loads of 100 A or less use the 60 °C column ((C)(1)(a)) unless the equipment is listed and marked
+    /// for 75 °C. Over 100 A uses the 75 °C column ((C)(1)(b)). Motors with Design B, C, or D may use
+    /// 75 °C conductors ((C)(1)(a)(4)); motor paths choose `.c75` themselves rather than calling this.
+    public static func defaultTermination(loadAmps: Double, equipmentMarked75C: Bool = false) -> ConductorTempColumn {
+        if equipmentMarked75C { return .c75 }
+        // Tolerance so a computed 100 A is not pushed over by floating-point noise.
+        return loadAmps <= 100 + 1e-9 ? .c60 : .c75
+    }
+
     /// Compatibility wrapper: 75 °C column, ≤3 CCC, 30 °C ambient, noncontinuous.
+    ///
+    /// Stays at 75 °C regardless of load: its production caller is the motor path (`MotorNameplate`,
+    /// 110.14(C)(1)(a)(4), Design B, C, or D). For other loads, call `selectConductor` with
+    /// `defaultTermination(loadAmps:equipmentMarked75C:)`.
     public static func smallestConductor(loadAmps: Double, material: ConductorMaterial) throws -> WireSizeResult {
         let pick = try selectConductor(
             loadAmps: loadAmps,
