@@ -33,9 +33,14 @@ final class SensorHonestyLockTests: XCTestCase {
             } else if c == "/", next == "/" {
                 while i < chars.count, chars[i] != "\n" { i += 1 }
             } else if c == "/", next == "*" {
+                // Swift block comments nest: track depth so `/* /* x */ banner */` is fully removed.
+                var depth = 1
                 i += 2
-                while i + 1 < chars.count, !(chars[i] == "*" && chars[i + 1] == "/") { i += 1 }
-                i += 2
+                while i < chars.count, depth > 0 {
+                    if chars[i] == "/", i + 1 < chars.count, chars[i + 1] == "*" { depth += 1; i += 2; continue }
+                    if chars[i] == "*", i + 1 < chars.count, chars[i + 1] == "/" { depth -= 1; i += 2; continue }
+                    i += 1
+                }
             } else {
                 if c == "\"" { inString = true }
                 out.append(c)
@@ -99,6 +104,13 @@ final class SensorHonestyLockTests: XCTestCase {
         return hits
     }
 
+    /// Single-line and triple-quoted (multiline) string literals.
+    static func stringLiterals(in text: String) -> [String] {
+        guard let regex = try? NSRegularExpression(pattern: #""""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*""#) else { return [] }
+        let ns = text as NSString
+        return regex.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range) }
+    }
+
     /// Every "ping" left after removing the allowed negated phrases; any remainder calls RTT a ping.
     static func unnegatedPings(in literal: String) -> Int {
         var rest = literal
@@ -150,6 +162,13 @@ final class SensorHonestyLockTests: XCTestCase {
         }
     }
 
+    func testSharedRFBannerRendersTitleAndDetail() throws {
+        let support = try source("Beckify/Sensors/SensorSupport.swift")
+        let banner = try XCTUnwrap(Self.viewBody("RFHonestyBanner", in: support), "RFHonestyBanner body not found")
+        XCTAssertTrue(banner.contains("Text(title)"), "RFHonestyBanner stopped rendering its title")
+        XCTAssertTrue(banner.contains("Text(detail)"), "RFHonestyBanner stopped rendering its detail")
+    }
+
     func testEmptyCarrierFieldsStayBlank() {
         // CTCarrier is deprecated; empty / "--" subscriber fields render as a dash, never a placeholder carrier.
         XCTAssertEqual(CellularRadioIdentity.displayField(""), "—")
@@ -164,9 +183,12 @@ final class SensorHonestyLockTests: XCTestCase {
         for path in rfViews {
             let text = try source(path)
             XCTAssertTrue(text.contains("TCP"), "\(path) must name the probe TCP")
-            XCTAssertTrue(text.contains("Link quality (RTT)"), "\(path) must label the RTT card")
+            XCTAssertFalse(
+                matches(#"ResultCard\(title: "Link quality \(RTT\)"\)"#, in: text).isEmpty,
+                "\(path) must title the RTT card \"Link quality (RTT)\""
+            )
             // Every “ping” in a string literal must be negated; each occurrence is checked.
-            let literals = matches(#""(?:[^"\\\n]|\\.)*""#, in: text)
+            let literals = Self.stringLiterals(in: text)
             for literal in literals {
                 XCTAssertEqual(Self.unnegatedPings(in: literal), 0, "\(path) calls RTT a ping: \(literal.prefix(120))")
             }
@@ -193,6 +215,16 @@ final class SensorHonestyLockTests: XCTestCase {
         XCTAssertNil(body?.range(of: "RFHonestyBanner("), "commented or out-of-body banner must not count")
         XCTAssertTrue(stripped.contains("https://beckify.com"))
 
+        // Nested block comments are fully removed, as Swift does.
+        let nested = Self.strippingComments("a /* /* disabled */ RFHonestyBanner(title: \"x\") */ b")
+        XCTAssertFalse(nested.contains("RFHonestyBanner"), nested)
+
+        // Multiline literals are checked too.
+        let multiline = "let hint = \"\"\"\nMeasures ICMP ping.\n\"\"\"\n"
+        let found = Self.stringLiterals(in: multiline)
+        XCTAssertEqual(found.count, 1)
+        XCTAssertEqual(found.map(Self.unnegatedPings).reduce(0, +), 1)
+
         // Nested-parenthesis interpolation followed by dBm is caught.
         XCTAssertEqual(Self.interpolatedPowerUnits(in: #"Text("\(Format.number(rssi, digits: 0)) dBm")"#).count, 1)
         XCTAssertEqual(Self.interpolatedPowerUnits(in: #"Text("\(rssi) dBm")"#).count, 1)
@@ -216,6 +248,19 @@ final class SensorHonestyLockTests: XCTestCase {
         XCTAssertTrue(imager.contains("Not a Fluke acoustic camera, not ultrasonic beamforming, not a gas-leak locator, and not a calibrated SPL meter."))
         XCTAssertTrue(imager.contains("One microphone cannot locate a leak."))
         XCTAssertTrue(imager.contains("Not a leak position, not SPL, not ultrasonic."))
+
+        // Both screens use the shared sensor disclaimer, and it still renders Theme.sensorDisclaimer.
+        XCTAssertTrue(noise.contains("disclaimer: .sensor(extra:"), "Noise Meter lost its sensor disclaimer")
+        XCTAssertTrue(imager.contains("disclaimer: .sensor(extra:"), "Acoustic Imager lost its sensor disclaimer")
+        let support = try source("Beckify/Sensors/SensorSupport.swift")
+        let disclaimer = try XCTUnwrap(Self.viewBody("SensorDisclaimer", in: support), "SensorDisclaimer body not found")
+        XCTAssertTrue(disclaimer.contains("DisclaimerBanner(text: Theme.sensorDisclaimer)"), "SensorDisclaimer no longer shows the shared copy")
+        XCTAssertTrue(disclaimer.contains("Text(extra)"), "SensorDisclaimer no longer shows the per-tool copy")
+        let scaffold = try source("Beckify/Views/Components/ToolUX.swift")
+        XCTAssertFalse(
+            matches(#"case \.sensor\(let extra\):\s*SensorDisclaimer\(extra: extra\)"#, in: scaffold).isEmpty,
+            "ToolScaffold no longer renders SensorDisclaimer for .sensor"
+        )
 
         let theme = try source("Beckify/Theme/Theme.swift")
         XCTAssertTrue(theme.contains("Not a calibrated instrument. Not a legal sound-level meter"), "shared sensor disclaimer changed")
