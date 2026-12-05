@@ -237,7 +237,8 @@ public enum MotorNameplate {
             scpd: MotorSCPDResult(
                 percent: scpdPct,
                 rawAmps: scpdRaw,
-                nextStandardAmps: NECTables.nextStandardOCPD(scpdRaw),
+                // 430.52(C)(3): the instantaneous-trip setting is a maximum, not a standard device rating.
+                nextStandardAmps: device == .instantaneousBreaker ? nil : NECTables.nextStandardOCPD(scpdRaw),
                 article: "NEC Table 430.52",
                 motorTypeLabel: motorType.label,
                 deviceLabel: device.label

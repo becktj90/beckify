@@ -127,6 +127,19 @@ final class MotorNameplateTests: XCTestCase {
     func testRejectsNonPositiveFLA() {
         XCTAssertThrowsError(try MotorNameplate.analyze(fla: 0, phases: 3))
     }
+
+    func testInstantaneousTripDoesNotRoundToAStandardDevice() throws {
+        let r = try MotorNameplate.analyze(
+            fla: 14, phases: 3, device: .instantaneousBreaker, tableFullLoadAmps: 14
+        )
+        XCTAssertEqual(r.scpd.percent, 800)
+        XCTAssertEqual(r.scpd.rawAmps, 112, accuracy: 1e-9)
+        XCTAssertNil(r.scpd.nextStandardAmps)
+
+        let inv = try MotorNameplate.analyze(fla: 14, phases: 3, tableFullLoadAmps: 14)
+        XCTAssertEqual(inv.scpd.rawAmps, 35, accuracy: 1e-9)
+        XCTAssertEqual(inv.scpd.nextStandardAmps, 35)
+    }
 }
 
 final class HeaterDesignTests: XCTestCase {
