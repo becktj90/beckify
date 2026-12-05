@@ -145,7 +145,7 @@ Instruments (Field subsection) — measure with public Apple APIs (not private A
 • g-force snapshot
 • Coupled Vibration: phone pressed to a machine or duct. User-acceleration RMS (magnitude and x/y/z), a spectrum that stops at the delivered Nyquist (fs/2 — not a claimed 0–400 Hz band), peak frequency, and a relative RPM label (frequency × 60) marked phone-mounted. Session A/B compare. Not ISO 10816, not a calibrated pickup, not a tachometer, and not a bearing-fault diagnosis. Share saves a PNG, not a track. Distinct from g-Force Snapshot.
 • Position (GPS) when that tool is opened — not at launch
-• Device Health — charge, Low Power Mode, free storage, model / iOS, uptime, and a one-line thermal meaning. Diagnostics only — not Apple Battery Health %, not a charger tester, not a health score
+• Device Health — charge, Low Power Mode, free storage, model / iOS, and a one-line thermal meaning. Diagnostics only — not Apple Battery Health %, not a charger tester, not a health score
 
 Search tools… (try “switchgear”, “room & rig”, “setup check”, “egc”, “250.122”, “equipment ground”, “pink noise”, “ampacity”, “soow”, “type w”, “400.5”, “ebike”, “sprocket”, “range”, “18650”, “conductor cost”, “conductor length”, “milliohm”, “shorted parallel”, “conduit”, “tap”, “THD”, “UPS”, “nameplate”, “ocr”, “heater”, “solar”, “pv”, “op amp”, “lm317”, “snr”, “adc”, “pid”, “bode”, “mpc”, “adrc”, “receptacle”, “outlets per circuit”, “5-20r”, “motor”, “phasor”, “fiber”, “LED”, “wifi”, “captive”, “cellular”, “lte”, “5g”, “statistics”, “correlation”, “distribution”). Results show which area a tool lives in. Each existing tool keeps last-used inputs on this device, copies a numeric result, can reveal the formula with your numbers plugged in, and lists related tools from the same toolbox. Every catalog tool also has a short **How it works** note (toolbar About / collapsed disclosure) covering what it computes, when to use it, and its limits. Explanations and formulas start collapsed so the tool remains the focus. Instruments state public-API limits (no invented Wi‑Fi/cellular dBm). Selected existing calculators show engineer plots (Swift Charts) and can Share or save a PNG through the system share sheet. Save named jobs on device as bench or field notes; Field jobs sort first, and Open in tool restores matching inputs when they still map. No account, no ads, no analytics, no tracking.
 
@@ -297,7 +297,7 @@ Take 3–8 screens per size. Suggested shots:
 11. Toolkit → Bench e-bike tools — Torque/RPM, Sprocket Ratio, Range Estimator, or Pack Designer result (design-aid framing visible; not Field)
 12. Cellular Path — Online / Captive verdict plus color arc gauges for radio generation (2G…5G from RAT) and TCP RTT ms, plus the carrier / RAT chip board (do not imply RSRP/dBm; this is a suggested shot, not a captured screenshot)
 13. Wi-Fi Path — Online / Captive first (no captive portal / local only / captive), Apple strength %/bars when available, no dBm row (suggested shot, not captured)
-14. Device Health — charge, Low Power Mode, free storage, model / iOS, uptime, and thermal meaning (do not imply Apple Battery Health % or a charger tester; suggested shot, not captured)
+14. Device Health — charge, Low Power Mode, free storage, model / iOS, and thermal meaning (do not imply Apple Battery Health % or a charger tester; suggested shot, not captured)
 
 Pick a 3–8 subset and include the plot + Share shot if you have room.
 

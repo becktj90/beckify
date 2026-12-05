@@ -43,9 +43,6 @@ public struct DeviceHealthSnapshot: Equatable, Sendable {
     public var model: String
     public var identifier: String
     public var system: String
-    public var uptime: String
-    public var uptimeLabel: String
-    public var booted: String
     public var brightness: String
     public var ram: String
     public var appHeadroom: String
@@ -73,9 +70,6 @@ public struct DeviceHealthSnapshot: Equatable, Sendable {
         model: String,
         identifier: String,
         system: String,
-        uptime: String,
-        uptimeLabel: String,
-        booted: String,
         brightness: String,
         ram: String,
         appHeadroom: String,
@@ -101,9 +95,6 @@ public struct DeviceHealthSnapshot: Equatable, Sendable {
         self.model = model
         self.identifier = identifier
         self.system = system
-        self.uptime = uptime
-        self.uptimeLabel = uptimeLabel
-        self.booted = booted
         self.brightness = brightness
         self.ram = ram
         self.appHeadroom = appHeadroom
@@ -136,7 +127,6 @@ public struct DeviceHealthSnapshot: Equatable, Sendable {
         parts.append(DeviceHealthMath.batteryHealthUnavailableNote)
         parts.append("Thermal \(thermal) — \(thermalMeaning)")
         parts.append("Available \(freeImportant) of \(volumeTotal) capacity (\(usedStorage) used)")
-        parts.append("Up \(uptime)")
         if brightness != "—" {
             parts.append("Brightness \(brightness)")
         }
@@ -158,9 +148,6 @@ public struct DeviceHealthSnapshot: Equatable, Sendable {
             "model": model,
             "identifier": identifier,
             "system": system,
-            "uptime": uptime,
-            "uptime kind": uptimeLabel,
-            "booted": booted,
             "brightness": brightness,
             "ram": ram,
             "app headroom": appHeadroom,
@@ -320,28 +307,6 @@ public enum DeviceHealthMath {
         return byteString(Int64(clamping: bytes), style: .memory)
     }
 
-    /// Wall-clock time since boot, or awake time if that is all the caller has.
-    public static func formatUptime(seconds: TimeInterval) -> String {
-        guard seconds.isFinite, seconds >= 0 else { return "—" }
-        let total = Int(seconds.rounded(.down))
-        let days = total / 86_400
-        let hours = (total % 86_400) / 3_600
-        let minutes = (total % 3_600) / 60
-        if days > 0 { return "\(days)d \(hours)h" }
-        if hours > 0 { return "\(hours)h \(minutes)m" }
-        if minutes > 0 { return "\(minutes) min" }
-        return "under 1 min"
-    }
-
-    public static func formatBooted(_ date: Date?, now: Date = Date()) -> String {
-        guard let date, date <= now.addingTimeInterval(60) else { return "—" }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        formatter.timeZone = TimeZone.current
-        return formatter.string(from: date)
-    }
-
     public static func processorText(active: Int, installed: Int) -> String {
         let activeN = max(0, active)
         let installedN = max(0, installed)
@@ -398,9 +363,6 @@ public enum DeviceHealthMath {
         udiModel: String,
         systemName: String,
         systemVersion: String,
-        uptimeSeconds: TimeInterval,
-        bootDate: Date?,
-        now: Date = Date(),
         brightness: Double,
         physicalMemoryBytes: UInt64?,
         appHeadroomBytes: UInt64?,
@@ -425,9 +387,6 @@ public enum DeviceHealthMath {
             model: modelDisplay(identifier: identifier, udiModel: udiModel),
             identifier: identifier.isEmpty ? "—" : identifier,
             system: system,
-            uptime: formatUptime(seconds: uptimeSeconds),
-            uptimeLabel: bootDate == nil ? "Awake" : "Since boot",
-            booted: formatBooted(bootDate, now: now),
             brightness: brightnessPercentText(brightness),
             ram: formatMemoryBytes(physicalMemoryBytes),
             appHeadroom: formatMemoryBytes(appHeadroomBytes),
