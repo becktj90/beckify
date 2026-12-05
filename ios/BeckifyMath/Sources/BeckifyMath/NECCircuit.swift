@@ -189,16 +189,37 @@ public enum NECCircuitCalc {
         let ccc = try NECAmpacityFactors.cccAdjustmentFactor(currentCarryingCount: currentCarryingCount)
         let derate = ambient * ccc
 
-        let selection = try WireAmpacity.selectConductor(
-            loadAmps: resolvedFLA,
-            material: material,
-            insulation: insulation,
-            termination: termination,
-            ambientC: ambientC,
-            currentCarryingCount: currentCarryingCount,
-            parallelRuns: 1,
-            continuousLoad: loadType != .noncontinuous
-        )
+        let ocpdNeed = resolvedFLA * loadType.ocpdMultiplier
+        let selection: ConductorSelectionResult
+        let ocpd: Int?
+        if loadType == .motor {
+            // Motor branch circuits are protected under 430.52 (240.4(G)); 240.4(D) does not apply.
+            selection = try WireAmpacity.selectConductor(
+                loadAmps: resolvedFLA,
+                material: material,
+                insulation: insulation,
+                termination: termination,
+                ambientC: ambientC,
+                currentCarryingCount: currentCarryingCount,
+                parallelRuns: 1,
+                continuousLoad: true
+            )
+            ocpd = NECTables.nextStandardOCPD(ocpdNeed)
+        } else {
+            // Conductor and device are chosen together so 240.4(D) / 240.4(C) hold (e.g. 14 AWG Cu never gets a 20 A breaker).
+            let branch = try WireAmpacity.selectBranchConductor(
+                loadAmps: resolvedFLA,
+                ocpdBasisAmps: ocpdNeed,
+                material: material,
+                insulation: insulation,
+                termination: termination,
+                ambientC: ambientC,
+                currentCarryingCount: currentCarryingCount,
+                continuousLoad: loadType != .noncontinuous
+            )
+            selection = branch.selection
+            ocpd = branch.ocpdAmps
+        }
 
         let size = selection.selected.size
         let base = Double(NECAmpacityFactors.ampacity(size: size, material: material, column: insulation) ?? 0)
@@ -207,8 +228,6 @@ public enum NECCircuitCalc {
         let phaseFactor = phases == 3 ? sqrt(3) : 2.0
         let vdVolts = cm > 0 ? phaseFactor * k * resolvedFLA * dist / cm : 0
         let vdPct = vdVolts / v * 100
-        let ocpdNeed = resolvedFLA * loadType.ocpdMultiplier
-        let ocpd = NECTables.nextStandardOCPD(ocpdNeed)
 
         return NECCircuitResult(
             fla: resolvedFLA,

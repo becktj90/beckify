@@ -344,14 +344,18 @@ public enum WireAmpacity {
         ambientC: Double = 30,
         currentCarryingCount: Int = 3,
         parallelRuns: Int = 1,
-        continuousLoad: Bool = false
+        continuousLoad: Bool = false,
+        minimumSize: String? = nil
     ) throws -> ConductorSelectionResult {
         let amps = try Positive.require(loadAmps, name: "Load current")
         let required = continuousLoad ? amps * 1.25 : amps
         let runs = try WholeCount.parse(Double(parallelRuns), name: "Parallel runs")
 
         var selected: AmpacityDeratingResult?
-        for size in NECTables.wireSizeOrder {
+        let order = NECTables.wireSizeOrder
+        let minimumIndex = minimumSize.flatMap { order.firstIndex(of: $0) } ?? 0
+        for (index, size) in order.enumerated() {
+            if index < minimumIndex { continue }
             guard NECAmpacityFactors.ampacity(size: size, material: material, column: insulation) != nil else { continue }
             let result = try evaluate(AmpacityDeratingInput(
                 size: size,
@@ -408,7 +412,69 @@ public enum WireAmpacity {
         )
     }
 
-    private static func nextLargerSize(after size: String, material: ConductorMaterial) -> String? {
+    /// A branch-circuit conductor together with the overcurrent device it is paired with.
+    public struct BranchConductorSelection: Equatable, Sendable {
+        public var selection: ConductorSelectionResult
+        /// Standard device at or above `ocpdBasisAmps`, or nil when none is listed.
+        public var ocpdAmps: Int?
+        /// True when the ampacity pick alone would have been paired with a device its conductor may not carry.
+        public var upsizedForProtection: Bool
+    }
+
+    /// Picks the smallest conductor that carries the load **and** may be protected by the device the tool suggests.
+    ///
+    /// Ampacity and device are not independent. NEC 240.4(D) caps small conductors (14 Cu 15 A, 12 Cu 20 A,
+    /// 10 Cu 30 A, 12 Al 15 A, 10 Al 25 A), and above 800 A 240.4(C) requires ampacity ≥ the device rating.
+    /// Where the suggested device breaks either limit the conductor is upsized one size at a time.
+    /// Not for motor circuits (240.4(G) / 430.52).
+    public static func selectBranchConductor(
+        loadAmps: Double,
+        ocpdBasisAmps: Double,
+        material: ConductorMaterial,
+        insulation: ConductorTempColumn = .c90,
+        termination: ConductorTempColumn = .c75,
+        ambientC: Double = 30,
+        currentCarryingCount: Int = 3,
+        continuousLoad: Bool = false
+    ) throws -> BranchConductorSelection {
+        let ocpd = NECTables.nextStandardOCPD(ocpdBasisAmps)
+        var minimumSize: String?
+        var upsized = false
+        while true {
+            let selection = try selectConductor(
+                loadAmps: loadAmps,
+                material: material,
+                insulation: insulation,
+                termination: termination,
+                ambientC: ambientC,
+                currentCarryingCount: currentCarryingCount,
+                parallelRuns: 1,
+                continuousLoad: continuousLoad,
+                minimumSize: minimumSize
+            )
+            guard let ocpd else {
+                return BranchConductorSelection(selection: selection, ocpdAmps: nil, upsizedForProtection: upsized)
+            }
+            let size = selection.selected.size
+            var protectable = true
+            if let smallMax = smallConductorMaxOCPD(size: size, material: material), ocpd > smallMax {
+                protectable = false
+            }
+            if ocpd > nextSizeUpLimitAmps, Double(ocpd) > selection.selected.usableTotal + 1e-9 {
+                protectable = false
+            }
+            if protectable {
+                return BranchConductorSelection(selection: selection, ocpdAmps: ocpd, upsizedForProtection: upsized)
+            }
+            guard let larger = nextLargerSize(after: size, material: material) else {
+                return BranchConductorSelection(selection: selection, ocpdAmps: ocpd, upsizedForProtection: upsized)
+            }
+            minimumSize = larger
+            upsized = true
+        }
+    }
+
+    static func nextLargerSize(after size: String, material: ConductorMaterial) -> String? {
         guard let idx = NECTables.wireSizeOrder.firstIndex(of: size) else { return nil }
         for candidate in NECTables.wireSizeOrder.dropFirst(idx + 1) {
             if NECAmpacityFactors.ampacity(size: candidate, material: material, column: .c75) != nil {
@@ -417,6 +483,9 @@ public enum WireAmpacity {
         }
         return nil
     }
+
+    /// 240.4(B)(3): highest device rating that may be taken as the next size up from the conductor ampacity.
+    public static let nextSizeUpLimitAmps = 800
 
     /// 240.4(D) small-conductor limits — material-specific.
     public static func smallConductorMaxOCPD(size: String, material: ConductorMaterial) -> Int? {
@@ -467,8 +536,11 @@ public enum WireAmpacity {
         }
 
         if let exact = atOrBelow, abs(Double(exact) - usableTotal) <= 1e-9 {
+            // Ampacity is itself a standard rating: the device may never exceed it, even when the load is higher
+            // (that case already raises a critical "usable ampacity below required" warning).
+            let loadNext = requiredAmpacity.flatMap { NECTables.nextStandardOCPD($0) }
             return OCPDPlan(
-                recommended: requiredAmpacity.flatMap { NECTables.nextStandardOCPD($0) } ?? exact,
+                recommended: loadNext.map { min($0, exact) } ?? exact,
                 conductorCeiling: exact,
                 nextSizeUpAllowed: false,
                 note: nil
@@ -476,7 +548,10 @@ public enum WireAmpacity {
         }
 
         let nextAboveUsable = NECTables.nextStandardOCPD(usableTotal + 1e-9)
-        let nextSizeOK = nextAboveUsable != nil && (atOrBelow == nil || nextAboveUsable != atOrBelow)
+        // 240.4(B)(3): the next higher standard rating is allowed only if it does not exceed 800 A.
+        // Above 800 A, 240.4(C) requires the conductor ampacity to be at least the device rating.
+        let nextSizeOK = nextAboveUsable.map { $0 <= nextSizeUpLimitAmps } == true
+            && (atOrBelow == nil || nextAboveUsable != atOrBelow)
         let ceiling = nextSizeOK ? (nextAboveUsable ?? atOrBelow) : atOrBelow
         let loadNext = requiredAmpacity.flatMap { NECTables.nextStandardOCPD($0) }
         let recommended: Int?
