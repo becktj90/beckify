@@ -132,7 +132,7 @@ router.post("/speak", async (req, res) => {
         rawVoice,
       };
     }
-  } else if (translatorVoiceProvider() === "kokoro" && language !== "ja") {
+  } else if (translatorVoiceProvider() === "kokoro" && language !== "ja" && language !== "fr") {
     const preset = translatorPreset(voiceMode, language);
     plan = { provider: "kokoro", label: preset, profile: TRANSLATOR_VOICE_PROFILES[preset], text: stripAudioTags(text) || text, crewKey: null, rawVoice };
   } else {

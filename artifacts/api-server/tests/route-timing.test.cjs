@@ -159,7 +159,7 @@ async function main() {
     const badDirection = await post(port, "/translate", {
       text: SOURCE_TOKEN,
       sourceLanguage: "en",
-      targetLanguage: "fr",
+      targetLanguage: "de",
     });
     assert.equal(badDirection.status, 400);
     assert.equal(calls.length, 0);

@@ -33,7 +33,7 @@ const KOKORO_VOICES = new Set([
   "af_alloy", "af_aoede", "af_bella", "af_heart", "af_jessica", "af_kore", "af_nicole", "af_nova", "af_river", "af_sarah", "af_sky",
   "am_adam", "am_echo", "am_eric", "am_fenrir", "am_liam", "am_michael", "am_onyx", "am_puck", "am_santa",
   "bf_alice", "bf_emma", "bf_isabella", "bf_lily", "bm_daniel", "bm_fable", "bm_george", "bm_lewis",
-  "ef_dora", "em_alex", "em_santa",
+  "ef_dora", "em_alex", "em_santa", "ff_siwis",
 ]);
 
 let calls = [];
@@ -124,7 +124,7 @@ async function main() {
     }
     assert.ok(p.speed >= 0.5 && p.speed <= 1.6, key);
     assert.ok(p.pitchSemitones >= -4 && p.pitchSemitones <= 4, key);
-    assert.ok(["en-us", "en-gb", "es"].includes(p.lang), key);
+    assert.ok(["en-us", "en-gb", "es", "fr"].includes(p.lang), key);
     assert.ok(p.brief.length > 10, key);
   }
   // Every legacy id maps to a character; distinct characters get distinct voice settings.
@@ -153,6 +153,17 @@ async function main() {
   assert.equal(resolveCrewVoiceKey("", "sloaneMerritt", "en"), "sloaneMerritt");
   assert.equal(resolveCrewVoiceKey("crew:nobody", undefined, "en"), null);
   assert.equal(resolveCrewVoiceKey("alloy", undefined, "en"), null);
+  // Mathieu Tremblay speaks Montréal French; fr-CA language never lands on the Spanish preset.
+  assert.equal(CREW_VOICE_PROFILES.mathieuTremblay.lang, "fr");
+  assert.equal(LEGACY_CREW_VOICE_IDS.cCYjmrGZaI86GUJ7F2Nn, "mathieuTremblay");
+  assert.equal(resolveCrewVoiceKey("", "mathieuTremblay", "fr"), "mathieuTremblay");
+  // Steve Gagnon: vulgar Montréal joual, his own ElevenLabs id, French Kokoro voice with a different pace and pitch.
+  assert.equal(CREW_VOICE_PROFILES.steveGagnon.lang, "fr");
+  assert.equal(LEGACY_CREW_VOICE_IDS.HKFOb9iktHA85uKXydRT, "steveGagnon");
+  assert.equal(resolveCrewVoiceKey("", "steveGagnon", "fr"), "steveGagnon");
+  assert.equal(resolveCrewVoiceKey("HKFOb9iktHA85uKXydRT", undefined, "fr"), "steveGagnon");
+  assert.notEqual(CREW_VOICE_PROFILES.steveGagnon.speed, CREW_VOICE_PROFILES.mathieuTremblay.speed);
+  assert.notEqual(CREW_VOICE_PROFILES.steveGagnon.pitchSemitones, CREW_VOICE_PROFILES.mathieuTremblay.pitchSemitones);
   assert.equal(spokenText("Ay, bruh, kill it.", CREW_VOICE_PROFILES.dreLacey), "Aye, bruh, kill it.");
 
   const express = require("express");

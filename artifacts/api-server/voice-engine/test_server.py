@@ -11,7 +11,7 @@ import server
 
 class FakeKokoro:
     def get_voices(self):
-        return ["af_heart", "am_puck", "em_santa"]
+        return ["af_heart", "am_puck", "em_santa", "ff_siwis"]
 
 
 class VoiceEngineTests(unittest.TestCase):
@@ -31,11 +31,16 @@ class VoiceEngineTests(unittest.TestCase):
         self.assertEqual(req["voices"], [("am_puck", 0.6), ("af_heart", 0.4)])
         self.assertEqual(req["lang"], "en-us")
 
+    def test_accepts_french(self):
+        req = server.parse_request(self.good(lang="fr", voices=[["ff_siwis", 1]]))
+        self.assertEqual(req["lang"], "fr")
+        self.assertEqual(server.ENGINE_LANGS.get(req["lang"]), "fr-fr")
+
     def test_rejects_bad_input(self):
         for over in (
             {"text": ""},
             {"text": "x" * 601},
-            {"lang": "fr"},
+            {"lang": "de"},
             {"voices": [["nope", 1]]},
             {"voices": []},
             {"voices": [["am_puck", 0]]},

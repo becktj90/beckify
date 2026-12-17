@@ -71,6 +71,8 @@ Kokoro v1.0 fp32, per line of about 6–8 s of audio, measured through the real 
 | Humberto (ES) | em_alex 0.75 + em_santa 0.25 | 0.88 | −1.2 st | Measured Caracas Spanish |
 | Tito Solano | em_santa 0.6 + em_alex 0.4 | 0.90 | −2.2 st | Deep, weathered jobsite Spanish |
 | Lupita Reyes | ef_dora | 0.96 | +0.3 st | Warm, bright Mexican Spanish |
+| Mathieu Tremblay | ff_siwis | 0.96 | −1.0 st | Professional Montréal French: courteous, calm. Québécois is in the words |
+| Steve Gagnon | ff_siwis | 1.06 | +0.8 st | Vulgar Montréal joual: fast, loud, rough. `ff_siwis` is the only French Kokoro voice, so pace and pitch set him apart from Mathieu |
 | Cassian Vale | bm_george 0.6 + bm_fable 0.4 | 0.95 | 0 | Dry, arch roast host (no current app caller on main) |
 
 Known gaps compared with the old voices:

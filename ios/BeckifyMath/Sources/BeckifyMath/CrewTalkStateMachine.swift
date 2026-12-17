@@ -473,13 +473,15 @@ public enum CrewTalkStateMachine {
 }
 
 extension CrewTalkMember {
-    /// D1: direction picks the roster. English → Spanish is Tito, Lupita, and Humberto; Humberto also speaks English for Spanish → English.
+    /// D1: direction picks the roster. English → Spanish is Tito, Lupita, and Humberto; Humberto also speaks English for Spanish → English. English → French is Mathieu (professional) then Steve (vulgar); Mathieu is the default.
     public static func roster(for direction: SpanishTranslateDirection) -> [CrewTalkMember] {
         switch direction {
         case .englishToSpanish:
             return [.titoSolano, .lupitaReyes, .humbertoArismendi].filter(\.isReleased)
         case .spanishToEnglish:
             return [.bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .genZ, .millennial, .genX, .genAlpha]
+        case .englishToFrench:
+            return [.mathieuTremblay, .steveGagnon].filter(\.isReleased)
         }
     }
 
@@ -490,6 +492,8 @@ extension CrewTalkMember {
             return .titoSolano
         case .spanishToEnglish:
             return .bodieHale
+        case .englishToFrench:
+            return .mathieuTremblay
         }
     }
 }

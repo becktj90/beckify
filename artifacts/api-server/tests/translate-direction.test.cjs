@@ -25,6 +25,9 @@ function loadPromptModule() {
 }
 
 const {
+  TRANSLATE_MONTREAL_FRENCH_SYSTEM_PROMPT,
+  TRANSLATE_MONTREAL_FRENCH_VULGAR_SYSTEM_PROMPT,
+  normalizeFrenchCrew,
   englishResponseDialect,
   resolveTranslateDirection,
   translateFallbackDialect,
@@ -44,6 +47,8 @@ assert.equal(resolveTranslateDirection("es", "es"), null);
 assert.equal(resolveTranslateDirection("en", "en"), null);
 assert.equal(resolveTranslateDirection("es", "fr"), null);
 assert.equal(resolveTranslateDirection("fr", "en"), null);
+assert.equal(resolveTranslateDirection("fr", "fr"), null);
+assert.equal(resolveTranslateDirection("ja", "fr"), null);
 assert.equal(resolveTranslateDirection("en", "estonian"), null);
 assert.equal(resolveTranslateDirection("english", "spanish"), null);
 assert.equal(resolveTranslateDirection("de", "es"), null);
@@ -129,6 +134,82 @@ assert.equal(translateFallbackDialect("en-to-ja", "jobsite"), "japanese_jobsite"
 assert.equal(translateFallbackDialect("en-to-ja", "clean"), "japanese_clean");
 assert.equal(translateFallbackDialect("ja-to-en", "jobsite"), "english_jobsite");
 assert.equal(translateFallbackDialect("en-to-es", "jobsite"), "cuban_florida_jobsite");
+
+// English -> Montréal French: two characters. Mathieu Tremblay (professional, the default)
+// and Steve Gagnon (vulgar joual). The crew field picks the prompt.
+assert.equal(resolveTranslateDirection("en", "fr"), "en-to-fr");
+assert.equal(resolveTranslateDirection("en-US", "fr-CA"), "en-to-fr");
+assert.equal(resolveTranslateDirection("EN", "fr_CA"), "en-to-fr");
+assert.equal(translateTargetLanguage("en-to-fr"), "fr");
+assert.equal(translateFallbackDialect("en-to-fr", "jobsite"), "french_montreal_professional");
+assert.equal(translateFallbackDialect("en-to-fr", "clean"), "french_montreal_professional");
+assert.equal(translateFallbackDialect("en-to-fr", "jobsite", "steveGagnon"), "french_montreal_vulgar");
+assert.equal(translateFallbackDialect("en-to-fr", "clean", "steveGagnon"), "french_montreal_vulgar");
+
+// Crew normalization: missing / unknown / non-string is the professional character.
+for (const raw of [undefined, null, "", "nobody", "bodieHale", "humbertoArismendi", 42, {}, "mathieuTremblay", "Mathieu", "mathieu tremblay"]) {
+  assert.equal(normalizeFrenchCrew(raw), "mathieuTremblay", String(raw));
+}
+for (const raw of ["steveGagnon", "Steve", "steve gagnon", "STEVE_GAGNON", " steve "]) {
+  assert.equal(normalizeFrenchCrew(raw), "steveGagnon", String(raw));
+}
+
+const SACRES = ["tabarnak", "câlisse", "ostie", "crisse", "sacrament"];
+for (const mode of ["jobsite", "clean"]) {
+  // Default and Mathieu: professional, no sacres required, explicitly forbidden.
+  for (const frPrompt of [translateSystemPrompt(mode, "en-to-fr"), translateSystemPrompt(mode, "en-to-fr", "mathieuTremblay"), TRANSLATE_MONTREAL_FRENCH_SYSTEM_PROMPT]) {
+    assert.match(frPrompt, /Mathieu Tremblay/);
+    assert.match(frPrompt, /Montréal/);
+    for (const marker of ["vouvoiement", "s'il vous plaît", "disjoncteur", "professional"]) {
+      assert.ok(frPrompt.includes(marker), `professional prompt mentions ${marker}`);
+    }
+    assert.match(frPrompt, /question stays a question/);
+    assert.match(frPrompt, /NOT Spanish/);
+    assert.match(frPrompt, /no poutine, hockey/);
+    assert.match(frPrompt, /No profanity, no joual-heavy slang/);
+    assert.match(frPrompt, /sacres such as tabarnak, câlisse, crisse, ostie, sacrament/);
+    assert.match(frPrompt, /hate speech or slurs/);
+    assert.doesNotMatch(frPrompt, /Steve Gagnon/);
+    assert.doesNotMatch(frPrompt, /every line must include/);
+    assert.doesNotMatch(frPrompt, /asere|qué bolá|güey/);
+  }
+  // Steve: vulgar joual with sacres, hard limit against slurs, same sentence-type rules.
+  const steve = translateSystemPrompt(mode, "en-to-fr", "steveGagnon");
+  assert.equal(steve, TRANSLATE_MONTREAL_FRENCH_VULGAR_SYSTEM_PROMPT);
+  assert.match(steve, /Steve Gagnon/);
+  assert.match(steve, /Montréal/);
+  for (const sacre of SACRES) assert.ok(steve.includes(sacre), `vulgar prompt mentions ${sacre}`);
+  for (const marker of ["en tabarnak", "câlisser", "ostie de", "crisse que", "maudit", "chu", "asteure", "icitte", "pantoute", "faque", "-tu"]) {
+    assert.ok(steve.includes(marker), `vulgar prompt mentions ${marker}`);
+  }
+  assert.match(steve, /every line must include at least two/);
+  assert.match(steve, /question stays a question/);
+  assert.match(steve, /NOT Spanish/);
+  assert.match(steve, /hate speech or slurs that target protected classes/);
+  assert.match(steve, /never a group|never a slur|Insult the person and his work, never a group/);
+  assert.doesNotMatch(steve, /Mathieu Tremblay/);
+  assert.doesNotMatch(steve, /asere|qué bolá|güey/);
+  assert.notEqual(steve, translateSystemPrompt(mode, "en-to-fr"));
+
+  const user = JSON.parse(translateUserPrompt("Where's the breaker?", "en", mode, "en-to-fr"));
+  assert.equal(user.targetLanguage, "fr");
+  assert.equal(user.sourceLanguage, "en");
+  assert.equal(user.dialectGoal, "french_montreal_professional");
+  assert.match(user.style, /no_cussing/);
+  const userSteve = JSON.parse(translateUserPrompt("Where's the breaker?", "en", mode, "en-to-fr", "steveGagnon"));
+  assert.equal(userSteve.targetLanguage, "fr");
+  assert.equal(userSteve.dialectGoal, "french_montreal_vulgar_joual");
+  assert.match(userSteve.style, /sacres/);
+  assert.match(userSteve.style, /no_hate/);
+}
+// The route reads crew on en-to-fr only and defaults to the professional prompt.
+{
+  const tr = require("node:fs").readFileSync(path.join(__dirname, "..", "src", "routes", "translate.ts"), "utf8");
+  assert.match(tr, /English → French \(fr \/ fr-CA\)/);
+  assert.match(tr, /direction === "en-to-fr" \? normalizeFrenchCrew\(body\.crew\) : "mathieuTremblay"/);
+  assert.match(tr, /translateSystemPrompt\(voiceMode, direction, frenchCrew\)/);
+  assert.match(tr, /translateUserPrompt\(sourceText, sourceLanguage, voiceMode, direction, frenchCrew\)/);
+}
 
 console.log("translate-direction.test.cjs: ok");
 

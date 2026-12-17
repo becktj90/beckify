@@ -19,6 +19,8 @@ const CREW = {
   pearl: "xDnrPZyqSbomyfOcnNpu",
   sloaneMerritt: "qMmZtYs7EKOOIm0u211n",
   lupitaReyes: "iGXRQ0smdhSFlb6iV1Pr",
+  mathieuTremblay: "cCYjmrGZaI86GUJ7F2Nn",
+  steveGagnon: "HKFOb9iktHA85uKXydRT",
   genZ: "cgSgspJ2msm6clMCkdW9",
   millennial: "bIHbv24MWmeRgasZH58o",
   genX: "CwhRBWXzGAHq8TQ4Fs17",
@@ -244,6 +246,52 @@ async function main() {
     assert.equal(lupita.voice_settings, undefined);
     assert.equal(lupita.seed, undefined);
     assert.equal(calls[calls.length - 1].url.includes(CREW.lupitaReyes), true);
+
+    // Mathieu Tremblay (Montréal French): allowlisted id, French text passes through to eleven_v3 untouched.
+    const frText = "Peux-tu m'apporter plus de fil, là ?";
+    const mathieuBefore = calls.length;
+    const mathieu = await postJson(port, {
+      text: frText,
+      voice: CREW.mathieuTremblay,
+      crew: "mathieuTremblay",
+      language: "fr-CA",
+      model: "eleven_v3",
+      ...CLIENT_KNOBS,
+    });
+    assert.equal(mathieu.status, 200, JSON.stringify(mathieu.json));
+    assert.equal(calls.length, mathieuBefore + 1);
+    assert.equal(mathieu.headers["x-beckify-tts-language"], "fr");
+    assert.equal(mathieu.headers["x-beckify-tts-provider"], "elevenlabs");
+    const mathieuCall = calls[calls.length - 1];
+    assert.match(mathieuCall.url, new RegExp(`/text-to-speech/${CREW.mathieuTremblay}\\?`));
+    const mathieuPayload = JSON.parse(mathieuCall.init.body);
+    assert.equal(mathieuPayload.text, frText);
+    assert.equal(mathieuPayload.voice_settings, undefined);
+    assert.equal(mathieuPayload.seed, undefined);
+
+    // Steve Gagnon (vulgar Montréal joual): his own allowlisted ElevenLabs voice, distinct from Mathieu's.
+    assert.notEqual(CREW.steveGagnon, CREW.mathieuTremblay);
+    const steveText = "Crisse, apporte-moi plus de fil, tabarnak !";
+    const steveBefore = calls.length;
+    const steve = await postJson(port, {
+      text: steveText,
+      voice: CREW.steveGagnon,
+      crew: "steveGagnon",
+      language: "fr-CA",
+      model: "eleven_v3",
+      ...CLIENT_KNOBS,
+    });
+    assert.equal(steve.status, 200, JSON.stringify(steve.json));
+    assert.equal(calls.length, steveBefore + 1);
+    assert.equal(steve.headers["x-beckify-tts-language"], "fr");
+    assert.equal(steve.headers["x-beckify-tts-provider"], "elevenlabs");
+    const steveCall = calls[calls.length - 1];
+    assert.match(steveCall.url, new RegExp(`/text-to-speech/${CREW.steveGagnon}\\?`));
+    assert.doesNotMatch(steveCall.url, new RegExp(CREW.mathieuTremblay));
+    const stevePayload = JSON.parse(steveCall.init.body);
+    assert.equal(stevePayload.text, steveText);
+    assert.equal(stevePayload.voice_settings, undefined);
+    assert.equal(stevePayload.seed, undefined);
 
     const junie = await speakEleven(port, CREW.juniePell);
     assert.deepEqual(junie.voice_settings, JUNIE_SETTINGS);
