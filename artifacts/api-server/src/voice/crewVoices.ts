@@ -16,6 +16,8 @@ export type CrewVoiceKey =
   | "lupitaReyes"
   | "humbertoArismendi"
   | "humbertoArismendiEnglish"
+  | "mathieuTremblay"
+  | "steveGagnon"
   | "juniePell"
   | "pearl"
   | "sloaneMerritt"
@@ -26,7 +28,7 @@ export type CrewVoiceKey =
   | "genAlpha"
   | "cassianVale";
 
-export type VoiceEngineLang = "en-us" | "en-gb" | "es";
+export type VoiceEngineLang = "en-us" | "en-gb" | "es" | "fr";
 
 export interface CrewVoiceProfile {
   /** Kokoro voice ids and weights. Weights are normalized by the engine. */
@@ -73,6 +75,22 @@ export const CREW_VOICE_PROFILES: Readonly<Record<CrewVoiceKey, CrewVoiceProfile
     pitchSemitones: -1.2,
     lang: "es",
     brief: "Dignified Caracas master electrician in his 70s: measured, courteous, polished.",
+  },
+  mathieuTremblay: {
+    voices: [["ff_siwis", 1]],
+    speed: 0.96,
+    pitchSemitones: -1.0,
+    lang: "fr",
+    brief: "Professional Montréal electrician in his 40s: courteous, calm, polished. Québécois is in the words.",
+  },
+  steveGagnon: {
+    // ff_siwis is the only French Kokoro voice, so the free engine separates Steve from
+    // Mathieu with pace and pitch: faster, higher, louder-feeling.
+    voices: [["ff_siwis", 1]],
+    speed: 1.06,
+    pitchSemitones: 0.8,
+    lang: "fr",
+    brief: "Loud, blunt Montréal east-end electrician in his late 30s: fast, rough, joual and sacres in the words.",
   },
   humbertoArismendiEnglish: {
     // A Spanish-speaker style vector reading English phonemes gives a natural
@@ -161,6 +179,8 @@ export const LEGACY_CREW_VOICE_IDS: Readonly<Record<string, CrewVoiceKey>> = {
   qMmZtYs7EKOOIm0u211n: "sloaneMerritt",
   iGXRQ0smdhSFlb6iV1Pr: "lupitaReyes",
   IvXILleF0UhlyqiuUo87: "humbertoArismendi",
+  cCYjmrGZaI86GUJ7F2Nn: "mathieuTremblay",
+  HKFOb9iktHA85uKXydRT: "steveGagnon",
   MAPMuGNkK84YjEK5kMBn: "dreLacey",
   cgSgspJ2msm6clMCkdW9: "genZ",
   bIHbv24MWmeRgasZH58o: "millennial",

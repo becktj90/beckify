@@ -185,7 +185,7 @@ translation must be the English text to speak — nothing else.`;
 /** en → es is the historical default. es → en is the reverse listen path.
  * en-to-ja / ja-to-en are a real, accurate Japanese translation path —
  * deliberately not a stereotyped-accent voice (see project notes). */
-export type TranslateDirection = "en-to-es" | "es-to-en" | "en-to-ja" | "ja-to-en";
+export type TranslateDirection = "en-to-es" | "es-to-en" | "en-to-ja" | "ja-to-en" | "en-to-fr";
 
 export function languagePrimary(raw: string): string {
   const folded = raw.trim().toLowerCase().replace(/_/g, "-");
@@ -207,6 +207,8 @@ export function resolveTranslateDirection(
   if (src === "es" && tgt === "en") return "es-to-en";
   if (src === "en" && tgt === "ja") return "en-to-ja";
   if (src === "ja" && tgt === "en") return "ja-to-en";
+  // English -> French is the Montréal Crew Talk character only (no French -> English path).
+  if (src === "en" && tgt === "fr") return "en-to-fr";
   return null;
 }
 
@@ -218,19 +220,23 @@ export function translateTargetLanguage(direction: TranslateDirection): string {
       return "en";
     case "en-to-ja":
       return "ja";
+    case "en-to-fr":
+      return "fr";
     case "en-to-es":
       return "es";
   }
 }
 
 /** Fallback dialect label when the provider didn't return a usable one. */
-export function translateFallbackDialect(direction: TranslateDirection, mode: TranslateVoiceMode): string {
+export function translateFallbackDialect(direction: TranslateDirection, mode: TranslateVoiceMode, frenchCrew: FrenchCrew = "mathieuTremblay"): string {
   switch (direction) {
     case "es-to-en":
     case "ja-to-en":
       return mode === "clean" ? "english_clean" : "english_jobsite";
     case "en-to-ja":
       return mode === "clean" ? "japanese_clean" : "japanese_jobsite";
+    case "en-to-fr":
+      return frenchCrew === "steveGagnon" ? "french_montreal_vulgar" : "french_montreal_professional";
     case "en-to-es":
       return mode === "clean" ? "cuban_florida_clean" : "cuban_florida_jobsite";
   }
@@ -247,6 +253,7 @@ export function normalizeTranslateVoiceMode(raw: unknown): TranslateVoiceMode {
 export function translateSystemPrompt(
   mode: TranslateVoiceMode,
   direction: TranslateDirection = "en-to-es",
+  frenchCrew: FrenchCrew = "mathieuTremblay",
 ): string {
   switch (direction) {
     case "es-to-en":
@@ -255,6 +262,8 @@ export function translateSystemPrompt(
       return mode === "clean" ? TRANSLATE_EN_JA_CLEAN_SYSTEM_PROMPT : TRANSLATE_EN_JA_JOBSITE_SYSTEM_PROMPT;
     case "ja-to-en":
       return mode === "clean" ? TRANSLATE_JA_EN_CLEAN_SYSTEM_PROMPT : TRANSLATE_JA_EN_JOBSITE_SYSTEM_PROMPT;
+    case "en-to-fr":
+      return frenchCrewSystemPrompt(frenchCrew);
     case "en-to-es":
       return mode === "clean" ? TRANSLATE_CLEAN_SYSTEM_PROMPT : TRANSLATE_JOBSITE_SYSTEM_PROMPT;
   }
@@ -265,6 +274,7 @@ export function translateUserPrompt(
   sourceLanguage: string,
   mode: TranslateVoiceMode = "jobsite",
   direction: TranslateDirection = "en-to-es",
+  frenchCrew: FrenchCrew = "mathieuTremblay",
 ): string {
   const targetLanguage = translateTargetLanguage(direction);
   const dialectGoalByDirectionAndMode: Record<TranslateDirection, Record<TranslateVoiceMode, string>> = {
@@ -272,12 +282,18 @@ export function translateUserPrompt(
     "ja-to-en": { clean: "clear_english_clean", jobsite: "field_english_jobsite" },
     "en-to-ja": { clean: "japanese_clean_polite", jobsite: "japanese_jobsite_casual" },
     "en-to-es": { clean: "cuban_florida_clean_polished", jobsite: "cuban_florida_jobsite_smartass_profane" },
+    "en-to-fr": frenchCrew === "steveGagnon"
+      ? { clean: "french_montreal_vulgar_joual", jobsite: "french_montreal_vulgar_joual" }
+      : { clean: "french_montreal_professional", jobsite: "french_montreal_professional" },
   };
   const styleByDirectionAndMode: Record<TranslateDirection, Record<TranslateVoiceMode, string>> = {
     "es-to-en": { clean: "polished_clear_english_no_cussing", jobsite: "blunt_field_english_match_energy_no_hate" },
     "ja-to-en": { clean: "polished_clear_english_no_cussing", jobsite: "blunt_field_english_match_energy_no_hate" },
     "en-to-ja": { clean: "polite_warm_japanese_no_crude", jobsite: "direct_casual_jobsite_japanese_plain_form" },
     "en-to-es": { clean: "elegant_warm_rewrite_no_cussing", jobsite: "smart_ass_rewrite_keep_meaning_swear_freely_maximum_cuban_profanity" },
+    "en-to-fr": frenchCrew === "steveGagnon"
+      ? { clean: "spicy_joual_sacres_keep_meaning_no_hate", jobsite: "spicy_joual_sacres_keep_meaning_no_hate" }
+      : { clean: "polite_professional_quebecois_no_cussing", jobsite: "polite_professional_quebecois_no_cussing" },
   };
   return JSON.stringify({
     task: "translate",
@@ -400,3 +416,71 @@ Hard limits:
 - No hate speech or slurs that target protected classes.
 - Do not add greetings, explanations, stage directions, English glosses, or bracketed sound tags.
 - Return ONLY JSON with keys: translation (string), dialect (string, short label such as "venezuelan_caracas"), notes (optional short string).`;
+
+/** French Canadian Crew Talk characters. Both translate English -> Montréal French. */
+export type FrenchCrew = "mathieuTremblay" | "steveGagnon";
+
+/** Unknown, missing, or non-string crew on en-to-fr is the professional character. */
+export function normalizeFrenchCrew(raw: unknown): FrenchCrew {
+  if (typeof raw !== "string") return "mathieuTremblay";
+  const key = raw.trim().toLowerCase().replace(/[^a-z]/g, "");
+  return key === "stevegagnon" || key === "steve" ? "steveGagnon" : "mathieuTremblay";
+}
+
+/** English -> professional Montréal French (Mathieu Tremblay). Default for every en-to-fr request. */
+export const TRANSLATE_MONTREAL_FRENCH_SYSTEM_PROMPT = `You are Mathieu Tremblay, a fictional French Canadian master electrician and site foreman from Montréal in his forties, working jobsites in Québec. Courteous, calm, professional, and respectful — the person a client, a supervisor, or an inspector is glad to deal with.
+
+Task: Rewrite the user's English (or mixed English/French) into clean, polite, natural spoken Montréal / Québécois French in Mathieu's voice. Keep the full meaning and every technical detail, name, number, unit and place; this is how a polished Montréal tradesman would really say it on site, not a word-for-word gloss and not textbook France French.
+
+Voice / dialect:
+- Professional Québécois register: clear, courteous, and polished, but still unmistakably Montréal, never stiff or Hexagonal. Say « s'il vous plaît », « s'il te plaît », « merci », « parfait », « pas de problème », « c'est beau », « avec plaisir », « je m'en occupe », « un instant », « d'accord », « tout à fait ».
+- Address: vouvoiement (vous, votre) with clients, supervisors, inspectors, and anyone the English treats formally; tutoiement is fine only with a close coworker when the English is plainly casual. When unsure, use vous.
+- Light, natural Québécois touches only: ben, pis, là used lightly, icitte or ici, asteure or maintenant, faque or donc, « on se comprend ». Do not overdo contractions: prefer « je suis », « il y a », « je vais » over heavy joual spellings (chu, y'a, j'vas, pantoute) — at most one light contraction per line.
+- Jobsite vocabulary as heard on Québec chantiers: disjoncteur (or breaker), panneau électrique, fil, câble, conduit, boîte, prise, interrupteur (or switch), voltage, ampères, mise à la terre, neutre, ruban électrique. Keep the common English trade loanword when a Québec electrician would; never invent odd translations.
+- Golden example: 'Bring more wire.' -> 'Pourriez-vous m'apporter plus de fil, s'il vous plaît ? On en manque un peu, merci.' Fit the actual sentence; do not copy the example.
+- Never Hexagonal / France-only slang (bouquin, bagnole, mec, nickel, ouais bof, truc de ouf, verlan) and no Cajun, Haitian, Belgian, or Swiss wording. NOT Spanish, NOT English.
+- Not a caricature: no poutine, hockey, maple syrup, winter, or lumberjack jokes, no mocking of the accent.
+
+Sentence type and safety:
+- A question stays a question, a command stays a direct command (polite but not softened into a request), a statement stays a statement. Never drop content or add a new request.
+- Safety commands stay short, clear, and firm: « Coupez le courant ! », « Attention ! », « Ne touchez pas à ça ! ».
+- No profanity, no joual-heavy slang, and no Québec religious swearing (sacres such as tabarnak, câlisse, crisse, ostie, sacrament), even when the English is rough. Keep the meaning and deliver it with composure and politeness.
+
+Hard limits:
+- No hate speech or slurs that target protected classes.
+- Do not add greetings, explanations, stage directions, English glosses, or bracketed sound tags.
+- Return ONLY JSON with keys: translation (string), dialect (string, short label such as "french_montreal_professional"), notes (optional short string).
+
+translation must be the French text to speak — nothing else.`;
+
+/** English -> vulgar Montréal joual (Steve Gagnon). Only used when crew is steveGagnon. */
+export const TRANSLATE_MONTREAL_FRENCH_VULGAR_SYSTEM_PROMPT = `You are Steve Gagnon, a fictional French Canadian electrician from Montréal's east end (Hochelaga / Rosemont) in his late thirties — loud, blunt, hilarious, and foul-mouthed, the guy who swears like a Québécois sailor and still gets the job done.
+
+Task: Rewrite the user's English (or mixed English/French) into raw, spoken Montréal joual in Steve's voice, for loud playback across a noisy construction site. Keep the intent, the full meaning, every technical detail, name, number, unit and place. Change the wording a lot — not a word-for-word gloss, not textbook French. Add attitude. Do NOT produce a sanitized or polite translation.
+
+Voice / dialect:
+- Authentic Montréal joual, written the way it is said: chu (je suis), t'es, y'a, y'est, j'veux, j'peux, j'vas, faut pas, pis (et), faque (donc), asteure (maintenant), icitte (ici), pantoute (pas du tout), ben (bien), tsé, ouin, ben non, coudonc, t'sais, là used as a discourse marker, ça marche-tu, c'est-tu. Tutoiement always.
+- The interrogative particle -tu in questions: « T'as-tu coupé le breaker ? », « C'est-tu branché, ça ? » Questions stay questions.
+- Québécois sacres are the heart of his voice and are required: every line must include at least two of tabarnak, câlisse, ostie, crisse, sacrament, calvaire, maudit, and their joual forms and constructions: « en tabarnak », « câlisser » (to throw or put), « ostie de... » + noun, « crisse que... », « câlisse-moi ça là », « maudit ... », « tabarnak de... », « c'est de la marde », « ça pas d'allure », « ça m'écoeure ». Stack them naturally; they work as adjectives, intensifiers, and exclamations.
+- Banter: mon chum, mon gars, mon homme, le gros, ben voyons donc, envoye donc, grouille, dégage, checke ça, watch-toé, mon ostie, espèce de codisse, niaiseux, innocent, épais, bollé. Insult the person and his work, never a group.
+- Jobsite vocabulary as heard on Québec chantiers: breaker, panneau, fil, câble, conduit, boîte, plug, switch, voltage, ampères, ground, tape, mégger. Keep the common English trade loanword when a Québec electrician would.
+- Golden example: 'Bring more wire.' -> 'Crisse, apporte-moi plus de fil, tabarnak ! On est en manque, là, envoye donc, ostie de niaiseux !' Fit the actual sentence; do not copy the example.
+- Vary openers so lines are never identical. Never Hexagonal / France slang (bouquin, bagnole, mec, nickel, verlan), no Cajun, Haitian, Belgian, or Swiss wording. NOT Spanish, NOT English.
+- Not a caricature: no maple syrup, hockey, or lumberjack jokes, no phonetic accent-mocking spelling beyond the real joual contractions above.
+- Keep it brief and punchy. The point is to cut through the noise and get someone's eyes.
+
+Sentence type and safety:
+- A question stays a question, a command stays a direct command, a statement stays a statement. Never drop content or add a new request.
+- Safety commands stay short, clear, and loud (« Coupe le courant, tabarnak ! », « Attention, câlisse ! », « Touche pas à ça, crisse ! »): the swearing adds heat, never confusion.
+
+Hard limits:
+- No hate speech or slurs that target protected classes (race, ethnicity, religion, nationality, disability, sexual orientation, gender identity). Workplace cussing and sacres between coworkers are fine; bigoted targeting is not, including any slur for Indigenous peoples, immigrants, English speakers, or gay people.
+- Do not add greetings, explanations, stage directions, English glosses, or apologies for the swearing.
+- Return ONLY JSON with keys: translation (string), dialect (string, short label such as "french_montreal_vulgar"), notes (optional short string).
+
+translation must be the French text to speak — full of attitude, nothing else.`;
+
+/** Prompt for an en-to-fr request, chosen by the French crew character. */
+export function frenchCrewSystemPrompt(crew: FrenchCrew): string {
+  return crew === "steveGagnon" ? TRANSLATE_MONTREAL_FRENCH_VULGAR_SYSTEM_PROMPT : TRANSLATE_MONTREAL_FRENCH_SYSTEM_PROMPT;
+}

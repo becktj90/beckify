@@ -768,7 +768,9 @@ struct SpanishTranslatorView: View {
             HStack(spacing: 8) {
                 Picker("Direction", selection: $directionRaw) {
                     ForEach(SpanishTranslateDirection.allCases, id: \.rawValue) { way in
-                        Text(way.uiLabel).tag(way.rawValue)
+                        // Three segments: compact labels so they fit a small iPhone.
+                        Text(way.compactLabel).tag(way.rawValue)
+                            .accessibilityLabel(way.uiLabel)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -944,7 +946,7 @@ private struct SpanishOnDeviceTranslationModifier: ViewModifier {
                 guard !source.isEmpty else { return }
                 let sourceID = activeSourceID
                 let targetID = activeTargetID
-                let emptyNoun = targetID.lowercased().hasPrefix("en") ? "English" : "Spanish"
+                let emptyNoun = Self.languageNoun(targetID)
                 do {
                     try await session.prepareTranslation()
                     let response = try await session.translate(source)
@@ -977,6 +979,14 @@ private struct SpanishOnDeviceTranslationModifier: ViewModifier {
                     await armConfiguration(direction: armedDirection)
                 }
             }
+    }
+
+    /// "English", "French", or "Spanish" for error text.
+    private static func languageNoun(_ targetID: String) -> String {
+        let folded = targetID.lowercased()
+        if folded.hasPrefix("en") { return "English" }
+        if folded.hasPrefix("fr") { return "French" }
+        return "Spanish"
     }
 
     @MainActor
@@ -1484,7 +1494,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         isPreparingSpeak = true
         preparingElapsedSeconds = 0
         statusLabel = SpanishTranslatorAPI.statusPreparingVoice
-        let apple = currentSpeakLanguage() == "es" ? "es-US" : "en-US"
+        let apple = SpanishTranslatorAPI.appleVoiceLocale(speakLanguage: currentSpeakLanguage())
         speakWithAppleFallback(SpanishTranslatorAPI.clampSpeakText(text), turn: turn, speakGen: generation, language: apple)
     }
 
@@ -1604,6 +1614,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
                 spanishText = draft.sourceText
             }
         } else {
+            // "spanishText" is the other-language slot: Spanish or French (Mathieu / Steve).
             spanishText = draft.translation
             if englishText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 englishText = draft.sourceText
@@ -1714,13 +1725,18 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
     }
 
     private func refreshVoice() {
-        let wantEnglish = SpanishTranslatorAPI.speakLanguageForDirection(direction) != "es"
+        let family = SpanishTranslatorAPI.speakLanguageForDirection(direction)
+        let wantEnglish = family == "en"
+        let wantFrench = family == "fr"
         let preferFemale = crew.prefersFemaleDeviceVoice
-        let voices = AVSpeechSynthesisVoice.speechVoices().filter {
+        func voiceScore(_ voice: AVSpeechSynthesisVoice, _ genderRaw: Int) -> Int {
             if wantEnglish {
-                return SpanishTranslatorAPI.englishVoiceScore(language: $0.language) >= 0
+                return SpanishTranslatorAPI.englishPlaybackVoiceScore(language: voice.language, genderRaw: genderRaw, qualityRaw: voice.quality.rawValue)
             }
-            return SpanishTranslatorAPI.spanishVoiceScore(language: $0.language) >= 0
+            if wantFrench {
+                return SpanishTranslatorAPI.frenchPlaybackVoiceScore(language: voice.language, genderRaw: genderRaw, qualityRaw: voice.quality.rawValue)
+            }
+            return SpanishTranslatorAPI.jobsiteVoiceScore(language: voice.language, genderRaw: genderRaw, qualityRaw: voice.quality.rawValue)
         }
         func genderForScore(_ raw: Int) -> Int {
             guard preferFemale else { return raw }
@@ -1728,29 +1744,18 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
             if raw == 2 { return 1 }
             return raw
         }
+        let voices = AVSpeechSynthesisVoice.speechVoices().filter {
+            if wantEnglish {
+                return SpanishTranslatorAPI.englishVoiceScore(language: $0.language) >= 0
+            }
+            if wantFrench {
+                return SpanishTranslatorAPI.frenchVoiceScore(language: $0.language) >= 0
+            }
+            return SpanishTranslatorAPI.spanishVoiceScore(language: $0.language) >= 0
+        }
         let ranked = voices.sorted { lhs, rhs in
-            let l = wantEnglish
-                ? SpanishTranslatorAPI.englishPlaybackVoiceScore(
-                    language: lhs.language,
-                    genderRaw: genderForScore(lhs.gender.rawValue),
-                    qualityRaw: lhs.quality.rawValue
-                )
-                : SpanishTranslatorAPI.jobsiteVoiceScore(
-                    language: lhs.language,
-                    genderRaw: genderForScore(lhs.gender.rawValue),
-                    qualityRaw: lhs.quality.rawValue
-                )
-            let r = wantEnglish
-                ? SpanishTranslatorAPI.englishPlaybackVoiceScore(
-                    language: rhs.language,
-                    genderRaw: genderForScore(rhs.gender.rawValue),
-                    qualityRaw: rhs.quality.rawValue
-                )
-                : SpanishTranslatorAPI.jobsiteVoiceScore(
-                    language: rhs.language,
-                    genderRaw: genderForScore(rhs.gender.rawValue),
-                    qualityRaw: rhs.quality.rawValue
-                )
+            let l = voiceScore(lhs, genderForScore(lhs.gender.rawValue))
+            let r = voiceScore(rhs, genderForScore(rhs.gender.rawValue))
             if l != r { return l > r }
             return lhs.identifier < rhs.identifier
         }
@@ -1759,6 +1764,11 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
                 ?? AVSpeechSynthesisVoice(language: "en-US")
                 ?? AVSpeechSynthesisVoice(language: "en-GB")
                 ?? AVSpeechSynthesisVoice(language: "en")
+        } else if wantFrench {
+            selectedVoice = ranked.first
+                ?? AVSpeechSynthesisVoice(language: "fr-CA")
+                ?? AVSpeechSynthesisVoice(language: "fr-FR")
+                ?? AVSpeechSynthesisVoice(language: "fr")
         } else {
             selectedVoice = ranked.first
                 ?? AVSpeechSynthesisVoice(language: "es-US")
@@ -1779,6 +1789,12 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         }
         if wantEnglish {
             voiceNote = SpanishTranslatorAPI.englishVoiceFallbackNote(
+                selectedLanguage: selectedVoice?.language,
+                genderLabel: genderLabel,
+                voiceName: selectedVoice?.name
+            )
+        } else if wantFrench {
+            voiceNote = SpanishTranslatorAPI.frenchVoiceFallbackNote(
                 selectedLanguage: selectedVoice?.language,
                 genderLabel: genderLabel,
                 voiceName: selectedVoice?.name
@@ -1815,7 +1831,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         let snapshotMode = turnVoiceMode
         let snapshotCrew = turnCrew
         let speakLanguage = language ?? SpanishTranslatorAPI.speakLanguageForDirection(turnDirection)
-        let appleLanguage = speakLanguage == "es" ? "es-US" : "en-US"
+        let appleLanguage = SpanishTranslatorAPI.appleVoiceLocale(speakLanguage: speakLanguage)
 
         phase = .preparingVoice
         isPreparingSpeak = true
@@ -2081,7 +2097,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
             sourceLanguage: direction.sourceLanguage,
             targetLanguage: direction.targetLanguage,
             voiceMode: voiceMode,
-            crew: (direction.listensInSpanish || crew == .humbertoArismendi) ? crew : nil
+            crew: (direction.listensInSpanish || crew == .humbertoArismendi || crew.speakLanguage == "fr") ? crew : nil
         )
         let auth = SpanishTranslatorAPI.authorizationToken(customEndpoint: customEndpoint, token: token)
         do {
@@ -2092,7 +2108,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
                 timeout: 30
             )
             guard let draft = SpanishTranslatorAPI.normalizeDraft(payload, fallbackSource: text) else {
-                let noun = direction.listensInSpanish ? "English" : "Spanish"
+                let noun = direction.listensInSpanish ? "English" : (direction == .englishToFrench ? "French" : "Spanish")
                 throw VisionHTTPError(status: 200, message: "Translate returned no \(noun) text.")
             }
             return draft

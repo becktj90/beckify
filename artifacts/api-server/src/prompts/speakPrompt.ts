@@ -50,7 +50,7 @@ export const SPEAK_EN_VOICE = SPEAK_EN_CALIFORNIA_VOICE;
 export const SPEAK_JA_JOBSITE_VOICE = SPEAK_DEFAULT_VOICE;
 export const SPEAK_JA_CLEAN_VOICE = SPEAK_CLEAN_VOICE;
 
-export type SpeakLanguage = "en" | "es" | "ja";
+export type SpeakLanguage = "en" | "es" | "ja" | "fr";
 
 /**
  * Speak delivery. `clean` / `jobsite` stay the product modes.
@@ -101,13 +101,17 @@ export const SPEAK_JA_JOBSITE_VOICE_INSTRUCTIONS = `Speak like a real Japanese c
 
 export const SPEAK_JA_CLEAN_VOICE_INSTRUCTIONS = `Speak like a polished, warm Japanese voice — clear, natural native Japanese pronunciation and cadence, polite and professional. Project enough to be heard, but never yell like a jobsite. Refined and welcoming — not crude, not sarcastic, not a cartoon, not an accent impression, not a mocking caricature. Pace is clear and unhurried, still warm and natural.`;
 
-/** `en` / `en-*` and `ja` / `ja-*` select those deliveries. Anything else, including omitted, stays Spanish. */
+/** Québécois French delivery for the OpenAI fallback when a French line is spoken without a Crew Talk voice. */
+export const SPEAK_FR_CA_VOICE_INSTRUCTIONS = `Read the supplied French text exactly, as a friendly Montréal electrician: natural Québécois pronunciation and cadence, easygoing and steady, clear enough to be heard on a jobsite. Not a France French accent, not an English-speaker's French, not a cartoon, not an accent impression, and not mocking. Do not add words, laughs, or stage directions. Keep numbers, units, negations, and warnings crisp. Preserve the text and its meaning; only the performance changes.`;
+
+/** `en`, `ja`, and `fr` (including `fr-CA`) select those deliveries. Anything else, including omitted, stays Spanish. */
 export function normalizeSpeakLanguage(raw: unknown): SpeakLanguage {
   if (typeof raw !== "string") return "es";
   const folded = raw.trim().toLowerCase().replace(/_/g, "-");
   const primary = folded.split("-")[0] ?? "";
   if (primary === "en") return "en";
   if (primary === "ja") return "ja";
+  if (primary === "fr") return "fr";
   return "es";
 }
 
@@ -116,6 +120,7 @@ export function speakVoiceInstructions(mode: SpeakVoiceMode, language: SpeakLang
   if (mode === "california" || (language === "en" && mode !== "cuban")) {
     return mode === "jobsite" ? SPEAK_EN_JOBSITE_VOICE_INSTRUCTIONS : SPEAK_EN_CLEAN_VOICE_INSTRUCTIONS;
   }
+  if (language === "fr") return SPEAK_FR_CA_VOICE_INSTRUCTIONS;
   if (language === "ja" && mode !== "cuban") {
     return mode === "clean" ? SPEAK_JA_CLEAN_VOICE_INSTRUCTIONS : SPEAK_JA_JOBSITE_VOICE_INSTRUCTIONS;
   }
@@ -208,6 +213,10 @@ export const CREW_TALK_ELEVEN_VOICES = {
   sloaneMerritt: "qMmZtYs7EKOOIm0u211n",
   lupitaReyes: "iGXRQ0smdhSFlb6iV1Pr",
   humbertoArismendi: "IvXILleF0UhlyqiuUo87",
+  // Mathieu Tremblay (Montréal French): "David - Deep Audiobook & Documentary", verified fr-quebec accent.
+  mathieuTremblay: "cCYjmrGZaI86GUJ7F2Nn",
+  // Steve Gagnon (vulgar Montréal joual): "Russ - Deep, Smooth and Articulate", verified fr-quebec accent.
+  steveGagnon: "HKFOb9iktHA85uKXydRT",
   dreLacey: "MAPMuGNkK84YjEK5kMBn",
   // Generation helpers (ElevenLabs premade voices): Jessica, Will, Roger.
   genZ: "cgSgspJ2msm6clMCkdW9",

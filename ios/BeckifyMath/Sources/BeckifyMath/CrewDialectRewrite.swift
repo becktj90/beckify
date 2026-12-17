@@ -20,6 +20,9 @@ enum CrewDialectRewrite {
         case .millennial: return millennial(raw)
         case .genX: return genX(raw)
         case .genAlpha: return genAlpha(raw)
+        // Mathieu and Steve have no local templates: the server's Montréal French is the line. Returning ""
+        // means the translated text is shown and spoken, and raw English is never his line.
+        case .mathieuTremblay, .steveGagnon: return ""
         }
     }
 

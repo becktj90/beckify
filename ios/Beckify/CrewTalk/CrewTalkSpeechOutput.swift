@@ -37,7 +37,7 @@ final class CrewTalkSpeechOutput: NSObject {
         stop()
         CrewTalkAudioSession.configureForPlayback()
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: crew.speakLanguage == "es" ? "es-US" : "en-US")
+        utterance.voice = AVSpeechSynthesisVoice(language: SpanishTranslatorAPI.appleVoiceLocale(speakLanguage: crew.speakLanguage))
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * crew.appleRateFactor
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             self.continuation = continuation

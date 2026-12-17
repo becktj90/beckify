@@ -24,6 +24,10 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
     case genX
     /// Gen Alpha helper (Jaxon): Spanish -> English in bright, heavily current kid-internet slang.
     case genAlpha
+    /// Mathieu Tremblay, English -> French: the professional Montréal electrician. Polite, clean Québécois.
+    case mathieuTremblay
+    /// Steve Gagnon, English -> French: the vulgar Montréal electrician. Raw joual with sacres.
+    case steveGagnon
 
     public static let storageKey = "crewTalk.member"
     /// Playback model sent to `/api/speak`. The key stays on the server.
@@ -49,6 +53,8 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .millennial: return "Tyler (Millennial)"
         case .genX: return "Gary (Gen X)"
         case .genAlpha: return "Jaxon (Gen Alpha)"
+        case .mathieuTremblay: return "Mathieu Tremblay"
+        case .steveGagnon: return "Steve Gagnon"
         }
     }
 
@@ -68,6 +74,8 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .millennial: return "Tyler"
         case .genX: return "Gary"
         case .genAlpha: return "Jaxon"
+        case .mathieuTremblay: return "Mathieu"
+        case .steveGagnon: return "Steve"
         }
     }
 
@@ -87,6 +95,10 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .millennial: return "bIHbv24MWmeRgasZH58o"
         case .genX: return "CwhRBWXzGAHq8TQ4Fs17"
         case .genAlpha: return "TX3LPaxmHKxFdv7VOQHJ"
+        // ElevenLabs "David - Deep Audiobook & Documentary" (verified fr-quebec accent).
+        case .mathieuTremblay: return "cCYjmrGZaI86GUJ7F2Nn"
+        // ElevenLabs "Russ - Deep, Smooth and Articulate" (verified fr-quebec accent).
+        case .steveGagnon: return "HKFOb9iktHA85uKXydRT"
         }
     }
 
@@ -105,6 +117,8 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .millennial: return "crewMillennial"
         case .genX: return "crewGenX"
         case .genAlpha: return "crewGenAlpha"
+        case .mathieuTremblay: return "crewMathieuTremblay"
+        case .steveGagnon: return "crewSteveGagnon"
         }
     }
 
@@ -123,6 +137,8 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .millennial: return "crewMillennialTalk"
         case .genX: return "crewGenXTalk"
         case .genAlpha: return "crewGenAlphaTalk"
+        case .mathieuTremblay: return "crewMathieuTremblayTalk"
+        case .steveGagnon: return "crewSteveGagnonTalk"
         }
     }
 
@@ -141,21 +157,28 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .millennial: return "Millennial (Tyler). Friendly and a little ironic, in 2010s internet phrasing, turned up."
         case .genX: return "Gen X (Gary). Dry, sarcastic, and unbothered, in 80s and 90s phrasing, turned up."
         case .genAlpha: return "Gen Alpha (Jaxon). Bright and earnest, in current kid internet slang, turned up."
+        case .mathieuTremblay: return "Montréal French, professional. Polite, polished, and respectful, in clean Québécois."
+        case .steveGagnon: return "Montréal French, vulgar. Loud, blunt, and unfiltered joual, with sacres."
         }
     }
 
-    /// Language this person speaks. Tito is Spanish; Bodie and Junie are English.
+    /// Language this person speaks. Tito is Spanish; Mathieu is French; Bodie and Junie are English.
     public var speakLanguage: String {
         switch self {
+        case .mathieuTremblay, .steveGagnon: return "fr"
         case .titoSolano, .lupitaReyes, .humbertoArismendi: return "es"
         case .bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .genZ, .millennial, .genX, .genAlpha: return "en"
         }
     }
 
+    /// True for the people who speak the translated language (Spanish or French), never English.
+    /// They are never handed raw typed English to speak.
+    public var speaksTranslatedLanguage: Bool { speakLanguage != "en" }
+
     /// Shipped crew are on a direction roster. A hidden voice would be false.
     public var isReleased: Bool {
         switch self {
-        case .bodieHale, .titoSolano, .lupitaReyes, .humbertoArismendi, .humbertoArismendiEnglish, .juniePell, .pearl, .sloaneMerritt, .dreLacey, .genZ, .millennial, .genX, .genAlpha:
+        case .bodieHale, .titoSolano, .lupitaReyes, .humbertoArismendi, .humbertoArismendiEnglish, .juniePell, .pearl, .sloaneMerritt, .dreLacey, .genZ, .millennial, .genX, .genAlpha, .mathieuTremblay, .steveGagnon:
             return true
         }
     }
@@ -179,6 +202,8 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .millennial: return 0.96
         case .genX: return 0.88
         case .genAlpha: return 1.04
+        case .mathieuTremblay: return 0.90
+        case .steveGagnon: return 1.04
         }
     }
 
@@ -196,6 +221,8 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .millennial: return 0.98
         case .genX: return 0.90
         case .genAlpha: return 1.10
+        case .mathieuTremblay: return 0.94
+        case .steveGagnon: return 1.06
         }
     }
 
@@ -220,6 +247,8 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case "lupitareyes", "lupita": return .lupitaReyes
         case "humbertoarismendi", "humberto": return .humbertoArismendi
         case "humbertoarismendienglish": return .humbertoArismendiEnglish
+        case "mathieutremblay", "mathieu": return .mathieuTremblay
+        case "stevegagnon", "steve": return .steveGagnon
         default: return .titoSolano
         }
     }
@@ -279,6 +308,8 @@ public enum SpanishVoiceMode: String, CaseIterable, Codable, Sendable {
 public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
     case englishToSpanish
     case spanishToEnglish
+    /// English -> Montréal French, spoken by Mathieu Tremblay (professional) or Steve Gagnon (vulgar).
+    case englishToFrench
 
     public static let storageKey = "spanishTranslator.direction"
 
@@ -286,13 +317,23 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
         switch self {
         case .englishToSpanish: return "English → Spanish"
         case .spanishToEnglish: return "Spanish → English"
+        case .englishToFrench: return "English → French"
+        }
+    }
+
+    /// Short label for the three-segment picker so it fits a small iPhone.
+    public var compactLabel: String {
+        switch self {
+        case .englishToSpanish: return "EN → ES"
+        case .spanishToEnglish: return "ES → EN"
+        case .englishToFrench: return "EN → FR"
         }
     }
 
     /// BCP-47-ish tag sent as `sourceLanguage`.
     public var sourceLanguage: String {
         switch self {
-        case .englishToSpanish: return "en"
+        case .englishToSpanish, .englishToFrench: return "en"
         case .spanishToEnglish: return "es"
         }
     }
@@ -302,6 +343,7 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
         switch self {
         case .englishToSpanish: return "es"
         case .spanishToEnglish: return "en"
+        case .englishToFrench: return "fr"
         }
     }
 
@@ -318,6 +360,8 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
         switch folded {
         case "spanishtoenglish", "es-en", "es→en", "reverse", "spanish-to-english":
             return .spanishToEnglish
+        case "englishtofrench", "en-fr", "en→fr", "english-to-french":
+            return .englishToFrench
         default:
             return .englishToSpanish
         }
@@ -367,13 +411,14 @@ public struct SpanishTranslationDraft: Equatable, Sendable {
         self.personaCrew = personaCrew
     }
 
-    /// Result language for chrome. English when `targetLanguage` is en / en-*.
+    /// Result language for chrome. English for en / en-*, French for fr / fr-*, else Spanish.
     public var resultLanguageLabel: String {
         let target = targetLanguage
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "_", with: "-")
             .lowercased()
         if target == "en" || target.hasPrefix("en-") { return "English" }
+        if target == "fr" || target.hasPrefix("fr-") { return "French" }
         return "Spanish"
     }
 
@@ -451,6 +496,7 @@ public enum SpanishTranslatorAPI {
         switch direction {
         case .englishToSpanish: return quickTranslatePhrases
         case .spanishToEnglish: return quickSpanishTranslatePhrases
+        case .englishToFrench: return quickTranslatePhrases
         }
     }
 
@@ -475,7 +521,7 @@ public enum SpanishTranslatorAPI {
 
     /// Shown instead of Hey! when the direction is Spanish → English.
     public static let reverseAttentionHelp =
-        "Hey! is for English → Spanish. This way, speak or type Spanish and you’ll hear English."
+        "Hey! is for English → Spanish and English → French. This way, speak or type Spanish and you’ll hear English."
 
     /// Rotating test pool (same lines as quick chips). Avoids immediate repeat when possible.
     public static func nextRandomTestPhrase(excluding previous: String? = nil) -> String {
@@ -701,6 +747,8 @@ public enum SpanishTranslatorAPI {
         if let crew, crew.speakLanguage == "en" { body["crew"] = crew.rawValue }
         // English -> Spanish: Humberto gets polished Venezuelan (Caracas) Spanish instead of the Cuban prompt.
         if crew == .humbertoArismendi { body["crew"] = crew?.rawValue }
+        // English -> French: the crew field picks Mathieu (professional) or Steve (vulgar) on the server.
+        if let crew, crew.speakLanguage == "fr" { body["crew"] = crew.rawValue }
         return body
     }
 
@@ -741,14 +789,14 @@ public enum SpanishTranslatorAPI {
     public static func translateVoiceMode(requested: SpanishVoiceMode, crew: CrewTalkMember) -> SpanishVoiceMode {
         // Humberto: the server swaps in its Venezuelan prompt when `crew` is sent; without it,
         // clean keeps Tito's Cuban profanity ceiling off his lines.
-        (crew == .lupitaReyes || crew == .humbertoArismendi) ? .clean : requested
+        (crew == .lupitaReyes || crew == .humbertoArismendi || crew.speakLanguage == "fr") ? .clean : requested
     }
 
     /// The `fallback` slot for the dock and Speak while the person has typed a line but
-    /// no translation exists yet. A Spanish voice must never be handed the raw typed
-    /// English, so its fallback stays empty until Spanish arrives.
+    /// no translation exists yet. A Spanish or French voice must never be handed the raw typed
+    /// English, so its fallback stays empty until the translation arrives.
     public static func dockFallbackLine(crew: CrewTalkMember, typed: String) -> String {
-        crew.speakLanguage == "es" ? "" : typed
+        crew.speaksTranslatedLanguage ? "" : typed
     }
 
     public static func clampSourceText(_ raw: String) -> String {
@@ -781,6 +829,14 @@ public enum SpanishTranslatorAPI {
         "en-GB",
     ]
 
+    /// Preferred Apple Translation French identifiers. Canadian French first; plain `fr` is
+    /// the same Apple language pack on devices that do not list a regional variant.
+    public static let preferredAppleFrenchLanguageIDs: [String] = [
+        "fr-CA",
+        "fr",
+        "fr-FR",
+    ]
+
     /// Source/target candidates for an on-device `TranslationSession` in `direction`.
     /// First entry of each list is the default if nothing is installed.
     public static func appleTranslationCandidates(
@@ -791,6 +847,8 @@ public enum SpanishTranslatorAPI {
             return (["en"], preferredAppleSpanishLanguageIDs)
         case .spanishToEnglish:
             return (preferredAppleSpanishLanguageIDs, preferredAppleEnglishLanguageIDs)
+        case .englishToFrench:
+            return (["en"], preferredAppleFrenchLanguageIDs)
         }
     }
 
@@ -803,17 +861,19 @@ public enum SpanishTranslatorAPI {
         let target = targetLanguageID.trimmingCharacters(in: .whitespacesAndNewlines)
         let source = sourceLanguageID.trimmingCharacters(in: .whitespacesAndNewlines)
         let targetEnglish = target.lowercased().hasPrefix("en")
+        let targetFrench = target.lowercased().hasPrefix("fr")
+        let languageName = targetEnglish ? "English" : (targetFrench ? "French" : "Spanish")
         return SpanishTranslationDraft(
             translation: translation.trimmingCharacters(in: .whitespacesAndNewlines),
-            dialect: targetEnglish ? "apple_on_device_en" : "apple_on_device_es",
+            dialect: targetEnglish ? "apple_on_device_en" : (targetFrench ? "apple_on_device_fr" : "apple_on_device_es"),
             sourceText: sourceText,
             sourceLanguage: source.isEmpty ? (targetEnglish ? "es" : "en") : source,
             targetLanguage: target.isEmpty ? (targetEnglish ? "en" : "es") : target,
             provider: "apple",
             model: "TranslationSession",
-            notes: targetEnglish
-                ? "On-device Apple Translation. Generic English — not the Beckify AI Clean/Jobsite cloud rewrite."
-                : "On-device Apple Translation. Generic Spanish — not the Beckify AI Clean/Jobsite cloud rewrite.",
+            notes: targetFrench
+                ? "On-device Apple Translation. Generic French — not the Montréal crew wording."
+                : "On-device Apple Translation. Generic \(languageName) — not the Beckify AI Clean/Jobsite cloud rewrite.",
             engine: "apple"
         )
     }
@@ -1047,6 +1107,76 @@ public enum SpanishTranslatorAPI {
         return "Apple fallback: \(who), \(sex), \(localeNote). Prefers the selected crew voice from api.beckify.com when reachable. Device voices approximate pace only."
     }
 
+    /// Preferred `AVSpeechSynthesisVoice.language` codes for Mathieu's Apple fallback, best first.
+    /// Canadian French first; France French is an acceptable stand-in.
+    public static let preferredFrenchVoiceLanguages: [String] = [
+        "fr-CA",
+        "fr-FR",
+        "fr",
+    ]
+
+    public static func frenchVoiceScore(language: String) -> Int {
+        let folded = normalizeLocaleID(language)
+        guard localePrimary(folded) == "fr" else { return -1 }
+        for (index, preferred) in preferredFrenchVoiceLanguages.enumerated() {
+            if folded == preferred.lowercased() {
+                return 1000 - index
+            }
+        }
+        if folded.hasPrefix("fr-ca") { return 1000 }
+        return 500
+    }
+
+    /// Male + fr-CA first, same shape as `englishPlaybackVoiceScore`.
+    public static func frenchPlaybackVoiceScore(language: String, genderRaw: Int, qualityRaw: Int) -> Int {
+        let locale = frenchVoiceScore(language: language)
+        guard locale >= 0 else { return -1 }
+        let genderBonus: Int
+        switch genderRaw {
+        case 1: genderBonus = 5000
+        case 0: genderBonus = 1000
+        default: genderBonus = 0
+        }
+        return genderBonus + locale * 10 + max(0, qualityRaw)
+    }
+
+    public static func bestFrenchVoiceLanguage(from languages: [String]) -> String? {
+        let ranked = languages
+            .map { ($0, frenchVoiceScore(language: $0)) }
+            .filter { $0.1 >= 0 }
+            .sorted { lhs, rhs in
+                if lhs.1 != rhs.1 { return lhs.1 > rhs.1 }
+                return lhs.0 < rhs.0
+            }
+        return ranked.first?.0
+    }
+
+    public static func frenchVoiceFallbackNote(
+        selectedLanguage: String?,
+        genderLabel: String? = nil,
+        voiceName: String? = nil
+    ) -> String {
+        let lang = (selectedLanguage ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if lang.isEmpty {
+            return "No French system voice found for Apple fallback. Install a French (Canada) voice in Settings → Accessibility → Spoken Content → Voices. Prefers neural crew speech from api.beckify.com/api/speak."
+        }
+        let name = (voiceName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let who = name.isEmpty ? lang : "\(name) (\(lang))"
+        let gender = (genderLabel ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let sex = (gender == "male" || gender == "female") ? gender : "system"
+        let localeNote = normalizeLocaleID(lang).hasPrefix("fr-ca") ? "fr-CA" : "closest French — add a French (Canada) voice in Spoken Content"
+        return "Apple fallback: \(who), \(sex), \(localeNote). Prefers the selected crew voice from api.beckify.com when reachable. Device voices approximate pace only."
+    }
+
+    /// Apple `AVSpeechSynthesisVoice` locale for a `/api/speak` language: fr-CA, es-US, or en-US.
+    public static func appleVoiceLocale(speakLanguage: String) -> String {
+        switch localePrimary(speakLanguage) {
+        case "fr": return "fr-CA"
+        case "es": return "es-US"
+        default: return "en-US"
+        }
+    }
+
     public static func normalizeLocaleID(_ raw: String) -> String {
         raw.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "_", with: "-")
@@ -1097,6 +1227,7 @@ public enum SpanishTranslatorAPI {
         switch direction {
         case .englishToSpanish: return preferredEnglishSpeechLocales
         case .spanishToEnglish: return preferredSpanishSpeechLocales
+        case .englishToFrench: return preferredEnglishSpeechLocales
         }
     }
 
@@ -1160,7 +1291,7 @@ public enum SpanishTranslatorAPI {
         let spanishLine = spanish.trimmingCharacters(in: .whitespacesAndNewlines)
         let fallbackLine = fallback.trimmingCharacters(in: .whitespacesAndNewlines)
         let source: String
-        if crew.speakLanguage == "es" {
+        if crew.speaksTranslatedLanguage {
             if !englishLine.isEmpty { source = englishLine }
             else if !spanishLine.isEmpty { source = spanishLine }
             else { source = fallbackLine }
@@ -1199,7 +1330,7 @@ public enum SpanishTranslatorAPI {
         let englishLine = english.trimmingCharacters(in: .whitespacesAndNewlines)
         let spanishLine = spanish.trimmingCharacters(in: .whitespacesAndNewlines)
         let fallbackLine = fallback.trimmingCharacters(in: .whitespacesAndNewlines)
-        if crew.speakLanguage == "es" {
+        if crew.speaksTranslatedLanguage {
             let rewrite = lineForCrew(crew: crew, english: englishLine, spanish: spanishLine, fallback: fallbackLine)
             if !rewrite.isEmpty { return rewrite }
             if !spanishLine.isEmpty { return spanishLine }
@@ -1223,7 +1354,7 @@ public enum SpanishTranslatorAPI {
         spanish: String,
         fallback: String
     ) -> String {
-        if crew.speakLanguage == "es" { return "" }
+        if crew.speaksTranslatedLanguage { return "" }
         // Spanish -> English: the main line is already in character (server). No
         // local template / stock line underneath it.
         if direction.listensInSpanish { return "" }
@@ -1264,7 +1395,7 @@ public enum SpanishTranslatorAPI {
         // translated English line. The persona rephrase stays on screen only;
         // speaking it replaced the translation with a canned helper line
         // ("...easy does it", "when you have a moment...").
-        if direction.listensInSpanish && crew.speakLanguage != "es" {
+        if direction.listensInSpanish && !crew.speaksTranslatedLanguage {
             let englishLine = english.trimmingCharacters(in: .whitespacesAndNewlines)
             if !englishLine.isEmpty { return englishLine }
         }
@@ -1296,7 +1427,7 @@ public enum SpanishTranslatorAPI {
         if !rewrite.isEmpty { return rewrite }
         // A2: Tito and Lupita have no template for unmatched text. Speak the API
         // Spanish, else the fallback, so Speak is not handed "" after a successful translate.
-        if crew.speakLanguage == "es" {
+        if crew.speaksTranslatedLanguage {
             let spanishLine = spanish.trimmingCharacters(in: .whitespacesAndNewlines)
             if !spanishLine.isEmpty { return spanishLine }
             let fallbackLine = fallback.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1345,7 +1476,8 @@ public enum SpanishTranslatorAPI {
         spanish: String,
         fallback: String
     ) -> String {
-        if crew.speakLanguage == "es" { return "es" }
+        // Spanish and French speakers always speak their own language, never English.
+        if crew.speaksTranslatedLanguage { return crew.speakLanguage }
         let line = lineToSpeak(
             crew: crew,
             direction: direction,
@@ -1362,7 +1494,7 @@ public enum SpanishTranslatorAPI {
 
     /// BCP-47 language Speak should use for the dock string.
     public static func speakLanguageForDirection(_ direction: SpanishTranslateDirection) -> String {
-        direction.targetLanguage.hasPrefix("en") ? "en" : "es"
+        direction.speakLanguage.hasPrefix("en") ? "en" : direction.speakLanguage
     }
 
     /// Pearl speaks the same ask in warm, convincing English. She does not scold and does not drop the request.
@@ -1400,6 +1532,9 @@ public enum SpanishTranslatorAPI {
     public static let deepSouthButtonTitle = "Speak Deep South"
 
     public static func statusHelp(direction: SpanishTranslateDirection) -> String {
+        if direction == .englishToFrench {
+            return "English in → French out, in Montréal French, as Mathieu (professional) or Steve (vulgar). Apple Translation is the offline fallback."
+        }
         if direction.listensInSpanish {
             return "Spanish in → English out. Clean or Jobsite. Apple Translation is the offline fallback."
         }
@@ -1410,10 +1545,16 @@ public enum SpanishTranslatorAPI {
         if direction.listensInSpanish {
             return "Speak plays English audio. Cloud TTS first; Apple voice if that fails."
         }
+        if direction == .englishToFrench {
+            return "Speak plays French audio. Cloud TTS first; Apple voice if that fails."
+        }
         return "Speak plays Spanish audio. Cloud TTS first; Apple voice if that fails."
     }
 
     public static func quickLinesHelp(direction: SpanishTranslateDirection) -> String {
+        if direction == .englishToFrench {
+            return "Tap a chip to fill English and run Beckify AI translate + French speak."
+        }
         if direction.listensInSpanish {
             return "Tap a chip to fill Spanish and run Beckify AI translate + English speak on the selected mode."
         }

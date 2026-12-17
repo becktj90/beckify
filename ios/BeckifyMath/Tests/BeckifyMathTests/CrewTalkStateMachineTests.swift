@@ -533,8 +533,8 @@ final class CrewTalkStateMachineTests: XCTestCase {
     private func fuzz(seed: UInt64, steps: Int) -> CrewTalkState {
         var rng = LCG(state: seed)
         var state = CrewTalkState()
-        let members: [CrewTalkMember] = [.titoSolano, .lupitaReyes, .humbertoArismendi, .humbertoArismendiEnglish, .bodieHale, .juniePell, .pearl, .sloaneMerritt, .dreLacey, .genZ, .millennial, .genX, .genAlpha]
-        let directions: [SpanishTranslateDirection] = [.englishToSpanish, .spanishToEnglish]
+        let members: [CrewTalkMember] = [.titoSolano, .lupitaReyes, .humbertoArismendi, .humbertoArismendiEnglish, .bodieHale, .juniePell, .pearl, .sloaneMerritt, .dreLacey, .genZ, .millennial, .genX, .genAlpha, .mathieuTremblay, .steveGagnon]
+        let directions: [SpanishTranslateDirection] = [.englishToSpanish, .spanishToEnglish, .englishToFrench]
         let auths: [CrewTalkSpeechAuthorization] = [.authorized, .denied, .restricted, .notDetermined]
         let statuses = [0, 200, 204, 401, 404, 408, 429, 500]
         for _ in 0..<steps {

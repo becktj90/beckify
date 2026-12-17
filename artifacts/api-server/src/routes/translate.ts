@@ -11,6 +11,7 @@ import {
   translateUserPrompt,
   crewPersonaSystemPrompt,
   normalizeSpanishCrew,
+  normalizeFrenchCrew,
   TRANSLATE_VENEZUELAN_SYSTEM_PROMPT,
   normalizeEnglishCrew,
 } from "../prompts/translatePrompt.js";
@@ -59,7 +60,7 @@ router.post("/translate", async (req, res) => {
   const direction = resolveTranslateDirection(sourceLanguage, targetLanguage);
   if (!direction) {
     return res.status(400).json({
-      error: "This route translates English ↔ Spanish (`targetLanguage`/`sourceLanguage` es / es-*) or English ↔ Japanese (ja / ja-*).",
+      error: "This route translates English ↔ Spanish (`targetLanguage`/`sourceLanguage` es / es-*), English ↔ Japanese (ja / ja-*), or English → French (fr / fr-CA).",
     });
   }
 
@@ -67,6 +68,8 @@ router.post("/translate", async (req, res) => {
 
   const personaCrew = direction === "es-to-en" ? normalizeEnglishCrew(body.crew) : null;
   const spanishCrew = direction === "en-to-es" ? normalizeSpanishCrew(body.crew) : null;
+  // Missing / unknown crew on en-to-fr is the professional Montréal character.
+  const frenchCrew = direction === "en-to-fr" ? normalizeFrenchCrew(body.crew) : "mathieuTremblay";
 
   const clientKey = getClientKey(req);
   const textCharge = chargeBudget("text", clientKey, 1);
@@ -115,8 +118,8 @@ router.post("/translate", async (req, res) => {
         response_format: { type: "json_object" },
         max_tokens: Math.min(TRANSLATE_MAX_OUTPUT_TOKENS, textMaxOutputTokens()),
         messages: [
-          { role: "system", content: personaCrew ? crewPersonaSystemPrompt(personaCrew) : spanishCrew === "humbertoArismendi" ? TRANSLATE_VENEZUELAN_SYSTEM_PROMPT : translateSystemPrompt(voiceMode, direction) },
-          { role: "user", content: translateUserPrompt(sourceText, sourceLanguage, voiceMode, direction) },
+          { role: "system", content: personaCrew ? crewPersonaSystemPrompt(personaCrew) : spanishCrew === "humbertoArismendi" ? TRANSLATE_VENEZUELAN_SYSTEM_PROMPT : translateSystemPrompt(voiceMode, direction, frenchCrew) },
+          { role: "user", content: translateUserPrompt(sourceText, sourceLanguage, voiceMode, direction, frenchCrew) },
         ],
       }),
     });
@@ -150,7 +153,7 @@ router.post("/translate", async (req, res) => {
     const responseTarget = translateTargetLanguage(direction);
     const dialect = responseTarget === "en"
       ? englishResponseDialect(voiceMode, parsed.dialect)
-      : (parsed.dialect || translateFallbackDialect(direction, voiceMode));
+      : (parsed.dialect || translateFallbackDialect(direction, voiceMode, frenchCrew));
 
     logAIUsage({ route: "/api/translate", kind: "text", outcome: "ok", clientKey, units: 1, model });
     return res.json({
