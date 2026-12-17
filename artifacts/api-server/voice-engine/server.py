@@ -9,7 +9,7 @@ reachable from the internet. If you run it elsewhere, set VOICE_ENGINE_TOKEN and
 
 POST /synthesize  JSON:
   text            str, 1..600 chars (api-server caps at 500)
-  lang            "en-us" | "en-gb" | "es"
+  lang            "en-us" | "en-gb" | "es" | "fr"
   voices          [[voice_id, weight], ...]  Kokoro style vectors, blended by weight
   speed           0.5..1.6
   pitch_semitones -4..4 (formant-coupled shift; tempo stays the same)
@@ -43,7 +43,9 @@ TOKEN = os.environ.get("VOICE_ENGINE_TOKEN", "")
 MAX_TEXT = 600
 MAX_BODY = 16 * 1024
 QUEUE_WAIT_S = float(os.environ.get("VOICE_ENGINE_QUEUE_WAIT_S", "20"))
-LANGS = {"en-us", "en-gb", "es"}
+# "fr" is the Crew Talk Montréal helpers' profile lang; espeak only knows "fr-fr", so it is mapped below.
+LANGS = {"en-us", "en-gb", "es", "fr"}
+ENGINE_LANGS = {"fr": "fr-fr"}
 SAMPLE_RATE = 24_000
 
 _kokoro = None
@@ -160,7 +162,7 @@ def synthesize(req: dict) -> tuple[bytes, str, dict]:
     # Speak faster by 1/ratio before lowering pitch by ratio, so tempo ends at req["speed"].
     model_speed = min(2.0, max(0.5, req["speed"] / ratio))
     t0 = time.time()
-    samples, sr = kokoro().create(req["text"], voice=style_for(req["voices"]), speed=model_speed, lang=req["lang"])
+    samples, sr = kokoro().create(req["text"], voice=style_for(req["voices"]), speed=model_speed, lang=ENGINE_LANGS.get(req["lang"], req["lang"]))
     if sr != SAMPLE_RATE:
         raise RuntimeError("unexpected sample rate")
     synth_s = time.time() - t0
