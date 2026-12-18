@@ -1746,6 +1746,127 @@ final class MontrealFrenchCrewTests: XCTestCase {
         XCTAssertEqual(normalized?.resultLanguageLabel, "French")
     }
 
+    // MARK: - French → English
+
+    func testFrenchToEnglishDirectionBasics() {
+        let direction = SpanishTranslateDirection.frenchToEnglish
+        XCTAssertEqual(direction.uiLabel, "French → English")
+        XCTAssertEqual(direction.compactLabel, "FR → EN")
+        XCTAssertEqual(direction.sourceLanguage, "fr")
+        XCTAssertEqual(direction.targetLanguage, "en")
+        XCTAssertEqual(direction.speakLanguage, "en")
+        XCTAssertTrue(direction.listensInOtherLanguage)
+        XCTAssertTrue(direction.listensInFrench)
+        XCTAssertFalse(direction.listensInSpanish)
+        XCTAssertTrue(SpanishTranslateDirection.spanishToEnglish.listensInOtherLanguage)
+        XCTAssertFalse(SpanishTranslateDirection.spanishToEnglish.listensInFrench)
+        XCTAssertFalse(SpanishTranslateDirection.englishToFrench.listensInOtherLanguage)
+        for raw in ["frenchToEnglish", "fr-en", "fr→en", "french-to-english", "fr-to-en", "FR_TO_EN"] {
+            XCTAssertEqual(SpanishTranslateDirection.parse(raw), direction, raw)
+        }
+        XCTAssertEqual(SpanishTranslateDirection(rawValue: "frenchToEnglish"), direction)
+        XCTAssertEqual(SpanishTranslatorAPI.speakLanguageForDirection(direction), "en")
+        XCTAssertEqual(SpanishTranslatorAPI.quickPhrases(direction: direction), SpanishTranslatorAPI.quickFrenchTranslatePhrases)
+        XCTAssertEqual(SpanishTranslatorAPI.quickFrenchTranslatePhrases.count, SpanishTranslatorAPI.quickTranslatePhrases.count)
+        XCTAssertTrue(SpanishTranslatorAPI.quickFrenchTranslatePhrases.contains("Où est le breaker?"))
+        XCTAssertTrue(SpanishTranslatorAPI.quickFrenchTranslatePhrases.contains("C'est vivant, touche pas à ça pantoute."))
+        XCTAssertFalse(CrewTalkScreenLayout.showsAttentionButton(direction: direction))
+        XCTAssertTrue(SpanishTranslatorAPI.reverseAttentionHelp.contains("French"))
+        XCTAssertEqual(SpanishTranslatorAPI.statusListeningFrench, "Listening · French")
+        XCTAssertEqual(SpanishTranslatorAPI.typedPlaceholder(direction: direction), "Or type French here")
+        XCTAssertEqual(SpanishTranslatorAPI.emptySourceMessage(direction: direction), "Say or type something in French first.")
+        XCTAssertTrue(SpanishTranslatorAPI.speechUnavailableMessage(direction: direction).contains("French"))
+        XCTAssertFalse(SpanishTranslatorAPI.speechUnavailableMessage(direction: direction).contains("Spanish"))
+        XCTAssertTrue(SpanishTranslatorAPI.playbackHelp(direction: direction).contains("English"))
+        XCTAssertTrue(SpanishTranslatorAPI.statusHelp(direction: direction).contains("French"))
+        XCTAssertTrue(SpanishTranslatorAPI.quickLinesHelp(direction: direction).contains("French"))
+        // Existing labels unchanged.
+        XCTAssertEqual(SpanishTranslateDirection.englishToFrench.uiLabel, "English → French")
+        XCTAssertEqual(SpanishTranslateDirection.spanishToEnglish.compactLabel, "ES → EN")
+        XCTAssertEqual(SpanishTranslateDirection.allCases.count, 4)
+    }
+
+    func testFrenchToEnglishUsesCanadianFrenchDictation() {
+        let direction = SpanishTranslateDirection.frenchToEnglish
+        XCTAssertEqual(SpanishTranslatorAPI.speechLocaleCandidates(direction: direction), ["fr-CA", "fr", "fr-FR"])
+        XCTAssertEqual(SpanishTranslatorAPI.bestSpeechLocale(direction: direction, available: ["en-US", "fr-FR", "fr-CA"]), "fr-CA")
+        XCTAssertEqual(SpanishTranslatorAPI.bestSpeechLocale(direction: direction, available: ["en_US", "fr_FR", "fr_CA"]), "fr_CA")
+        XCTAssertEqual(SpanishTranslatorAPI.bestSpeechLocale(direction: direction, available: ["en-US", "fr-FR"]), "fr-FR")
+        XCTAssertNil(SpanishTranslatorAPI.bestSpeechLocale(direction: direction, available: ["en-US", "es-US"]))
+        // Spanish and English directions never pick French.
+        XCTAssertEqual(SpanishTranslatorAPI.bestSpeechLocale(direction: .spanishToEnglish, available: ["fr-CA", "es-US"]), "es-US")
+        XCTAssertEqual(SpanishTranslatorAPI.bestSpeechLocale(direction: .englishToSpanish, available: ["fr-CA", "en-US"]), "en-US")
+    }
+
+    func testFrenchToEnglishRosterRequestAndApple() throws {
+        let direction = SpanishTranslateDirection.frenchToEnglish
+        XCTAssertEqual(CrewTalkMember.roster(for: direction), CrewTalkMember.roster(for: .spanishToEnglish))
+        XCTAssertEqual(CrewTalkMember.defaultMember(for: direction), .bodieHale)
+        XCTAssertFalse(CrewTalkMember.roster(for: direction).contains(mathieu))
+        let body = SpanishTranslatorAPI.requestBody(
+            text: "Où est le breaker?",
+            sourceLanguage: direction.sourceLanguage,
+            targetLanguage: direction.targetLanguage,
+            voiceMode: .jobsite,
+            crew: .bodieHale
+        )
+        XCTAssertEqual(body["sourceLanguage"] as? String, "fr")
+        XCTAssertEqual(body["targetLanguage"] as? String, "en")
+        XCTAssertEqual(body["crew"] as? String, "bodieHale")
+        let candidates = SpanishTranslatorAPI.appleTranslationCandidates(direction: direction)
+        XCTAssertEqual(candidates.sources, SpanishTranslatorAPI.preferredAppleFrenchLanguageIDs)
+        XCTAssertEqual(candidates.sources.first, "fr-CA")
+        XCTAssertEqual(candidates.targets, SpanishTranslatorAPI.preferredAppleEnglishLanguageIDs)
+    }
+
+    func testFrenchToEnglishSpeaksEnglishNeverFrench() {
+        let french = "C'est vivant, touche pas à ça pantoute."
+        let english = "That's live. Don't touch it."
+        let persona = "Hey, that's live — hands off."
+        let draft = SpanishTranslationDraft(
+            translation: english, sourceText: french, sourceLanguage: "fr", targetLanguage: "en",
+            personaLine: persona, personaCrew: "bodieHale"
+        )
+        XCTAssertEqual(draft.resultLanguageLabel, "English")
+        XCTAssertEqual(SpanishTranslatorAPI.englishResultLine(draft: draft, crew: .bodieHale), persona)
+        for crew in CrewTalkMember.roster(for: .frenchToEnglish) where !crew.speaksTranslatedLanguage {
+            let spoken = SpanishTranslatorAPI.lineToSpeak(crew: crew, direction: .frenchToEnglish, english: english, spanish: french, fallback: french)
+            XCTAssertFalse(spoken.contains("pantoute"), "\(crew) spoke the French")
+            XCTAssertFalse(spoken.isEmpty)
+            let dock = SpanishTranslatorAPI.spokenAnswerForDock(crew: crew, direction: .frenchToEnglish, english: english, spanish: french, fallback: french)
+            XCTAssertFalse(dock.contains("pantoute"), "\(crew) docked the French")
+            XCTAssertEqual(SpanishTranslatorAPI.dialectHelperLine(crew: crew, direction: .frenchToEnglish, english: english, spanish: french, fallback: french), "")
+        }
+        XCTAssertEqual(
+            SpanishTranslatorAPI.lineToSpeak(crew: .bodieHale, direction: .frenchToEnglish, english: english, spanish: french, fallback: french),
+            SpanishTranslatorAPI.lineToSpeak(crew: .bodieHale, direction: .spanishToEnglish, english: english, spanish: french, fallback: french)
+        )
+    }
+
+    func testStateMachineSwitchesToAndFromFrenchToEnglish() {
+        func step(_ state: CrewTalkState, _ event: CrewTalkEvent) -> CrewTalkState {
+            CrewTalkStateMachine.reduce(state, event).state
+        }
+        var state = step(CrewTalkState(), .setDirection(.frenchToEnglish))
+        XCTAssertEqual(state.direction, .frenchToEnglish)
+        XCTAssertEqual(state.crew, .bodieHale)
+        state = step(state, .setCrew(.juniePell))
+        XCTAssertEqual(state.crew, .juniePell)
+        // Spanish → English shares the roster, so the English helper stays.
+        state = step(state, .setDirection(.spanishToEnglish))
+        XCTAssertEqual(state.crew, .juniePell)
+        state = step(state, .setDirection(.frenchToEnglish))
+        XCTAssertEqual(state.crew, .juniePell)
+        // Off-roster picks land on Bodie; French-speaking Mathieu is not on this roster.
+        state = step(state, .setCrew(mathieu))
+        XCTAssertEqual(state.crew, .bodieHale)
+        // Back to a Spanish/French-speaking direction swaps in that direction's default.
+        state = step(state, .setDirection(.englishToFrench))
+        XCTAssertEqual(state.crew, mathieu)
+        state = step(state, .setDirection(.frenchToEnglish))
+        XCTAssertEqual(state.crew, .bodieHale)
+    }
+
     func testOnDeviceFallbackIsFrenchNeverSpanish() {
         let candidates = SpanishTranslatorAPI.appleTranslationCandidates(direction: .englishToFrench)
         XCTAssertEqual(candidates.sources, ["en"])

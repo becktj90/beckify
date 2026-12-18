@@ -6,7 +6,7 @@ import BeckifyMath
 import UniformTypeIdentifiers
 import UIKit
 
-/// Toolkit → Reference: Crew Talk. English ↔ Spanish, spoken by the person you pick.
+/// Toolkit → Reference: Crew Talk. English ↔ Spanish, English → French, French → English, spoken by the person you pick.
 /// Person, line, and Speak. Dialect rewrite is a short helper. Clean/Jobsite is off this screen.
 struct SpanishTranslatorView: View {
     @Environment(\.scenePhase) private var scenePhase
@@ -217,7 +217,7 @@ struct SpanishTranslatorView: View {
         let heardEnglish = engine.englishText.trimmingCharacters(in: .whitespacesAndNewlines)
         let heardSpanish = engine.spanishText.trimmingCharacters(in: .whitespacesAndNewlines)
         let fallback = SpanishTranslatorAPI.dockFallbackLine(crew: crew, typed: typed)
-        if direction.listensInSpanish {
+        if direction.listensInOtherLanguage {
             return (heardEnglish, typed.isEmpty ? heardSpanish : typed, fallback)
         }
         return (typed.isEmpty ? heardEnglish : typed, heardSpanish, fallback)
@@ -408,7 +408,7 @@ struct SpanishTranslatorView: View {
 
     /// What the person said or typed, shown small above the answer.
     private var heardLine: String {
-        let heard = direction.listensInSpanish ? engine.spanishText : engine.englishText
+        let heard = direction.listensInOtherLanguage ? engine.spanishText : engine.englishText
         return heard.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -1007,7 +1007,7 @@ private struct SpanishOnDeviceTranslationModifier: ViewModifier {
     }
 
     /// Prefer an installed pair for this direction. English → Spanish stays en → es-*.
-    /// Spanish → English tries es-US / es-MX / es → en-US / en.
+    /// Spanish → English tries es-US / es-MX / es → en-US / en. French → English tries fr-CA / fr → en-US / en.
     private static func preferredPair(direction: SpanishTranslateDirection) async -> (sourceID: String, targetID: String) {
         let availability = LanguageAvailability()
         let candidates = SpanishTranslatorAPI.appleTranslationCandidates(direction: direction)
@@ -1289,7 +1289,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         cancelSpeakPipeline(silence: true)
         translateTask?.cancel()
         translateTask = nil
-        if direction.listensInSpanish {
+        if direction.listensInOtherLanguage {
             englishText = ""
         } else {
             spanishText = ""
@@ -1360,7 +1360,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         let snapshotCrew = turnCrew
         let generation = translateGeneration
 
-        if snapshotDirection.listensInSpanish {
+        if snapshotDirection.listensInOtherLanguage {
             spanishText = source
             englishText = ""
         } else {
@@ -1599,15 +1599,15 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
     }
 
     private var sourceText: String {
-        direction.listensInSpanish ? spanishText : englishText
+        direction.listensInOtherLanguage ? spanishText : englishText
     }
 
     private var resultText: String {
-        direction.listensInSpanish ? englishText : spanishText
+        direction.listensInOtherLanguage ? englishText : spanishText
     }
 
     private func applyDraft(_ draft: SpanishTranslationDraft) {
-        let targetEnglish = draft.resultLanguageLabel == "English" || direction.listensInSpanish
+        let targetEnglish = draft.resultLanguageLabel == "English" || direction.listensInOtherLanguage
         if targetEnglish {
             englishText = SpanishTranslatorAPI.englishResultLine(draft: draft, crew: turnCrew)
             if spanishText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -1690,10 +1690,12 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         }
 
         phase = .listening
-        statusLabel = direction.listensInSpanish
-            ? SpanishTranslatorAPI.statusListeningSpanish
-            : SpanishTranslatorAPI.statusListening
-        if direction.listensInSpanish {
+        switch direction {
+        case .spanishToEnglish: statusLabel = SpanishTranslatorAPI.statusListeningSpanish
+        case .frenchToEnglish: statusLabel = SpanishTranslatorAPI.statusListeningFrench
+        default: statusLabel = SpanishTranslatorAPI.statusListening
+        }
+        if direction.listensInOtherLanguage {
             spanishText = ""
         } else {
             englishText = ""
@@ -1708,7 +1710,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
                 guard self.listenToken == token, self.turnID == turn, self.direction == listenDirection else { return }
                 if let result {
                     let heard = result.bestTranscription.formattedString
-                    if self.direction.listensInSpanish {
+                    if self.direction.listensInOtherLanguage {
                         self.spanishText = heard
                     } else {
                         self.englishText = heard
@@ -2097,7 +2099,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
             sourceLanguage: direction.sourceLanguage,
             targetLanguage: direction.targetLanguage,
             voiceMode: voiceMode,
-            crew: (direction.listensInSpanish || crew == .humbertoArismendi || crew.speakLanguage == "fr") ? crew : nil
+            crew: (direction.listensInOtherLanguage || crew == .humbertoArismendi || crew.speakLanguage == "fr") ? crew : nil
         )
         let auth = SpanishTranslatorAPI.authorizationToken(customEndpoint: customEndpoint, token: token)
         do {
@@ -2108,7 +2110,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
                 timeout: 30
             )
             guard let draft = SpanishTranslatorAPI.normalizeDraft(payload, fallbackSource: text) else {
-                let noun = direction.listensInSpanish ? "English" : (direction == .englishToFrench ? "French" : "Spanish")
+                let noun = direction.listensInOtherLanguage ? "English" : (direction == .englishToFrench ? "French" : "Spanish")
                 throw VisionHTTPError(status: 200, message: "Translate returned no \(noun) text.")
             }
             return draft

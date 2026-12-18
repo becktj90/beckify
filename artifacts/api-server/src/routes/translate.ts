@@ -60,13 +60,13 @@ router.post("/translate", async (req, res) => {
   const direction = resolveTranslateDirection(sourceLanguage, targetLanguage);
   if (!direction) {
     return res.status(400).json({
-      error: "This route translates English ↔ Spanish (`targetLanguage`/`sourceLanguage` es / es-*), English ↔ Japanese (ja / ja-*), or English → French (fr / fr-CA).",
+      error: "This route translates English ↔ Spanish (`targetLanguage`/`sourceLanguage` es / es-*), English ↔ Japanese (ja / ja-*), English → French (fr / fr-CA), or Canadian French → English.",
     });
   }
 
   const voiceMode = normalizeTranslateVoiceMode(body.voiceMode ?? body.mode ?? body.style ?? body.dialect);
 
-  const personaCrew = direction === "es-to-en" ? normalizeEnglishCrew(body.crew) : null;
+  const personaCrew = (direction === "es-to-en" || direction === "fr-to-en") ? normalizeEnglishCrew(body.crew) : null;
   const spanishCrew = direction === "en-to-es" ? normalizeSpanishCrew(body.crew) : null;
   // Missing / unknown crew on en-to-fr is the professional Montréal character.
   const frenchCrew = direction === "en-to-fr" ? normalizeFrenchCrew(body.crew) : "mathieuTremblay";
@@ -118,7 +118,7 @@ router.post("/translate", async (req, res) => {
         response_format: { type: "json_object" },
         max_tokens: Math.min(TRANSLATE_MAX_OUTPUT_TOKENS, textMaxOutputTokens()),
         messages: [
-          { role: "system", content: personaCrew ? crewPersonaSystemPrompt(personaCrew) : spanishCrew === "humbertoArismendi" ? TRANSLATE_VENEZUELAN_SYSTEM_PROMPT : translateSystemPrompt(voiceMode, direction, frenchCrew) },
+          { role: "system", content: personaCrew ? crewPersonaSystemPrompt(personaCrew, direction === "fr-to-en" ? "fr" : "es") : spanishCrew === "humbertoArismendi" ? TRANSLATE_VENEZUELAN_SYSTEM_PROMPT : translateSystemPrompt(voiceMode, direction, frenchCrew) },
           { role: "user", content: translateUserPrompt(sourceText, sourceLanguage, voiceMode, direction, frenchCrew) },
         ],
       }),

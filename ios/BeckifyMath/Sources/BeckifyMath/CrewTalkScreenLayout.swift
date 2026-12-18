@@ -28,9 +28,9 @@ public enum CrewTalkScreenLayout {
         accessibilityTextSize ? 4 : 2
     }
 
-    /// The Hey! attention button is English → Spanish only; Spanish → English shows `reverseAttentionHelp` instead.
+    /// The Hey! attention button is English → Spanish/French only; Spanish or French → English shows `reverseAttentionHelp` instead.
     public static func showsAttentionButton(direction: SpanishTranslateDirection) -> Bool {
-        !direction.listensInSpanish
+        !direction.listensInOtherLanguage
     }
 }
 
