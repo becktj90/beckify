@@ -534,7 +534,7 @@ final class CrewTalkStateMachineTests: XCTestCase {
         var rng = LCG(state: seed)
         var state = CrewTalkState()
         let members: [CrewTalkMember] = [.titoSolano, .lupitaReyes, .humbertoArismendi, .humbertoArismendiEnglish, .bodieHale, .juniePell, .pearl, .sloaneMerritt, .dreLacey, .genZ, .millennial, .genX, .genAlpha, .mathieuTremblay, .steveGagnon]
-        let directions: [SpanishTranslateDirection] = [.englishToSpanish, .spanishToEnglish, .englishToFrench]
+        let directions: [SpanishTranslateDirection] = [.englishToSpanish, .spanishToEnglish, .englishToFrench, .frenchToEnglish]
         let auths: [CrewTalkSpeechAuthorization] = [.authorized, .denied, .restricted, .notDetermined]
         let statuses = [0, 200, 204, 401, 404, 408, 429, 500]
         for _ in 0..<steps {

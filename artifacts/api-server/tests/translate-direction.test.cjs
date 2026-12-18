@@ -29,6 +29,7 @@ const {
   TRANSLATE_MONTREAL_FRENCH_VULGAR_SYSTEM_PROMPT,
   normalizeFrenchCrew,
   englishResponseDialect,
+  crewPersonaSystemPrompt,
   resolveTranslateDirection,
   translateFallbackDialect,
   translateSystemPrompt,
@@ -46,7 +47,6 @@ assert.equal(resolveTranslateDirection("es_MX", "en"), "es-to-en");
 assert.equal(resolveTranslateDirection("es", "es"), null);
 assert.equal(resolveTranslateDirection("en", "en"), null);
 assert.equal(resolveTranslateDirection("es", "fr"), null);
-assert.equal(resolveTranslateDirection("fr", "en"), null);
 assert.equal(resolveTranslateDirection("fr", "fr"), null);
 assert.equal(resolveTranslateDirection("ja", "fr"), null);
 assert.equal(resolveTranslateDirection("en", "estonian"), null);
@@ -209,6 +209,44 @@ for (const mode of ["jobsite", "clean"]) {
   assert.match(tr, /direction === "en-to-fr" \? normalizeFrenchCrew\(body\.crew\) : "mathieuTremblay"/);
   assert.match(tr, /translateSystemPrompt\(voiceMode, direction, frenchCrew\)/);
   assert.match(tr, /translateUserPrompt\(sourceText, sourceLanguage, voiceMode, direction, frenchCrew\)/);
+}
+
+// French (Canadian) -> English: same English persona path as Spanish -> English.
+{
+  assert.equal(resolveTranslateDirection("fr", "en"), "fr-to-en");
+  assert.equal(resolveTranslateDirection("fr-CA", "en-US"), "fr-to-en");
+  assert.equal(resolveTranslateDirection("FR_CA", "en"), "fr-to-en");
+  assert.equal(translateTargetLanguage("fr-to-en"), "en");
+  assert.equal(translateFallbackDialect("fr-to-en", "clean"), "english_clean");
+  assert.equal(translateFallbackDialect("fr-to-en", "jobsite"), "english_jobsite");
+  assert.equal(resolveTranslateDirection("fr", "es"), null);
+  for (const mode of ["clean", "jobsite"]) {
+    const p = translateSystemPrompt(mode, "fr-to-en");
+    assert.match(p, /Canadian French/);
+    assert.match(p, /Québécois/);
+    assert.match(p, /joual/);
+    assert.match(p, /tabarnak/);
+    assert.match(p, /pantoute/);
+    assert.match(p, new RegExp(mode === "clean" ? "english_clean" : "english_jobsite"));
+    const u = JSON.parse(translateUserPrompt("Où est le breaker?", "fr-CA", mode, "fr-to-en"));
+    assert.equal(u.targetLanguage, "en");
+    assert.equal(u.dialectGoal, mode === "clean" ? "clear_english_clean" : "field_english_jobsite");
+    assert.equal(u.style, mode === "clean" ? "polished_clear_english_no_cussing" : "blunt_field_english_match_energy_no_hate");
+  }
+  assert.match(translateSystemPrompt("clean", "fr-to-en"), /No swearing/);
+  assert.match(translateSystemPrompt("jobsite", "fr-to-en"), /blunt field English/);
+  const fr = crewPersonaSystemPrompt("bodieHale", "fr");
+  assert.match(fr, /Canadian French/);
+  assert.match(fr, /joual/);
+  assert.match(fr, /profanity the French did not have/);
+  assert.doesNotMatch(fr, /Spanish/);
+  const es = crewPersonaSystemPrompt("bodieHale");
+  assert.equal(es, crewPersonaSystemPrompt("bodieHale", "es"));
+  assert.match(es, /spoken Spanish \(Cuban/);
+  assert.match(es, /profanity the Spanish did not have/);
+  const tr = require("node:fs").readFileSync(path.join(__dirname, "..", "src", "routes", "translate.ts"), "utf8");
+  assert.match(tr, /direction === "es-to-en" \|\| direction === "fr-to-en"\) \? normalizeEnglishCrew/);
+  assert.match(tr, /crewPersonaSystemPrompt\(personaCrew, direction === "fr-to-en" \? "fr" : "es"\)/);
 }
 
 console.log("translate-direction.test.cjs: ok");

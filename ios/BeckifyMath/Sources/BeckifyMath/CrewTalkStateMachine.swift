@@ -478,19 +478,19 @@ extension CrewTalkMember {
         switch direction {
         case .englishToSpanish:
             return [.titoSolano, .lupitaReyes, .humbertoArismendi].filter(\.isReleased)
-        case .spanishToEnglish:
+        case .spanishToEnglish, .frenchToEnglish:
             return [.bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .genZ, .millennial, .genX, .genAlpha]
         case .englishToFrench:
             return [.mathieuTremblay, .steveGagnon].filter(\.isReleased)
         }
     }
 
-    /// D1 defaults: Tito for English → Spanish, Bodie for Spanish → English.
+    /// D1 defaults: Tito for English → Spanish, Bodie for Spanish → English and French → English (same English roster).
     public static func defaultMember(for direction: SpanishTranslateDirection) -> CrewTalkMember {
         switch direction {
         case .englishToSpanish:
             return .titoSolano
-        case .spanishToEnglish:
+        case .spanishToEnglish, .frenchToEnglish:
             return .bodieHale
         case .englishToFrench:
             return .mathieuTremblay

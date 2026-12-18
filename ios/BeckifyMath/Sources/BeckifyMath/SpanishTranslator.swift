@@ -310,6 +310,8 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
     case spanishToEnglish
     /// English -> Montréal French, spoken by Mathieu Tremblay (professional) or Steve Gagnon (vulgar).
     case englishToFrench
+    /// Canadian French (Québécois / Montréal) -> English, spoken by the same English crew as Spanish -> English.
+    case frenchToEnglish
 
     public static let storageKey = "spanishTranslator.direction"
 
@@ -318,6 +320,7 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
         case .englishToSpanish: return "English → Spanish"
         case .spanishToEnglish: return "Spanish → English"
         case .englishToFrench: return "English → French"
+        case .frenchToEnglish: return "French → English"
         }
     }
 
@@ -327,6 +330,7 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
         case .englishToSpanish: return "EN → ES"
         case .spanishToEnglish: return "ES → EN"
         case .englishToFrench: return "EN → FR"
+        case .frenchToEnglish: return "FR → EN"
         }
     }
 
@@ -335,6 +339,7 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
         switch self {
         case .englishToSpanish, .englishToFrench: return "en"
         case .spanishToEnglish: return "es"
+        case .frenchToEnglish: return "fr"
         }
     }
 
@@ -342,7 +347,7 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
     public var targetLanguage: String {
         switch self {
         case .englishToSpanish: return "es"
-        case .spanishToEnglish: return "en"
+        case .spanishToEnglish, .frenchToEnglish: return "en"
         case .englishToFrench: return "fr"
         }
     }
@@ -350,7 +355,15 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
     /// `/api/speak` `language` and the Apple fallback voice family.
     public var speakLanguage: String { targetLanguage }
 
+    /// True only for Spanish → English (the source is Spanish specifically).
     public var listensInSpanish: Bool { self == .spanishToEnglish }
+
+    /// True only for French → English (the source is Canadian French specifically).
+    public var listensInFrench: Bool { self == .frenchToEnglish }
+
+    /// The source is the other-language slot (`spanishText`) and the output is English:
+    /// Spanish → English and French → English.
+    public var listensInOtherLanguage: Bool { self == .spanishToEnglish || self == .frenchToEnglish }
 
     public static func parse(_ raw: String?) -> SpanishTranslateDirection {
         let folded = (raw ?? "")
@@ -362,6 +375,8 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
             return .spanishToEnglish
         case "englishtofrench", "en-fr", "en→fr", "english-to-french":
             return .englishToFrench
+        case "frenchtoenglish", "fr-en", "fr→en", "french-to-english", "fr-to-en":
+            return .frenchToEnglish
         default:
             return .englishToSpanish
         }
@@ -492,11 +507,28 @@ public enum SpanishTranslatorAPI {
         "¿Me oyes allá arriba?",
     ]
 
+    /// Québécois jobsite lines for one-tap translate → English speak. Same jobs as the English chips.
+    public static let quickFrenchTranslatePhrases: [String] = [
+        "Où est le breaker?",
+        "Coupe le courant.",
+        "C'est vivant, touche pas à ça pantoute.",
+        "Passe-moi le conduit.",
+        "Y'a pus de fil.",
+        "Tasse l'échelle.",
+        "Attention à ta tête.",
+        "Tiens-moi ça deux secondes.",
+        "Qui a laissé ce bordel-là?",
+        "On va dîner.",
+        "Faque on ramasse pis on part.",
+        "M'entends-tu en haut?",
+    ]
+
     public static func quickPhrases(direction: SpanishTranslateDirection) -> [String] {
         switch direction {
         case .englishToSpanish: return quickTranslatePhrases
         case .spanishToEnglish: return quickSpanishTranslatePhrases
         case .englishToFrench: return quickTranslatePhrases
+        case .frenchToEnglish: return quickFrenchTranslatePhrases
         }
     }
 
@@ -521,7 +553,7 @@ public enum SpanishTranslatorAPI {
 
     /// Shown instead of Hey! when the direction is Spanish → English.
     public static let reverseAttentionHelp =
-        "Hey! is for English → Spanish and English → French. This way, speak or type Spanish and you’ll hear English."
+        "Hey! is for English → Spanish and English → French. This way, speak or type Spanish or French and you’ll hear English."
 
     /// Rotating test pool (same lines as quick chips). Avoids immediate repeat when possible.
     public static func nextRandomTestPhrase(excluding previous: String? = nil) -> String {
@@ -532,7 +564,12 @@ public enum SpanishTranslatorAPI {
         direction: SpanishTranslateDirection,
         excluding previous: String? = nil
     ) -> String {
-        let fallback = direction == .spanishToEnglish ? "Hola." : "Hello."
+        let fallback: String
+        switch direction {
+        case .spanishToEnglish: fallback = "Hola."
+        case .frenchToEnglish: fallback = "Allô."
+        default: fallback = "Hello."
+        }
         return nextRotatingPhrase(
             from: quickPhrases(direction: direction),
             excluding: previous,
@@ -847,6 +884,8 @@ public enum SpanishTranslatorAPI {
             return (["en"], preferredAppleSpanishLanguageIDs)
         case .spanishToEnglish:
             return (preferredAppleSpanishLanguageIDs, preferredAppleEnglishLanguageIDs)
+        case .frenchToEnglish:
+            return (preferredAppleFrenchLanguageIDs, preferredAppleEnglishLanguageIDs)
         case .englishToFrench:
             return (["en"], preferredAppleFrenchLanguageIDs)
         }
@@ -1216,6 +1255,13 @@ public enum SpanishTranslatorAPI {
         "es-ES",
     ]
 
+    /// Preferred on-device Speech locales for French → English (Canadian French first).
+    public static let preferredFrenchSpeechLocales: [String] = [
+        "fr-CA",
+        "fr",
+        "fr-FR",
+    ]
+
     public static let preferredEnglishSpeechLocales: [String] = [
         "en-US",
         "en-GB",
@@ -1228,13 +1274,19 @@ public enum SpanishTranslatorAPI {
         case .englishToSpanish: return preferredEnglishSpeechLocales
         case .spanishToEnglish: return preferredSpanishSpeechLocales
         case .englishToFrench: return preferredEnglishSpeechLocales
+        case .frenchToEnglish: return preferredFrenchSpeechLocales
         }
     }
 
     /// Best installed Speech locale for `direction`, or nil when that language is not available.
     /// `available` is typically `SFSpeechRecognizer.supportedLocales()` identifiers (`es-US` or `es_US`).
     public static func bestSpeechLocale(direction: SpanishTranslateDirection, available: [String]) -> String? {
-        let prefix = direction.listensInSpanish ? "es" : "en"
+        let prefix: String
+        switch direction {
+        case .spanishToEnglish: prefix = "es"
+        case .frenchToEnglish: prefix = "fr"
+        default: prefix = "en"
+        }
         let matches = available.filter { localePrimary($0) == prefix }
         guard !matches.isEmpty else { return nil }
         for candidate in speechLocaleCandidates(direction: direction) {
@@ -1244,20 +1296,27 @@ public enum SpanishTranslatorAPI {
             }
         }
         return matches.sorted { lhs, rhs in
-            let l = direction.listensInSpanish
-                ? spanishVoiceScore(language: lhs)
-                : englishVoiceScore(language: lhs)
-            let r = direction.listensInSpanish
-                ? spanishVoiceScore(language: rhs)
-                : englishVoiceScore(language: rhs)
+            let l = speechScore(direction: direction, language: lhs)
+            let r = speechScore(direction: direction, language: rhs)
             if l != r { return l > r }
             return lhs < rhs
         }.first
     }
 
+    private static func speechScore(direction: SpanishTranslateDirection, language: String) -> Int {
+        switch direction {
+        case .spanishToEnglish: return spanishVoiceScore(language: language)
+        case .frenchToEnglish: return frenchVoiceScore(language: language)
+        default: return englishVoiceScore(language: language)
+        }
+    }
+
     public static func speechUnavailableMessage(direction: SpanishTranslateDirection) -> String {
         if direction.listensInSpanish {
             return "Spanish speech recognition isn’t available on this device. Type the Spanish, or add a Spanish dictation language in Settings."
+        }
+        if direction.listensInFrench {
+            return "French speech recognition isn’t available on this device. Type the French, or add a French (Canada) dictation language in Settings."
         }
         return "English speech recognition is not available on this device right now."
     }
@@ -1266,6 +1325,9 @@ public enum SpanishTranslatorAPI {
         if direction.listensInSpanish {
             return "Say or type something in Spanish first."
         }
+        if direction.listensInFrench {
+            return "Say or type something in French first."
+        }
         return "Say or type something in English first."
     }
 
@@ -1273,7 +1335,7 @@ public enum SpanishTranslatorAPI {
         let register = voiceMode == .clean
             ? "Clean keeps the wording polished and warm. Jobsite keeps it direct on a noisy site."
             : "Jobsite keeps the wording direct on a noisy site. Clean keeps it polished and warm."
-        if direction.listensInSpanish {
+        if direction.listensInOtherLanguage {
             return register + " Who speaks is the person you pick."
         }
         return register + " Who speaks is the person you pick."
@@ -1336,7 +1398,7 @@ public enum SpanishTranslatorAPI {
             if !spanishLine.isEmpty { return spanishLine }
             return fallbackLine
         }
-        if direction.listensInSpanish {
+        if direction.listensInOtherLanguage {
             if !englishLine.isEmpty { return englishLine }
             if !fallbackLine.isEmpty { return fallbackLine }
             return spanishLine
@@ -1357,7 +1419,7 @@ public enum SpanishTranslatorAPI {
         if crew.speaksTranslatedLanguage { return "" }
         // Spanish -> English: the main line is already in character (server). No
         // local template / stock line underneath it.
-        if direction.listensInSpanish { return "" }
+        if direction.listensInOtherLanguage { return "" }
         let flavor = lineForCrew(crew: crew, english: english, spanish: spanish, fallback: fallback)
         let spoken = spokenAnswerForDockBase(
             crew: crew,
@@ -1395,7 +1457,7 @@ public enum SpanishTranslatorAPI {
         // translated English line. The persona rephrase stays on screen only;
         // speaking it replaced the translation with a canned helper line
         // ("...easy does it", "when you have a moment...").
-        if direction.listensInSpanish && !crew.speaksTranslatedLanguage {
+        if direction.listensInOtherLanguage && !crew.speaksTranslatedLanguage {
             let englishLine = english.trimmingCharacters(in: .whitespacesAndNewlines)
             if !englishLine.isEmpty { return englishLine }
         }
@@ -1415,7 +1477,7 @@ public enum SpanishTranslatorAPI {
             fallback: fallback
         )
         let rewrite = lineForCrew(crew: crew, english: english, spanish: spanish, fallback: fallback)
-        let source = (direction.listensInSpanish ? spanish : english)
+        let source = (direction.listensInOtherLanguage ? spanish : english)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let dockTrim = dock.trimmingCharacters(in: .whitespacesAndNewlines)
         if !rewrite.isEmpty {
@@ -1535,6 +1597,9 @@ public enum SpanishTranslatorAPI {
         if direction == .englishToFrench {
             return "English in → French out, in Montréal French, as Mathieu (professional) or Steve (vulgar). Apple Translation is the offline fallback."
         }
+        if direction.listensInFrench {
+            return "Canadian French in → English out. Clean or Jobsite. Apple Translation is the offline fallback."
+        }
         if direction.listensInSpanish {
             return "Spanish in → English out. Clean or Jobsite. Apple Translation is the offline fallback."
         }
@@ -1542,7 +1607,7 @@ public enum SpanishTranslatorAPI {
     }
 
     public static func playbackHelp(direction: SpanishTranslateDirection) -> String {
-        if direction.listensInSpanish {
+        if direction.listensInOtherLanguage {
             return "Speak plays English audio. Cloud TTS first; Apple voice if that fails."
         }
         if direction == .englishToFrench {
@@ -1555,6 +1620,9 @@ public enum SpanishTranslatorAPI {
         if direction == .englishToFrench {
             return "Tap a chip to fill English and run Beckify AI translate + French speak."
         }
+        if direction.listensInFrench {
+            return "Tap a chip to fill French and run Beckify AI translate + English speak on the selected mode."
+        }
         if direction.listensInSpanish {
             return "Tap a chip to fill Spanish and run Beckify AI translate + English speak on the selected mode."
         }
@@ -1562,7 +1630,11 @@ public enum SpanishTranslatorAPI {
     }
 
     public static func typedPlaceholder(direction: SpanishTranslateDirection) -> String {
-        direction.listensInSpanish ? "Or type Spanish here" : "Or type English here"
+        switch direction {
+        case .spanishToEnglish: return "Or type Spanish here"
+        case .frenchToEnglish: return "Or type French here"
+        default: return "Or type English here"
+        }
     }
 
     /// Pick the best language code from an installed-voice list.
@@ -1624,6 +1696,7 @@ public enum SpanishTranslatorAPI {
     public static let statusReady = "Ready"
     public static let statusListening = "Listening"
     public static let statusListeningSpanish = "Listening · Spanish"
+    public static let statusListeningFrench = "Listening · French"
     public static let statusFinishingTranscript = "Finishing transcript"
     public static let statusTranslating = "Translating"
     public static let statusPreparingVoice = "Preparing voice…"

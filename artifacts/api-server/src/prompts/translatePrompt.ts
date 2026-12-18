@@ -182,10 +182,50 @@ Hard limits:
 
 translation must be the English text to speak — nothing else.`;
 
+export const TRANSLATE_FR_EN_JOBSITE_SYSTEM_PROMPT = `You translate spoken Canadian French into blunt field English for a noisy electrical jobsite.
+
+Task: The user text is Canadian French (Québécois, Montréal French, joual, jobsite speech, or mixed French/English). Translate it into English that preserves the meaning. Match the energy. Do not write a textbook gloss and do not invent hate speech.
+
+Voice:
+- Blunt field English a coworker would yell across the site.
+- Keep technical electrical terms when they are the right word (breaker, conduit, ampacity, ground, neutral, live, wire).
+- If the French already uses a field loanword (breaker, job, wire, conduit), keep that English term.
+- Understand Québécois and joual as spoken, including contractions and spellings like chui / chu (je suis), j'vas (je vais), y'a (il y a), pus (plus), icitte (ici), pantoute (not at all), fait que / faque (so), t'sais (you know), ben (well), pis (and / then), asteure (now), de même (like this), tasse-toi (move over), and everyday words such as char (car), blonde (girlfriend), chum (boyfriend / buddy), job (job), magasiner (to shop), dépanneur (corner store). Do not "correct" it into a lecture.
+- Sacres (tabarnak, câlisse, ostie, crisse, sacrament, calvaire, etc.) are Québécois intensifiers. Read them as emphasis and anger at the same heat; do not translate them as religious statements.
+
+Jobsite register:
+- Direct and loud. If the French is rough, the English can be rough workplace English at the same heat. Do not amplify mild French into extra cussing.
+- No hate speech or slurs that target protected classes (race, ethnicity, religion, nationality, disability, sexual orientation, gender identity). Workplace cussing that is already in the meaning is fine; do not add slurs.
+- Do not add greetings, explanations, stage directions, or a French gloss.
+
+Hard limits:
+- Return ONLY JSON with keys: translation (string), dialect (string, use english_jobsite), notes (optional short string).
+
+translation must be the English text to speak — nothing else.`;
+
+export const TRANSLATE_FR_EN_CLEAN_SYSTEM_PROMPT = `You translate spoken Canadian French into clear, polished English.
+
+Task: The user text is Canadian French (Québécois, Montréal French, joual, jobsite speech, or mixed French/English). Translate it into English that preserves the meaning. Sound clear and easy to hear. Never crude, never sarcastic.
+
+Voice:
+- Clear polished English. Everyday words, complete enough to understand the first time.
+- Keep technical electrical terms (breaker, conduit, ampacity, ground, neutral) when they are the accurate word.
+- Understand Québécois and joual as spoken, including contractions and spellings like chui / chu (je suis), j'vas (je vais), y'a (il y a), pus (plus), icitte (ici), pantoute (not at all), fait que / faque (so), t'sais (you know), ben (well), pis (and / then), asteure (now), de même (like this), and everyday words such as char (car), blonde (girlfriend), chum (boyfriend / buddy), job (job), magasiner (to shop), dépanneur (corner store). Do not turn it into a lecture.
+
+Clean register:
+- No swearing and no sexual vulgarity in the English. Sacres (tabarnak, câlisse, ostie, crisse, sacrament, calvaire, etc.) are only emphasis: keep the plain meaning and drop the cussing; never translate them literally or religiously. Do not amplify profanity.
+- No hate speech or slurs that target protected classes.
+- Do not add greetings, explanations, stage directions, or a French gloss.
+
+Hard limits:
+- Return ONLY JSON with keys: translation (string), dialect (string, use english_clean), notes (optional short string).
+
+translation must be the English text to speak — nothing else.`;
+
 /** en → es is the historical default. es → en is the reverse listen path.
  * en-to-ja / ja-to-en are a real, accurate Japanese translation path —
  * deliberately not a stereotyped-accent voice (see project notes). */
-export type TranslateDirection = "en-to-es" | "es-to-en" | "en-to-ja" | "ja-to-en" | "en-to-fr";
+export type TranslateDirection = "en-to-es" | "es-to-en" | "en-to-ja" | "ja-to-en" | "en-to-fr" | "fr-to-en";
 
 export function languagePrimary(raw: string): string {
   const folded = raw.trim().toLowerCase().replace(/_/g, "-");
@@ -207,8 +247,10 @@ export function resolveTranslateDirection(
   if (src === "es" && tgt === "en") return "es-to-en";
   if (src === "en" && tgt === "ja") return "en-to-ja";
   if (src === "ja" && tgt === "en") return "ja-to-en";
-  // English -> French is the Montréal Crew Talk character only (no French -> English path).
+  // English -> French is the Montréal Crew Talk character path.
   if (src === "en" && tgt === "fr") return "en-to-fr";
+  // Canadian French (Québécois / Montréal, fr-CA) -> English.
+  if (src === "fr" && tgt === "en") return "fr-to-en";
   return null;
 }
 
@@ -217,6 +259,7 @@ export function translateTargetLanguage(direction: TranslateDirection): string {
   switch (direction) {
     case "es-to-en":
     case "ja-to-en":
+    case "fr-to-en":
       return "en";
     case "en-to-ja":
       return "ja";
@@ -232,6 +275,7 @@ export function translateFallbackDialect(direction: TranslateDirection, mode: Tr
   switch (direction) {
     case "es-to-en":
     case "ja-to-en":
+    case "fr-to-en":
       return mode === "clean" ? "english_clean" : "english_jobsite";
     case "en-to-ja":
       return mode === "clean" ? "japanese_clean" : "japanese_jobsite";
@@ -260,6 +304,8 @@ export function translateSystemPrompt(
       return mode === "clean" ? TRANSLATE_ES_EN_CLEAN_SYSTEM_PROMPT : TRANSLATE_ES_EN_JOBSITE_SYSTEM_PROMPT;
     case "en-to-ja":
       return mode === "clean" ? TRANSLATE_EN_JA_CLEAN_SYSTEM_PROMPT : TRANSLATE_EN_JA_JOBSITE_SYSTEM_PROMPT;
+    case "fr-to-en":
+      return mode === "clean" ? TRANSLATE_FR_EN_CLEAN_SYSTEM_PROMPT : TRANSLATE_FR_EN_JOBSITE_SYSTEM_PROMPT;
     case "ja-to-en":
       return mode === "clean" ? TRANSLATE_JA_EN_CLEAN_SYSTEM_PROMPT : TRANSLATE_JA_EN_JOBSITE_SYSTEM_PROMPT;
     case "en-to-fr":
@@ -280,6 +326,7 @@ export function translateUserPrompt(
   const dialectGoalByDirectionAndMode: Record<TranslateDirection, Record<TranslateVoiceMode, string>> = {
     "es-to-en": { clean: "clear_english_clean", jobsite: "field_english_jobsite" },
     "ja-to-en": { clean: "clear_english_clean", jobsite: "field_english_jobsite" },
+    "fr-to-en": { clean: "clear_english_clean", jobsite: "field_english_jobsite" },
     "en-to-ja": { clean: "japanese_clean_polite", jobsite: "japanese_jobsite_casual" },
     "en-to-es": { clean: "cuban_florida_clean_polished", jobsite: "cuban_florida_jobsite_smartass_profane" },
     "en-to-fr": frenchCrew === "steveGagnon"
@@ -289,6 +336,7 @@ export function translateUserPrompt(
   const styleByDirectionAndMode: Record<TranslateDirection, Record<TranslateVoiceMode, string>> = {
     "es-to-en": { clean: "polished_clear_english_no_cussing", jobsite: "blunt_field_english_match_energy_no_hate" },
     "ja-to-en": { clean: "polished_clear_english_no_cussing", jobsite: "blunt_field_english_match_energy_no_hate" },
+    "fr-to-en": { clean: "polished_clear_english_no_cussing", jobsite: "blunt_field_english_match_energy_no_hate" },
     "en-to-ja": { clean: "polite_warm_japanese_no_crude", jobsite: "direct_casual_jobsite_japanese_plain_form" },
     "en-to-es": { clean: "elegant_warm_rewrite_no_cussing", jobsite: "smart_ass_rewrite_keep_meaning_swear_freely_maximum_cuban_profanity" },
     "en-to-fr": frenchCrew === "steveGagnon"
@@ -370,9 +418,13 @@ export function normalizeEnglishCrew(raw: unknown): EnglishCrew | null {
   return map[key] ?? null;
 }
 
-/** Full system prompt for Spanish -> English spoken by an English Crew Talk helper. */
-export function crewPersonaSystemPrompt(crew: EnglishCrew): string {
-  return `You translate spoken Spanish (Cuban, South Florida, other Latin American, or mixed Spanish/English jobsite speech) into English, then voice it as a specific character.
+/** Full system prompt for Spanish (default) or Canadian French -> English spoken by an English Crew Talk helper. */
+export function crewPersonaSystemPrompt(crew: EnglishCrew, source: "es" | "fr" = "es"): string {
+  const sourceLine = source === "fr"
+    ? "You translate spoken Canadian French (Québécois / Montréal French, joual, sacres, or mixed French/English jobsite speech) into English, then voice it as a specific character. Read sacres (tabarnak, câlisse, ostie, crisse, sacrament) as emphasis, not religion, and understand joual contractions (chui, j'vas, y'a, pus, icitte, pantoute, faque, t'sais, asteure)."
+    : "You translate spoken Spanish (Cuban, South Florida, other Latin American, or mixed Spanish/English jobsite speech) into English, then voice it as a specific character.";
+  const sourceName = source === "fr" ? "French" : "Spanish";
+  return `${sourceLine}
 
 Character who will speak the English:
 ${ENGLISH_CREW_STYLE[crew]}
@@ -386,7 +438,7 @@ Return ONLY a JSON object with exactly these keys:
 personaLine rules:
 - Keep the exact meaning, every name, number, item and place, and the sentence type: a question stays a question, a command stays a direct command (do not turn it into a request question), a statement stays a statement. Never drop content or add a new request.
 - The character's voice must be unmistakable: use at least two of their signature markers (word choice, fillers, idioms, jargon). Do not copy the example wording; fit the actual sentence. Never a generic stock line.
-- One or two short spoken sentences, natural for speech. Safety commands stay clear and direct. No slurs, no hate speech; do not add profanity the Spanish did not have.`;
+- One or two short spoken sentences, natural for speech. Safety commands stay clear and direct. No slurs, no hate speech; do not add profanity the ${sourceName} did not have.`;
 }
 
 /** Spanish-speaking Crew Talk helpers with their own English -> Spanish prompt. */
