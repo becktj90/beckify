@@ -30,6 +30,7 @@ const {
   normalizeFrenchCrew,
   englishResponseDialect,
   crewPersonaSystemPrompt,
+  normalizeEnglishCrew,
   resolveTranslateDirection,
   translateFallbackDialect,
   translateSystemPrompt,
@@ -283,6 +284,26 @@ console.log("translate-direction.test.cjs: ok");
   assert.match(tp, /fo shizzle/);
   assert.match(tp, /no slurs aimed at any group/);
   assert.doesNotMatch(tp, /E-40/);
+}
+
+// Vernon Crandall: Granville, NY, vulgar yet erudite; works for ES -> EN and FR -> EN.
+{
+  const tp = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "src", "prompts", "translatePrompt.ts"), "utf8");
+  assert.match(tp, /vernonCrandall:\s*\n\s*"Example/);
+  assert.match(tp, /vernoncrandall: "vernonCrandall", vernon: "vernonCrandall", granville: "vernonCrandall"/);
+  for (const raw of ["vernonCrandall", "Vernon", "vernon crandall", "GRANVILLE", " Vernon_Crandall "]) {
+    assert.equal(normalizeEnglishCrew(raw), "vernonCrandall", String(raw));
+  }
+  for (const source of ["es", "fr"]) {
+    const p = crewPersonaSystemPrompt("vernonCrandall", source);
+    assert.match(p, /Vernon Crandall/);
+    assert.match(p, /Granville, NY/);
+    assert.match(p, /Slate Valley/);
+    assert.match(p, /NOT New York City, Brooklyn, Bronx, or Long Island/);
+    assert.match(p, /expeditiously/);
+    assert.match(p, /no slurs aimed at any group/);
+    assert.match(p, /Preserve every technical detail/);
+  }
 }
 
 // Junie Pell: backwoods moonshiner restyle.

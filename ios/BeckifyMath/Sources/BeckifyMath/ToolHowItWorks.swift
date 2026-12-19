@@ -818,7 +818,7 @@ public enum ToolHowItWorksCatalog {
         ),
 
         "spanishTranslator": ToolHowItWorks(
-            summary: "English ↔ Spanish, English ↔ French, with Tito, Lupita, Humberto, Mathieu, Steve, Bodie, Junie, Pearl, Sloane, Dre, Kaylee, Tyler, Gary, or Jaxon. Their 16-bit sprite stays up and bobs while audio plays.",
+            summary: "English ↔ Spanish, English ↔ French, with Tito, Lupita, Humberto, Mathieu, Steve, Bodie, Junie, Pearl, Sloane, Dre, Vernon, Kaylee, Tyler, Gary, or Jaxon. Their 16-bit sprite stays up and bobs while audio plays.",
             context: "Toolkit → Reference. Crew Talk — not a certified interpreter.",
             bullets: [
                 "Direction persists. English → Spanish hears English; Spanish → English hears Spanish; French → English hears Canadian French. Quick chips and Hey! stay. Mic audio stays local.",
