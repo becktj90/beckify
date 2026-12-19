@@ -129,9 +129,11 @@ router.post("/translate", async (req, res) => {
     const apiKey = process.env["OPENAI_API_KEY"];
     if (!apiKey) throw new MissingProviderKeyError("OPENAI_API_KEY");
 
+    const providerDeadlineAt = Date.now() + PROVIDER_TIMEOUT_MS;
     let detectedSource: AutoDetectedLanguage | null = null;
     if (autoRequested) {
-      detectedSource = await detectSourceLanguage(sourceText, apiKey, model);
+      const detectTimeoutMs = Math.min(8_000, Math.max(1_000, providerDeadlineAt - Date.now()));
+      detectedSource = await detectSourceLanguage(sourceText, apiKey, model, detectTimeoutMs);
       const resolved = detectedSource ? resolveAutoDirection(detectedSource, partnerLanguage) : null;
       if (!resolved) {
         refundBudget("text", clientKey, 1);
@@ -144,13 +146,20 @@ router.post("/translate", async (req, res) => {
     const { personaCrew, spanishCrew, frenchCrew, resolvedCrew } = resolveTranslateCrews(direction, body);
     const sourceTag = autoRequested ? (detectedSource as AutoDetectedLanguage) : sourceLanguage;
 
+    const remainingTimeoutMs = providerDeadlineAt - Date.now();
+    if (remainingTimeoutMs <= 0) {
+      const err = new Error("The translation provider timed out.");
+      err.name = "TimeoutError";
+      throw err;
+    }
+
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
-      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+      signal: AbortSignal.timeout(remainingTimeoutMs),
       body: JSON.stringify({
         model,
         temperature: personaCrew ? 0.6 : 0.75,
@@ -327,11 +336,11 @@ router.post("/translate/transcribe", async (req, res) => {
 });
 
 /** One tiny classifier call: "en" | "es" | "fr" (null when the provider reply is unusable). */
-async function detectSourceLanguage(sourceText: string, apiKey: string, model: string): Promise<AutoDetectedLanguage | null> {
+async function detectSourceLanguage(sourceText: string, apiKey: string, model: string, timeoutMs = PROVIDER_TIMEOUT_MS): Promise<AutoDetectedLanguage | null> {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       model,
       temperature: 0,

@@ -907,10 +907,13 @@ public enum SpanishTranslatorAPI {
     /// Voice transcription for Auto-detect. A custom `/api/translate` URL maps to `/api/translate/transcribe`
     /// on the same host; otherwise `{apiBase}/api/translate/transcribe`.
     public static func transcribeURL(customEndpoint: String?, apiBase: String? = defaultAPIBase) -> URL? {
-        if let custom = BeckifyVisionAPI.httpsBase(customEndpoint), let url = URL(string: custom) {
-            let absolute = url.absoluteString
-            if absolute.lowercased().hasSuffix("/api/translate") {
-                if let mapped = URL(string: absolute + "/transcribe") { return mapped }
+        if let custom = BeckifyVisionAPI.httpsBase(customEndpoint),
+           var components = URLComponents(string: custom) {
+            var trimmedPath = components.path
+            while trimmedPath.hasSuffix("/") { trimmedPath.removeLast() }
+            if trimmedPath.lowercased().hasSuffix("/api/translate") {
+                components.path = trimmedPath + "/transcribe"
+                if let mapped = components.url { return mapped }
             }
         }
         guard let base = BeckifyVisionAPI.httpsBase(apiBase), !base.isEmpty else { return nil }
@@ -1132,6 +1135,19 @@ public enum SpanishTranslatorAPI {
     /// Token only for a custom HTTPS endpoint; the default Beckify API gets none.
     public static func authorizationToken(customEndpoint: String?, token: String) -> String {
         guard BeckifyVisionAPI.httpsBase(customEndpoint) != nil else { return "" }
+        return token.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Token only when `url` actually targets the configured custom HTTPS host (never leaked to a fallback host).
+    public static func authorizationToken(for url: URL, customEndpoint: String?, token: String) -> String {
+        guard let custom = BeckifyVisionAPI.httpsBase(customEndpoint),
+              let customURL = URL(string: custom),
+              let customHost = customURL.host?.lowercased(),
+              let targetHost = url.host?.lowercased(),
+              customHost == targetHost,
+              customURL.port == url.port else {
+            return ""
+        }
         return token.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 

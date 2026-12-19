@@ -283,8 +283,17 @@ final class CrewTalkAutoDetectTests: XCTestCase {
             SpanishTranslatorAPI.transcribeURL(customEndpoint: "https://proxy.example.com/api/translate")?.absoluteString,
             "https://proxy.example.com/api/translate/transcribe"
         )
-        // Non-HTTPS or unrelated custom endpoints fall back to the default host.
+        XCTAssertEqual(
+            SpanishTranslatorAPI.transcribeURL(customEndpoint: "https://proxy.example.com/api/translate?key=abc")?.absoluteString,
+            "https://proxy.example.com/api/translate/transcribe?key=abc"
+        )
+        // Non-HTTPS or unrelated custom endpoints fall back to the default host without leaking custom tokens.
         XCTAssertEqual(SpanishTranslatorAPI.transcribeURL(customEndpoint: "http://insecure.example/api/translate")?.absoluteString, "https://api.beckify.com/api/translate/transcribe")
+        let fallbackURL = try XCTUnwrap(SpanishTranslatorAPI.transcribeURL(customEndpoint: "https://proxy.example.com/custom"))
+        XCTAssertEqual(fallbackURL.absoluteString, "https://api.beckify.com/api/translate/transcribe")
+        XCTAssertEqual(SpanishTranslatorAPI.authorizationToken(for: fallbackURL, customEndpoint: "https://proxy.example.com/custom", token: "secret"), "")
+        let proxyURL = try XCTUnwrap(SpanishTranslatorAPI.transcribeURL(customEndpoint: "https://proxy.example.com/api/translate?key=abc"))
+        XCTAssertEqual(SpanishTranslatorAPI.authorizationToken(for: proxyURL, customEndpoint: "https://proxy.example.com/api/translate?key=abc", token: "secret"), "secret")
         let obj = try object(try SpanishTranslatorAPI.transcribeRequestJSON(audioBase64: "QUJD"))
         XCTAssertEqual(obj["audioBase64"] as? String, "QUJD")
         XCTAssertEqual(obj["mimeType"] as? String, "audio/m4a")

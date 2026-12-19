@@ -2184,7 +2184,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
             )
         }
         let body = try SpanishTranslatorAPI.transcribeRequestJSON(audioBase64: audioBase64)
-        let auth = SpanishTranslatorAPI.authorizationToken(customEndpoint: customEndpoint, token: token)
+        let auth = SpanishTranslatorAPI.authorizationToken(for: url, customEndpoint: customEndpoint, token: token)
         do {
             let payload = try await BeckifyAIClient.postJSON(url: url, body: body, bearerToken: auth, timeout: 40)
             guard let text = SpanishTranslatorAPI.normalizeTranscribeText(payload) else {
