@@ -2,11 +2,12 @@ import SwiftUI
 import AVFoundation
 import Speech
 import Translation
+import NaturalLanguage
 import BeckifyMath
 import UniformTypeIdentifiers
 import UIKit
 
-/// Toolkit → Reference: Crew Talk. English ↔ Spanish, English → French, French → English, spoken by the person you pick.
+/// Toolkit → Reference: Crew Talk. English ↔ Spanish, English ↔ Canadian French, or Auto-detect, spoken by the person you pick.
 /// Person, line, and Speak. Dialect rewrite is a short helper. Clean/Jobsite is off this screen.
 struct SpanishTranslatorView: View {
     @Environment(\.scenePhase) private var scenePhase
@@ -15,7 +16,14 @@ struct SpanishTranslatorView: View {
     @AppStorage(SpanishVoiceMode.storageKey) private var voiceModeRaw = SpanishVoiceMode.jobsite.rawValue
     @AppStorage(SpanishTranslateDirection.storageKey) private var directionRaw = SpanishTranslateDirection.englishToSpanish.rawValue
     @AppStorage(CrewTalkMember.storageKey) private var crewRaw = CrewTalkMember.titoSolano.rawValue
+    /// Auto-detect: which language English comes out in, and one remembered helper per output language.
+    @AppStorage(CrewTalkPartnerLanguage.storageKey) private var partnerRaw = CrewTalkPartnerLanguage.spanish.rawValue
+    @AppStorage(CrewTalkAutoRosterState.englishStorageKey) private var autoEnglishCrewRaw = CrewTalkMember.bodieHale.rawValue
+    @AppStorage(CrewTalkAutoRosterState.spanishStorageKey) private var autoSpanishCrewRaw = CrewTalkMember.titoSolano.rawValue
+    @AppStorage(CrewTalkAutoRosterState.frenchStorageKey) private var autoFrenchCrewRaw = CrewTalkMember.mathieuTremblay.rawValue
     @State private var typedLine = ""
+    /// Set when Auto-detect (not a tap) moved the partner toggle, so the toggle's own reset does not run.
+    @State private var partnerChangeIsDetected = false
     @State private var customEndpoint = ""
     @State private var apiToken = ""
     @State private var showAdvanced = false
@@ -49,9 +57,53 @@ struct SpanishTranslatorView: View {
         nonmutating set { directionRaw = newValue.rawValue }
     }
 
+    private var partnerLanguage: CrewTalkPartnerLanguage {
+        get { CrewTalkPartnerLanguage.parse(partnerRaw) }
+        nonmutating set { partnerRaw = newValue.rawValue }
+    }
+
+    private var autoRoster: CrewTalkAutoRosterState {
+        get {
+            CrewTalkAutoRosterState(
+                englishRaw: autoEnglishCrewRaw,
+                spanishRaw: autoSpanishCrewRaw,
+                frenchRaw: autoFrenchCrewRaw
+            )
+        }
+        nonmutating set {
+            autoEnglishCrewRaw = newValue.english.rawValue
+            autoSpanishCrewRaw = newValue.spanish.rawValue
+            autoFrenchCrewRaw = newValue.french.rawValue
+        }
+    }
+
+    /// The concrete direction on screen. Manual directions are themselves; Auto is the last
+    /// resolved direction, or English → the partner language before anything has been heard.
+    private var activeDirection: SpanishTranslateDirection {
+        direction.isAuto ? (engine.resolvedDirection ?? partnerLanguage.englishDirection) : direction
+    }
+
+    /// The person on screen. In Auto it is the remembered helper for the language that comes out.
     private var crew: CrewTalkMember {
-        get { CrewTalkMember.parse(crewRaw) }
-        nonmutating set { crewRaw = newValue.rawValue }
+        get {
+            if direction.isAuto {
+                return autoRoster.member(for: activeDirection, partnerLanguage: partnerLanguage)
+            }
+            return CrewTalkMember.parse(crewRaw)
+        }
+        nonmutating set { selectCrew(newValue) }
+    }
+
+    /// A pick is remembered under its own language; manual directions also keep the single stored helper.
+    private func selectCrew(_ member: CrewTalkMember) {
+        var roster = autoRoster
+        roster.remember(member)
+        autoRoster = roster
+        if !direction.isAuto { crewRaw = member.rawValue }
+    }
+
+    private func syncAutoContext() {
+        engine.applyAutoContext(partner: partnerLanguage, roster: autoRoster)
     }
 
     var body: some View {
@@ -59,7 +111,7 @@ struct SpanishTranslatorView: View {
             toolID: .spanishTranslator,
             stickyAnswer: nil,
             copyText: copyText,
-            disclaimer: .designAidExtra(SpanishTranslatorAPI.disclaimer),
+            disclaimer: .designAidExtra(SpanishTranslatorAPI.disclaimer(direction: direction)),
             showsIdentityHeader: false,
             showsRelatedTools: false,
             showsKeyboardToolbar: false
@@ -125,6 +177,12 @@ struct SpanishTranslatorView: View {
             }
         }
         .onAppear {
+            if !direction.isAuto {
+                var roster = autoRoster
+                roster.remember(CrewTalkMember.parse(crewRaw), for: direction)
+                autoRoster = roster
+            }
+            syncAutoContext()
             alignCrewWithDirectionRoster()
             engine.applyVoiceMode(voiceMode, invalidateInFlight: false)
             engine.setDirection(direction)
@@ -134,8 +192,13 @@ struct SpanishTranslatorView: View {
         .onChange(of: voiceModeRaw) { _, raw in
             engine.applyVoiceMode(SpanishVoiceMode.parse(raw), invalidateInFlight: true)
         }
-        .onChange(of: crewRaw) { _, raw in
-            let next = CrewTalkMember.parse(raw)
+        .onChange(of: crew) { _, next in
+            syncAutoContext()
+            if direction.isAuto, next == engine.crew {
+                // Auto-detect already adopted this helper for the language it just resolved. Nothing to re-run.
+                helperSwitch.reset(crew: next)
+                return
+            }
             let source = heardLine
             let hasResult = !dockSpeakLine.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 || engine.phase == .translating
@@ -159,11 +222,37 @@ struct SpanishTranslatorView: View {
             lastAttentionPhrase = ""
             let next = SpanishTranslateDirection.parse(raw)
             alignCrewWithDirectionRoster(next)
+            syncAutoContext()
             engine.setDirection(next)
             engine.applyCrew(crew, invalidateInFlight: true)
             helperSwitchTask?.cancel()
             helperSwitch.reset(crew: engine.crew)
             cancelClip(clearNotice: true)
+        }
+        .onChange(of: partnerRaw) { _, raw in
+            // Detection moves the partner on its own; only a tap on the toggle resets the Auto result.
+            if partnerChangeIsDetected {
+                partnerChangeIsDetected = false
+                return
+            }
+            guard direction.isAuto, !raw.isEmpty else { return }
+            syncAutoContext()
+            helperSwitchTask?.cancel()
+            engine.resetAutoResolution()
+            helperSwitch.reset(crew: crew)
+            cancelClip(clearNotice: true)
+        }
+        .onChange(of: engine.autoResolutionID) { _, _ in
+            // The language the server (or Apple on-device ID) heard decides the partner and the helper on screen.
+            if let partner = engine.autoResolvedPartner, partnerRaw != partner.rawValue {
+                partnerChangeIsDetected = true
+                partnerRaw = partner.rawValue
+            }
+            var roster = autoRoster
+            roster.remember(engine.crew)
+            autoRoster = roster
+            helperSwitchTask?.cancel()
+            helperSwitch.reset(crew: engine.crew)
         }
         .onDisappear {
             helperSwitchTask?.cancel()
@@ -200,9 +289,11 @@ struct SpanishTranslatorView: View {
     /// English → Spanish is Tito, Lupita, and Humberto. Spanish → English is Bodie, Junie, Pearl, Sloane.
     private func alignCrewWithDirectionRoster(_ next: SpanishTranslateDirection? = nil) {
         let way = next ?? direction
+        // Auto keeps one remembered helper per language, always on its own roster.
+        if way.isAuto { return }
         let roster = CrewTalkMember.roster(for: way)
-        if !roster.contains(crew) {
-            crewRaw = CrewTalkMember.defaultMember(for: way).rawValue
+        if !roster.contains(CrewTalkMember.parse(crewRaw)) {
+            crewRaw = autoRoster.member(for: way).rawValue
         }
     }
 
@@ -217,7 +308,7 @@ struct SpanishTranslatorView: View {
         let heardEnglish = engine.englishText.trimmingCharacters(in: .whitespacesAndNewlines)
         let heardSpanish = engine.spanishText.trimmingCharacters(in: .whitespacesAndNewlines)
         let fallback = SpanishTranslatorAPI.dockFallbackLine(crew: crew, typed: typed)
-        if direction.listensInOtherLanguage {
+        if activeDirection.listensInOtherLanguage {
             return (heardEnglish, typed.isEmpty ? heardSpanish : typed, fallback)
         }
         return (typed.isEmpty ? heardEnglish : typed, heardSpanish, fallback)
@@ -228,7 +319,7 @@ struct SpanishTranslatorView: View {
         let pair = dockEnglishSpanish
         return SpanishTranslatorAPI.spokenAnswerForDock(
             crew: crew,
-            direction: direction,
+            direction: activeDirection,
             english: pair.english,
             spanish: pair.spanish,
             fallback: pair.fallback
@@ -240,7 +331,7 @@ struct SpanishTranslatorView: View {
         let pair = dockEnglishSpanish
         return SpanishTranslatorAPI.dialectHelperLine(
             crew: crew,
-            direction: direction,
+            direction: activeDirection,
             english: pair.english,
             spanish: pair.spanish,
             fallback: pair.fallback
@@ -345,7 +436,7 @@ struct SpanishTranslatorView: View {
         let pair = dockEnglishSpanish
         return SpanishTranslatorAPI.lineToSpeak(
             crew: crew,
-            direction: direction,
+            direction: activeDirection,
             english: pair.english,
             spanish: pair.spanish,
             fallback: pair.fallback
@@ -363,6 +454,7 @@ struct SpanishTranslatorView: View {
         helperSwitch.reset(crew: engine.crew)
         cancelClip(clearNotice: true)
         engine.applyVoiceMode(voiceMode, invalidateInFlight: false)
+        syncAutoContext()
         engine.setDirection(direction)
         engine.translateText(phrase, customEndpoint: customEndpoint, token: apiToken)
     }
@@ -408,6 +500,9 @@ struct SpanishTranslatorView: View {
 
     /// What the person said or typed, shown small above the answer.
     private var heardLine: String {
+        if direction.isAuto {
+            return engine.autoSourceText.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
         let heard = direction.listensInOtherLanguage ? engine.spanishText : engine.englishText
         return heard.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -518,6 +613,19 @@ struct SpanishTranslatorView: View {
                     .foregroundStyle(statusTone)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("spanishTranslator.phase")
+            }
+            if let badge = engine.detectedBadge {
+                Text(badge)
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.accent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Capsule(style: .continuous).fill(Theme.accent.opacity(0.16)))
+                    .overlay(Capsule(style: .continuous).stroke(Theme.accent.opacity(0.4), lineWidth: 1))
+                    .accessibilityLabel(badge)
+                    .accessibilityIdentifier(CrewTalkAccessibilityID.detectedDirection)
             }
             if !heardLine.isEmpty {
                 Text("“\(heardLine)”")
@@ -705,6 +813,7 @@ struct SpanishTranslatorView: View {
             submitTypedLine()
         } else {
             engine.applyVoiceMode(voiceMode, invalidateInFlight: false)
+            syncAutoContext()
             engine.setDirection(direction)
             engine.startListening(customEndpoint: customEndpoint, token: apiToken)
         }
@@ -766,15 +875,7 @@ struct SpanishTranslatorView: View {
     private var crewHelperBar: some View {
         VStack(alignment: .leading, spacing: crewIsCompact ? 6 : 8) {
             HStack(spacing: 8) {
-                Picker("Direction", selection: $directionRaw) {
-                    ForEach(SpanishTranslateDirection.allCases, id: \.rawValue) { way in
-                        // Three segments: compact labels so they fit a small iPhone.
-                        Text(way.compactLabel).tag(way.rawValue)
-                            .accessibilityLabel(way.uiLabel)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier(CrewTalkAccessibilityID.direction)
+                directionPicker
                 NavigationLink {
                     CrewTalkConversationView()
                 } label: {
@@ -787,6 +888,9 @@ struct SpanishTranslatorView: View {
                 .accessibilityLabel("Conversation")
                 .accessibilityHint("Two people take turns, or link two phones")
                 .accessibilityIdentifier(CrewTalkAccessibilityID.conversation)
+            }
+            if direction.isAuto {
+                partnerLanguageRow
             }
             HStack(spacing: 12) {
                 CrewTalkSprite(
@@ -815,9 +919,9 @@ struct SpanishTranslatorView: View {
             if showsHelperChips {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(CrewTalkMember.roster(for: direction), id: \.rawValue) { member in
+                        ForEach(CrewTalkMember.roster(for: activeDirection), id: \.rawValue) { member in
                             Button {
-                                crewRaw = member.rawValue
+                                selectCrew(member)
                             } label: {
                                 Text(member.firstName)
                                     .font(.system(size: 16, weight: .bold, design: .rounded))
@@ -851,6 +955,53 @@ struct SpanishTranslatorView: View {
         .padding(.top, Theme.Space.xs)
         .padding(.bottom, Theme.Space.sm)
         .background(Theme.background)
+    }
+
+    /// Five directions. Segmented with tight labels on normal sizes; a menu at accessibility sizes so nothing truncates.
+    @ViewBuilder
+    private var directionPicker: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            Picker("Direction", selection: $directionRaw) {
+                ForEach(SpanishTranslateDirection.allCases, id: \.rawValue) { way in
+                    Text(way.uiLabel).tag(way.rawValue)
+                }
+            }
+            .pickerStyle(.menu)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier(CrewTalkAccessibilityID.direction)
+        } else {
+            Picker("Direction", selection: $directionRaw) {
+                ForEach(SpanishTranslateDirection.allCases, id: \.rawValue) { way in
+                    Text(way.compactLabel.replacingOccurrences(of: " ", with: ""))
+                        .tag(way.rawValue)
+                        .accessibilityLabel(way.uiLabel)
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier(CrewTalkAccessibilityID.direction)
+        }
+    }
+
+    /// Auto-detect only: whether English comes out in Spanish or Canadian French.
+    /// Hearing Spanish or French moves this to that language on its own.
+    private var partnerLanguageRow: some View {
+        HStack(spacing: 8) {
+            Text("English →")
+                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .foregroundStyle(Theme.muted)
+                .lineLimit(1)
+                .fixedSize()
+            Picker("English comes out in", selection: $partnerRaw) {
+                ForEach(CrewTalkPartnerLanguage.allCases, id: \.rawValue) { language in
+                    Text(language.compactLabel).tag(language.rawValue)
+                        .accessibilityLabel(language.uiLabel)
+                }
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: 140)
+            .accessibilityIdentifier(CrewTalkAccessibilityID.partnerLanguage)
+            Spacer(minLength: 0)
+        }
     }
 
     private var advancedCard: some View {
@@ -1088,6 +1239,31 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
     /// English → Spanish by default. Recreated speech recognizer follows this.
     private(set) var direction: SpanishTranslateDirection = .englishToSpanish
 
+    // MARK: Auto-detect state
+    /// Which language English comes out in. Hearing Spanish or French moves it.
+    private(set) var partnerLanguage: CrewTalkPartnerLanguage = .spanish
+    /// Remembered helper per output language, sent as englishCrew / spanishCrew / frenchCrew.
+    private(set) var autoRoster = CrewTalkAutoRosterState()
+    /// The concrete direction the last Auto-detect turn resolved to. Nil until something is heard.
+    @Published private(set) var resolvedDirection: SpanishTranslateDirection?
+    /// "Detected: FR → EN" for the last Auto-detect result.
+    @Published private(set) var detectedBadge: String?
+    /// What was said or typed in Auto, before its language is known.
+    @Published private(set) var autoSourceText = ""
+    /// Bumped each time Auto-detect resolves a language, so the view can follow the partner and helper.
+    @Published private(set) var autoResolutionID: UInt64 = 0
+    private(set) var autoResolvedPartner: CrewTalkPartnerLanguage?
+    private var autoRecorder: AVAudioRecorder?
+    private var autoRecordingURL: URL?
+    private var autoTimeoutTask: Task<Void, Never>?
+    private var autoTranscribeTask: Task<Void, Never>?
+    private var pendingAutoOffline: (detected: String, direction: SpanishTranslateDirection)?
+
+    /// The direction text slots, dock lines, and voices follow: the manual direction, or Auto's resolved one.
+    var effectiveDirection: SpanishTranslateDirection {
+        direction.isAuto ? (resolvedDirection ?? partnerLanguage.englishDirection) : direction
+    }
+
     private var speechRecognizer: SFSpeechRecognizer?
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
@@ -1175,6 +1351,8 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
 
     /// Tito is not offered on Spanish → English, and English helpers are not offered the other way.
     private func snapCrewToRoster() {
+        // Auto keeps a helper per language; the view always hands a valid one.
+        guard !direction.isAuto else { return }
         let roster = CrewTalkMember.roster(for: direction)
         if !roster.contains(crew) {
             crew = CrewTalkMember.defaultMember(for: direction)
@@ -1190,14 +1368,44 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
     }
 
     func applyCrew(_ newCrew: CrewTalkMember, invalidateInFlight: Bool) {
-        let roster = CrewTalkMember.roster(for: direction)
-        let resolved = roster.contains(newCrew) ? newCrew : CrewTalkMember.defaultMember(for: direction)
+        let resolved: CrewTalkMember
+        if direction.isAuto {
+            resolved = newCrew
+        } else {
+            let roster = CrewTalkMember.roster(for: direction)
+            resolved = roster.contains(newCrew) ? newCrew : CrewTalkMember.defaultMember(for: direction)
+        }
         let changed = crew != resolved
         crew = resolved
         refreshVoice()
         if changed, invalidateInFlight {
             invalidateOutdatedWork(markCancelled: true)
         }
+    }
+
+    func applyAutoContext(partner: CrewTalkPartnerLanguage, roster: CrewTalkAutoRosterState) {
+        partnerLanguage = partner
+        autoRoster = roster
+    }
+
+    /// The person flipped English → ES/FR. Drop the last Auto result so the screen follows the new partner.
+    func resetAutoResolution() {
+        guard direction.isAuto else { return }
+        invalidateOutdatedWork(markCancelled: true)
+        resolvedDirection = nil
+        detectedBadge = nil
+        autoSourceText = ""
+        pendingAutoOffline = nil
+        englishText = ""
+        spanishText = ""
+        dialectLabel = ""
+        engineLabel = ""
+        errorMessage = nil
+        lastSuccessStatus = ""
+        lastAPIError = nil
+        phase = .ready
+        statusLabel = SpanishTranslatorAPI.statusReady
+        refreshVoice()
     }
 
     /// Switch direction. Stops the mic and any in-flight translate/speak so a flip
@@ -1210,6 +1418,10 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         invalidateOutdatedWork(markCancelled: true)
         pendingOnDeviceSource = ""
         direction = newDirection
+        resolvedDirection = nil
+        detectedBadge = nil
+        autoSourceText = ""
+        pendingAutoOffline = nil
         englishText = ""
         spanishText = ""
         dialectLabel = ""
@@ -1289,6 +1501,19 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         cancelSpeakPipeline(silence: true)
         translateTask?.cancel()
         translateTask = nil
+        if direction.isAuto {
+            // Auto records a short clip for cloud transcription instead of live on-device dictation.
+            englishText = ""
+            spanishText = ""
+            autoSourceText = ""
+            detectedBadge = nil
+            dialectLabel = ""
+            engineLabel = ""
+            lastSuccessStatus = ""
+            lastAPIError = nil
+            requestAutoRecordingPermission()
+            return
+        }
         if direction.listensInOtherLanguage {
             englishText = ""
         } else {
@@ -1322,6 +1547,10 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
     }
 
     func stopListening(translateAfter: Bool) {
+        if direction.isAuto, autoRecorder != nil {
+            finishAutoRecording(translateAfter: translateAfter)
+            return
+        }
         let source = sourceText.trimmingCharacters(in: .whitespacesAndNewlines)
         stopListeningInternal()
         if translateAfter, !source.isEmpty {
@@ -1358,9 +1587,18 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         let snapshotDirection = turnDirection
         let snapshotMode = turnVoiceMode
         let snapshotCrew = turnCrew
+        let snapshotPartner = partnerLanguage
+        let snapshotRoster = autoRoster
         let generation = translateGeneration
+        pendingAutoOffline = nil
 
-        if snapshotDirection.listensInOtherLanguage {
+        if snapshotDirection.isAuto {
+            // The language is unknown until the server answers; the answer fills the right slots.
+            autoSourceText = source
+            detectedBadge = nil
+            englishText = ""
+            spanishText = ""
+        } else if snapshotDirection.listensInOtherLanguage {
             spanishText = source
             englishText = ""
         } else {
@@ -1380,9 +1618,16 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
                     text: source,
                     customEndpoint: customEndpoint,
                     token: token,
-                    voiceMode: SpanishTranslatorAPI.translateVoiceMode(requested: snapshotMode, crew: snapshotCrew),
+                    voiceMode: SpanishTranslatorAPI.translateVoiceMode(
+                        requested: snapshotMode,
+                        crew: snapshotDirection.isAuto
+                            ? snapshotRoster.member(for: .auto, partnerLanguage: snapshotPartner)
+                            : snapshotCrew
+                    ),
                     direction: snapshotDirection,
-                    crew: snapshotCrew
+                    crew: snapshotCrew,
+                    partner: snapshotPartner,
+                    roster: snapshotRoster
                 )
                 try Task.checkCancellation()
                 guard generation == self.translateGeneration, self.turnID == generation else { return }
@@ -1414,12 +1659,19 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         let turn = onDeviceGeneration
         switch result {
         case .success(let payload):
-            let draft = SpanishTranslatorAPI.appleOnDeviceDraft(
+            var draft = SpanishTranslatorAPI.appleOnDeviceDraft(
                 translation: payload.text,
                 sourceText: pendingOnDeviceSource.isEmpty ? sourceText : pendingOnDeviceSource,
                 targetLanguageID: payload.targetLanguageID,
                 sourceLanguageID: payload.sourceLanguageID
             )
+            if let auto = pendingAutoOffline {
+                // Offline Auto-detect: keep the "Detected: XX → YY" badge from Apple's language ID.
+                draft.autoDetected = true
+                draft.detectedSource = auto.detected
+                draft.resolvedDirection = auto.direction
+                pendingAutoOffline = nil
+            }
             if let api = lastAPIError, !api.isEmpty {
                 errorMessage = "Beckify AI unavailable — used on-device Apple Translation. (\(api))"
             } else {
@@ -1427,6 +1679,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
             }
             finishWithDraft(draft, successStatus: SpanishTranslatorAPI.statusOnDevice, turn: turn)
         case .failure(let error):
+            pendingAutoOffline = nil
             phase = .failed
             statusLabel = SpanishTranslatorAPI.statusFailed
             engineLabel = ""
@@ -1449,7 +1702,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         // Snapshot the person on screen. A Speak tap is not a translate turn,
         // and turnCrew would otherwise stay the last translation's helper.
         turnCrew = crew
-        turnDirection = direction
+        turnDirection = effectiveDirection
         turnVoiceMode = voiceMode
         speakResult(trimmed, preferNeural: true, language: language)
     }
@@ -1457,7 +1710,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
     private func currentDockSpokenAnswer() -> String {
         SpanishTranslatorAPI.spokenAnswerForDock(
             crew: crew,
-            direction: direction,
+            direction: effectiveDirection,
             english: englishText,
             spanish: spanishText,
             fallback: resultText
@@ -1467,7 +1720,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
     private func currentLineToSpeak() -> String {
         SpanishTranslatorAPI.lineToSpeak(
             crew: crew,
-            direction: direction,
+            direction: effectiveDirection,
             english: englishText,
             spanish: spanishText,
             fallback: resultText
@@ -1484,7 +1737,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         guard !text.isEmpty else { return }
         allowAppleSpeakFallback = true
         turnCrew = crew
-        turnDirection = direction
+        turnDirection = effectiveDirection
         turnVoiceMode = voiceMode
         cancelSpeakPipeline(silence: true)
         let generation = speakGeneration
@@ -1523,6 +1776,9 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
     }
 
     private func stopListeningInternal() {
+        autoTranscribeTask?.cancel()
+        autoTranscribeTask = nil
+        discardAutoRecording()
         if audioEngine.isRunning {
             audioEngine.stop()
             audioEngine.inputNode.removeTap(onBus: 0)
@@ -1558,10 +1814,20 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         direction: SpanishTranslateDirection
     ) {
         if #available(iOS 18.0, *) {
+            var armedDirection = direction
+            if direction.isAuto {
+                // Offline Auto-detect: Apple's on-device language ID picks the concrete direction.
+                let detected = Self.detectLanguageOffline(source)
+                armedDirection = SpanishTranslateDirection.auto.resolvedDirection(
+                    detectedSource: detected,
+                    partnerLanguage: partnerLanguage
+                )
+                pendingAutoOffline = (detected: detected, direction: armedDirection)
+            }
             phase = .translating
             statusLabel = "Translating on device…"
             engineLabel = "Apple Translation…"
-            onDeviceDirection = direction
+            onDeviceDirection = armedDirection
             pendingOnDeviceSource = source
             onDeviceGeneration = turn
             onDeviceRequestID &+= 1
@@ -1575,6 +1841,8 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
 
     private func finishWithDraft(_ draft: SpanishTranslationDraft, successStatus: String, turn: UInt64) {
         guard turn == turnID, turn == translateGeneration else { return }
+        // Auto-detect: switch to the language it heard, and that language's helper, before anything is spoken.
+        if turnDirection.isAuto { adoptAutoResolution(draft) }
         // Show translated text immediately while voice still prepares.
         applyDraft(draft)
         lastSuccessStatus = successStatus
@@ -1599,15 +1867,42 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
     }
 
     private var sourceText: String {
-        direction.listensInOtherLanguage ? spanishText : englishText
+        effectiveDirection.listensInOtherLanguage ? spanishText : englishText
     }
 
     private var resultText: String {
-        direction.listensInOtherLanguage ? englishText : spanishText
+        effectiveDirection.listensInOtherLanguage ? englishText : spanishText
+    }
+
+    /// Resolve Auto-detect to a concrete direction and switch the on-screen helper, partner, and voice to it.
+    private func adoptAutoResolution(_ draft: SpanishTranslationDraft) {
+        let concrete: SpanishTranslateDirection
+        if let resolved = draft.resolvedDirection, !resolved.isAuto {
+            concrete = resolved
+        } else {
+            concrete = SpanishTranslateDirection.auto.resolvedDirection(
+                detectedSource: draft.detectedSource ?? draft.sourceLanguage,
+                partnerLanguage: partnerLanguage
+            )
+        }
+        autoResolvedPartner = CrewTalkPartnerLanguage.fromDetectedSource(concrete.sourceLanguage)
+        if let partner = autoResolvedPartner { partnerLanguage = partner }
+        let member = autoRoster.member(
+            resolvedCrew: draft.resolvedCrew ?? draft.personaCrew,
+            direction: concrete,
+            partnerLanguage: partnerLanguage
+        )
+        resolvedDirection = concrete
+        turnDirection = concrete
+        crew = member
+        turnCrew = member
+        refreshVoice()
+        autoResolutionID &+= 1
     }
 
     private func applyDraft(_ draft: SpanishTranslationDraft) {
-        let targetEnglish = draft.resultLanguageLabel == "English" || direction.listensInOtherLanguage
+        let targetEnglish = draft.resultLanguageLabel == "English" || turnDirection.listensInOtherLanguage
+        detectedBadge = direction.isAuto ? draft.detectedDirectionBadge : nil
         if targetEnglish {
             englishText = SpanishTranslatorAPI.englishResultLine(draft: draft, crew: turnCrew)
             if spanishText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -1726,8 +2021,189 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         }
     }
 
+    // MARK: - Auto-detect recording
+
+    /// Offline language ID for typed Auto-detect text. English is the default; Spanish and French switch the direction.
+    private static func detectLanguageOffline(_ text: String) -> String {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.languageConstraints = [.english, .spanish, .french]
+        recognizer.processString(text)
+        switch recognizer.dominantLanguage {
+        case .spanish: return "es"
+        case .french: return "fr"
+        default: return "en"
+        }
+    }
+
+    private func requestAutoRecordingPermission() {
+        let turn = turnID
+        AVAudioApplication.requestRecordPermission { [weak self] granted in
+            Task { @MainActor in
+                guard let self, self.turnID == turn else { return }
+                if granted {
+                    self.beginAutoRecording()
+                } else {
+                    self.phase = .failed
+                    self.statusLabel = "Microphone blocked"
+                    self.errorMessage = "Enable the Microphone for Beckify in Settings, or type the line."
+                }
+            }
+        }
+    }
+
+    /// 16 kHz mono AAC in the temporary directory. The file is deleted as soon as it is read or abandoned.
+    private func beginAutoRecording() {
+        discardAutoRecording()
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetooth])
+            try session.setActive(true, options: .notifyOthersOnDeactivation)
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("crewtalk-auto-\(UUID().uuidString).m4a")
+            let settings: [String: Any] = [
+                AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
+                AVSampleRateKey: 16_000.0,
+                AVNumberOfChannelsKey: 1,
+                AVEncoderAudioQualityKey: AVAudioQuality.medium.rawValue,
+                AVEncoderBitRateKey: 32_000,
+            ]
+            let recorder = try AVAudioRecorder(url: url, settings: settings)
+            guard recorder.prepareToRecord(), recorder.record() else {
+                try? FileManager.default.removeItem(at: url)
+                deactivateRecordingSession()
+                phase = .failed
+                statusLabel = "Mic failed"
+                errorMessage = SpanishTranslatorAPI.speechUnavailableMessage(direction: .auto)
+                return
+            }
+            autoRecorder = recorder
+            autoRecordingURL = url
+        } catch {
+            deactivateRecordingSession()
+            phase = .failed
+            statusLabel = "Audio session failed"
+            errorMessage = error.localizedDescription
+            return
+        }
+        phase = .listening
+        statusLabel = SpanishTranslatorAPI.statusListeningAuto
+        let turn = turnID
+        autoTimeoutTask?.cancel()
+        autoTimeoutTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(SpanishTranslatorAPI.autoRecordMaxSeconds) * 1_000_000_000)
+            guard !Task.isCancelled, let self, self.turnID == turn, self.phase == .listening else { return }
+            self.stopListening(translateAfter: true)
+        }
+    }
+
+    /// Stops the recorder, reads the clip, and deletes the file right away.
+    private func takeAutoRecordingClip() -> Data? {
+        autoTimeoutTask?.cancel()
+        autoTimeoutTask = nil
+        let recorder = autoRecorder
+        let url = autoRecordingURL
+        autoRecorder = nil
+        autoRecordingURL = nil
+        recorder?.stop()
+        deactivateRecordingSession()
+        guard let url else { return nil }
+        defer { try? FileManager.default.removeItem(at: url) }
+        return try? Data(contentsOf: url)
+    }
+
+    /// Abandon a recording without sending it.
+    private func discardAutoRecording() {
+        autoTimeoutTask?.cancel()
+        autoTimeoutTask = nil
+        guard autoRecorder != nil || autoRecordingURL != nil else { return }
+        autoRecorder?.stop()
+        autoRecorder = nil
+        if let url = autoRecordingURL { try? FileManager.default.removeItem(at: url) }
+        autoRecordingURL = nil
+        deactivateRecordingSession()
+    }
+
+    /// Release the record session so Speak can take the loud playback session back.
+    private func deactivateRecordingSession() {
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    private func finishAutoRecording(translateAfter: Bool) {
+        let clip = takeAutoRecordingClip()
+        guard translateAfter else {
+            phase = .ready
+            statusLabel = SpanishTranslatorAPI.statusReady
+            return
+        }
+        guard let clip, clip.count >= SpanishTranslatorAPI.autoRecordMinBytes else {
+            phase = .failed
+            statusLabel = SpanishTranslatorAPI.statusTranscribeFailed
+            errorMessage = "No speech was heard in the recording." + SpanishTranslatorAPI.autoTranscribeRetryHint
+            return
+        }
+        guard clip.count <= SpanishTranslatorAPI.maxTranscribeAudioBytes else {
+            phase = .failed
+            statusLabel = SpanishTranslatorAPI.statusTranscribeFailed
+            errorMessage = "That recording was too long." + SpanishTranslatorAPI.autoTranscribeRetryHint
+            return
+        }
+        phase = .finishingTranscript
+        statusLabel = SpanishTranslatorAPI.statusTranscribing
+        let endpoint = pendingCustomEndpoint
+        let token = pendingToken
+        let turn = turnID
+        let audioBase64 = clip.base64EncodedString()
+        autoTranscribeTask?.cancel()
+        autoTranscribeTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let text = try await Self.postTranscribe(audioBase64: audioBase64, customEndpoint: endpoint, token: token)
+                try Task.checkCancellation()
+                guard turn == self.turnID, self.phase == .finishingTranscript else { return }
+                self.autoTranscribeTask = nil
+                self.translateText(text, customEndpoint: endpoint, token: token)
+            } catch is CancellationError {
+                return
+            } catch {
+                guard turn == self.turnID, self.phase == .finishingTranscript else { return }
+                self.autoTranscribeTask = nil
+                let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                self.phase = .failed
+                self.statusLabel = SpanishTranslatorAPI.statusTranscribeFailed
+                self.errorMessage = message + SpanishTranslatorAPI.autoTranscribeRetryHint
+            }
+        }
+    }
+
+    /// POSTs the short clip to `/api/translate/transcribe`. Nothing is kept server-side or on disk.
+    private static func postTranscribe(audioBase64: String, customEndpoint: String, token: String) async throws -> String {
+        guard let url = SpanishTranslatorAPI.transcribeURL(customEndpoint: customEndpoint) else {
+            throw VisionHTTPError(
+                status: 0,
+                message: "Transcription needs an HTTPS endpoint. Leave the custom URL blank to use api.beckify.com."
+            )
+        }
+        let body = try SpanishTranslatorAPI.transcribeRequestJSON(audioBase64: audioBase64)
+        let auth = SpanishTranslatorAPI.authorizationToken(customEndpoint: customEndpoint, token: token)
+        do {
+            let payload = try await BeckifyAIClient.postJSON(url: url, body: body, bearerToken: auth, timeout: 40)
+            guard let text = SpanishTranslatorAPI.normalizeTranscribeText(payload) else {
+                throw VisionHTTPError(status: 422, message: "No speech was heard in the recording.")
+            }
+            return text
+        } catch let error as VisionHTTPError {
+            let message = SpanishTranslatorAPI.formatTranscribeError(
+                status: error.status,
+                message: error.message,
+                endpoint: url.absoluteString
+            )
+            throw VisionHTTPError(status: error.status, message: message)
+        }
+    }
+
     private func refreshVoice() {
-        let family = SpanishTranslatorAPI.speakLanguageForDirection(direction)
+        // Auto speaks whichever language the on-screen helper speaks.
+        let family = direction.isAuto ? crew.speakLanguage : SpanishTranslatorAPI.speakLanguageForDirection(direction)
         let wantEnglish = family == "en"
         let wantFrench = family == "fr"
         let preferFemale = crew.prefersFemaleDeviceVoice
@@ -2086,7 +2562,9 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         token: String,
         voiceMode: SpanishVoiceMode,
         direction: SpanishTranslateDirection,
-        crew: CrewTalkMember
+        crew: CrewTalkMember,
+        partner: CrewTalkPartnerLanguage = .spanish,
+        roster: CrewTalkAutoRosterState = CrewTalkAutoRosterState()
     ) async throws -> SpanishTranslationDraft {
         guard let url = SpanishTranslatorAPI.translateURL(customEndpoint: customEndpoint) else {
             throw VisionHTTPError(
@@ -2099,7 +2577,13 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
             sourceLanguage: direction.sourceLanguage,
             targetLanguage: direction.targetLanguage,
             voiceMode: voiceMode,
-            crew: (direction.listensInOtherLanguage || crew == .humbertoArismendi || crew.speakLanguage == "fr") ? crew : nil
+            crew: direction.isAuto
+                ? nil
+                : ((direction.listensInOtherLanguage || crew == .humbertoArismendi || crew.speakLanguage == "fr") ? crew : nil),
+            partnerLanguage: direction.isAuto ? partner : nil,
+            englishCrew: direction.isAuto ? roster.english : nil,
+            spanishCrew: direction.isAuto ? roster.spanish : nil,
+            frenchCrew: direction.isAuto ? roster.french : nil
         )
         let auth = SpanishTranslatorAPI.authorizationToken(customEndpoint: customEndpoint, token: token)
         do {
@@ -2110,7 +2594,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
                 timeout: 30
             )
             guard let draft = SpanishTranslatorAPI.normalizeDraft(payload, fallbackSource: text) else {
-                let noun = direction.listensInOtherLanguage ? "English" : (direction == .englishToFrench ? "French" : "Spanish")
+                let noun = direction.isAuto ? "translated" : (direction.listensInOtherLanguage ? "English" : (direction == .englishToFrench ? "French" : "Spanish"))
                 throw VisionHTTPError(status: 200, message: "Translate returned no \(noun) text.")
             }
             return draft

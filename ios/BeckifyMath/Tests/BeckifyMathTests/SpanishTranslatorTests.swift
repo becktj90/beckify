@@ -1812,7 +1812,7 @@ final class MontrealFrenchCrewTests: XCTestCase {
         // Existing labels unchanged.
         XCTAssertEqual(SpanishTranslateDirection.englishToFrench.uiLabel, "English → French")
         XCTAssertEqual(SpanishTranslateDirection.spanishToEnglish.compactLabel, "ES → EN")
-        XCTAssertEqual(SpanishTranslateDirection.allCases.count, 4)
+        XCTAssertEqual(SpanishTranslateDirection.allCases.count, 5)
     }
 
     func testFrenchToEnglishUsesCanadianFrenchDictation() {

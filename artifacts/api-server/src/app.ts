@@ -68,6 +68,8 @@ app.use(cors({
 app.use("/api/analyze-tdr", express.json({ limit: "12mb" }));
 app.use("/api/analyze-nameplate", express.json({ limit: "12mb" }));
 app.use("/api/analyze-panel", express.json({ limit: "12mb" }));
+// Auto-detect voice clips arrive as short base64 audio (4 MB decoded max).
+app.use("/api/translate/transcribe", express.json({ limit: "6mb" }));
 app.use(express.json({ limit: "64kb" }));
 app.use(express.urlencoded({ extended: true, limit: "64kb" }));
 

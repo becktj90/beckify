@@ -821,7 +821,7 @@ public enum ToolHowItWorksCatalog {
             summary: "English ↔ Spanish, English ↔ French, with Tito, Lupita, Humberto, Mathieu, Steve, Bodie, Junie, Pearl, Sloane, Dre, Vernon, Kaylee, Tyler, Gary, or Jaxon. Their 16-bit sprite stays up and bobs while audio plays.",
             context: "Toolkit → Reference. Crew Talk — not a certified interpreter.",
             bullets: [
-                "Direction persists. English → Spanish hears English; Spanish → English hears Spanish; French → English hears Canadian French. Quick chips and Hey! stay. Mic audio stays local.",
+                "English → Spanish, Spanish → English, French → English, or Auto. Quick chips and Hey! stay. Mic stays local; Auto sends a short clip to api.beckify.com, then drops it.",
                 "Tito, Lupita, and Humberto speak Spanish. Mathieu and Steve speak Montréal French; the rest speak English. Speak plays their line, not the raw text.",
                 "The dock shows the other language. Cuban, Mexican, and Venezuelan Spanish included.",
                 "Speak posts that voice to /api/speak (eleven_v3). The sprite swaps idle and talk while audio plays, then stops. Apple voice if cloud TTS fails.",

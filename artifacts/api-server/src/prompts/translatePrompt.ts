@@ -539,3 +539,111 @@ translation must be the French text to speak — full of attitude, nothing else.
 export function frenchCrewSystemPrompt(crew: FrenchCrew): string {
   return crew === "steveGagnon" ? TRANSLATE_MONTREAL_FRENCH_VULGAR_SYSTEM_PROMPT : TRANSLATE_MONTREAL_FRENCH_SYSTEM_PROMPT;
 }
+
+// ---------------------------------------------------------------------------
+// Auto-detect (Crew Talk "Auto" direction)
+// ---------------------------------------------------------------------------
+
+export type AutoDetectedLanguage = "en" | "es" | "fr";
+export type AutoPartnerLanguage = "es" | "fr";
+export type AutoResolvedDirection = "en-to-es" | "es-to-en" | "en-to-fr" | "fr-to-en";
+
+/** True when the client asked the server to detect the spoken/typed language. */
+export function isAutoTranslateRequest(
+  sourceLanguage: unknown,
+  direction?: unknown,
+): boolean {
+  for (const raw of [sourceLanguage, direction]) {
+    if (typeof raw !== "string") continue;
+    const folded = raw.trim().toLowerCase().replace(/_/g, "-");
+    if (folded === "auto" || folded === "auto-detect" || folded === "autodetect") return true;
+  }
+  return false;
+}
+
+/**
+ * Which language English translates into in Auto mode. Defaults to Spanish.
+ * `targetLanguage` is only a fallback when `partnerLanguage` is omitted.
+ */
+export function normalizePartnerLanguage(partnerLanguage: unknown, targetLanguage?: unknown): AutoPartnerLanguage {
+  for (const raw of [partnerLanguage, targetLanguage]) {
+    if (typeof raw !== "string" || !raw.trim()) continue;
+    const primary = languagePrimary(raw);
+    if (primary === "fr") return "fr";
+    if (primary === "es") return "es";
+    // An explicit but unsupported partnerLanguage falls through to the default.
+    if (raw === partnerLanguage) return "es";
+  }
+  return "es";
+}
+
+/** Maps a detected source language (and the partner language for English) to a concrete direction. */
+export function resolveAutoDirection(
+  detected: string,
+  partnerLanguage: unknown = "es",
+): { detectedSource: AutoDetectedLanguage; direction: AutoResolvedDirection; targetLanguage: "en" | AutoPartnerLanguage } | null {
+  const primary = languagePrimary(String(detected ?? ""));
+  if (primary === "es") return { detectedSource: "es", direction: "es-to-en", targetLanguage: "en" };
+  if (primary === "fr") return { detectedSource: "fr", direction: "fr-to-en", targetLanguage: "en" };
+  if (primary === "en") {
+    const partner = normalizePartnerLanguage(partnerLanguage);
+    return partner === "fr"
+      ? { detectedSource: "en", direction: "en-to-fr", targetLanguage: "fr" }
+      : { detectedSource: "en", direction: "en-to-es", targetLanguage: "es" };
+  }
+  return null;
+}
+
+export const AUTO_DETECT_LANGUAGE_SYSTEM_PROMPT = `You classify the language of short spoken or typed electrical-jobsite phrases. Reply with ONLY a JSON object: {"language":"en"} or {"language":"es"} or {"language":"fr"}.
+- "en": English, including blunt field English and trade slang.
+- "es": Spanish, including Mexican, Cuban, South Florida and other Latin American jobsite slang, even with English loanwords such as "breaker", "conduit", "panel", "wire".
+- "fr": Canadian French (Québécois, Montréal French, joual), including sacres (tabarnak, câlisse, ostie, crisse) and anglicisms such as "breaker", "pantoute", "faque", "chu", "asteure", "icitte". Standard French also counts as "fr".
+Decide by the grammar and the majority of the words, not by a single borrowed English word. If a phrase mixes languages, answer with the language of the sentence structure. Never translate, never explain, never answer anything else.`;
+
+/** Parses the classifier reply. Accepts fr-CA / es-MX style tags; returns null when unusable. */
+export function parseDetectedLanguageJSON(content: unknown): AutoDetectedLanguage | null {
+  if (typeof content !== "string") return null;
+  try {
+    const trimmed = content.trim();
+    const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    const source = fenced ? fenced[1] : trimmed;
+    const start = source.indexOf("{");
+    const end = source.lastIndexOf("}");
+    const json = start >= 0 && end >= 0 ? source.slice(start, end + 1) : source;
+    const obj = JSON.parse(json) as Record<string, unknown>;
+    const raw = obj.language ?? obj.lang ?? obj.detectedLanguage;
+    if (typeof raw !== "string") return null;
+    const primary = languagePrimary(raw);
+    if (primary === "en" || primary === "es" || primary === "fr") return primary;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export interface TranslateCrewFields {
+  crew?: unknown;
+  englishCrew?: unknown;
+  spanishCrew?: unknown;
+  frenchCrew?: unknown;
+}
+
+/**
+ * Picks the persona for the output language of a resolved direction.
+ * Per-language fields win and fall back to the legacy single `crew` field.
+ */
+export function resolveTranslateCrews(direction: TranslateDirection, body: TranslateCrewFields): {
+  personaCrew: EnglishCrew | null;
+  spanishCrew: SpanishCrew | null;
+  frenchCrew: FrenchCrew;
+  resolvedCrew: string | null;
+} {
+  const personaCrew = (direction === "es-to-en" || direction === "fr-to-en")
+    ? normalizeEnglishCrew(body.englishCrew ?? body.crew)
+    : null;
+  const spanishCrew = direction === "en-to-es" ? normalizeSpanishCrew(body.spanishCrew ?? body.crew) : null;
+  // Missing / unknown crew on en-to-fr is the professional Montréal character.
+  const frenchCrew = direction === "en-to-fr" ? normalizeFrenchCrew(body.frenchCrew ?? body.crew) : "mathieuTremblay";
+  const resolvedCrew = personaCrew ?? spanishCrew ?? (direction === "en-to-fr" ? frenchCrew : null);
+  return { personaCrew, spanishCrew, frenchCrew, resolvedCrew };
+}

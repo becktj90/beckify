@@ -318,6 +318,9 @@ public enum SpanishVoiceMode: String, CaseIterable, Codable, Sendable {
 
 /// Which way Spanish Translator runs. English → Spanish stays the default.
 public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
+    /// Auto-detect: the server (or Apple on-device language ID) hears English, Spanish, or Canadian French
+    /// and resolves one of the four concrete directions. Never the stored default.
+    case auto
     case englishToSpanish
     case spanishToEnglish
     /// English -> Montréal French, spoken by Mathieu Tremblay (professional) or Steve Gagnon (vulgar).
@@ -329,6 +332,7 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
 
     public var uiLabel: String {
         switch self {
+        case .auto: return "Auto-detect"
         case .englishToSpanish: return "English → Spanish"
         case .spanishToEnglish: return "Spanish → English"
         case .englishToFrench: return "English → French"
@@ -339,6 +343,7 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
     /// Short label for the three-segment picker so it fits a small iPhone.
     public var compactLabel: String {
         switch self {
+        case .auto: return "Auto"
         case .englishToSpanish: return "EN → ES"
         case .spanishToEnglish: return "ES → EN"
         case .englishToFrench: return "EN → FR"
@@ -349,6 +354,7 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
     /// BCP-47-ish tag sent as `sourceLanguage`.
     public var sourceLanguage: String {
         switch self {
+        case .auto: return "auto"
         case .englishToSpanish, .englishToFrench: return "en"
         case .spanishToEnglish: return "es"
         case .frenchToEnglish: return "fr"
@@ -358,6 +364,7 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
     /// BCP-47-ish tag sent as `targetLanguage`.
     public var targetLanguage: String {
         switch self {
+        case .auto: return "auto"
         case .englishToSpanish: return "es"
         case .spanishToEnglish, .frenchToEnglish: return "en"
         case .englishToFrench: return "fr"
@@ -366,6 +373,48 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
 
     /// `/api/speak` `language` and the Apple fallback voice family.
     public var speakLanguage: String { targetLanguage }
+
+    /// True for Auto-detect, whose concrete direction is only known after the language is heard.
+    public var isAuto: Bool { self == .auto }
+
+    /// The concrete direction for a detected source language. Non-auto directions return themselves.
+    /// English goes to `partnerLanguage`; an unknown source is treated as English.
+    public func resolvedDirection(
+        detectedSource: String?,
+        partnerLanguage: CrewTalkPartnerLanguage = .spanish
+    ) -> SpanishTranslateDirection {
+        guard isAuto else { return self }
+        let primary = (detectedSource ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "_", with: "-")
+            .split(separator: "-").first.map(String.init) ?? ""
+        switch primary {
+        case "es": return .spanishToEnglish
+        case "fr": return .frenchToEnglish
+        default: return partnerLanguage.englishDirection
+        }
+    }
+
+    /// "Detected: FR → EN" for a concrete direction; plain "Auto" for `.auto` itself.
+    public var compactDetectedLabel: String {
+        isAuto ? compactLabel : "Detected: \(compactLabel)"
+    }
+
+    /// Strict parse of a server `resolvedDirection` (`en-to-es`, `fr-to-en`, ...). Nil for anything else, including `auto`.
+    public static func parseResolved(_ raw: String?) -> SpanishTranslateDirection? {
+        let folded = (raw ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "_", with: "-")
+        switch folded {
+        case "en-to-es", "en-es", "englishtospanish": return .englishToSpanish
+        case "es-to-en", "es-en", "spanishtoenglish": return .spanishToEnglish
+        case "en-to-fr", "en-fr", "englishtofrench": return .englishToFrench
+        case "fr-to-en", "fr-en", "frenchtoenglish": return .frenchToEnglish
+        default: return nil
+        }
+    }
 
     /// True only for Spanish → English (the source is Spanish specifically).
     public var listensInSpanish: Bool { self == .spanishToEnglish }
@@ -383,6 +432,8 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
             .lowercased()
             .replacingOccurrences(of: "_", with: "-")
         switch folded {
+        case "auto", "auto-detect", "autodetect":
+            return .auto
         case "spanishtoenglish", "es-en", "es→en", "reverse", "spanish-to-english":
             return .spanishToEnglish
         case "englishtofrench", "en-fr", "en→fr", "english-to-french":
@@ -392,6 +443,183 @@ public enum SpanishTranslateDirection: String, CaseIterable, Codable, Sendable {
         default:
             return .englishToSpanish
         }
+    }
+}
+
+/// What English translates into when Auto-detect hears English.
+public enum CrewTalkPartnerLanguage: String, CaseIterable, Codable, Sendable {
+    case spanish = "es"
+    case french = "fr"
+
+    public static let storageKey = "spanishTranslator.autoPartnerLanguage"
+
+    public var compactLabel: String {
+        switch self {
+        case .spanish: return "ES"
+        case .french: return "FR"
+        }
+    }
+
+    public var uiLabel: String {
+        switch self {
+        case .spanish: return "Spanish"
+        case .french: return "French"
+        }
+    }
+
+    /// The concrete direction English takes for this partner.
+    public var englishDirection: SpanishTranslateDirection {
+        switch self {
+        case .spanish: return .englishToSpanish
+        case .french: return .englishToFrench
+        }
+    }
+
+    /// `es`, `es-MX`, `fr`, `fr-CA`, `spanish`, `french`. Anything else defaults to Spanish.
+    public static func parse(_ raw: String?) -> CrewTalkPartnerLanguage {
+        let folded = (raw ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "_", with: "-")
+        let primary = folded.split(separator: "-").first.map(String.init) ?? ""
+        switch primary {
+        case "fr", "french": return .french
+        default: return .spanish
+        }
+    }
+
+    /// `EN` / `ES` / `FR` for a language tag; nil for anything else.
+    static func shortCode(_ raw: String?) -> String? {
+        let folded = (raw ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "_", with: "-")
+        let primary = folded.split(separator: "-").first.map(String.init) ?? ""
+        return ["en", "es", "fr"].contains(primary) ? primary.uppercased() : nil
+    }
+
+    /// The partner implied by a detected source: Spanish or French speech switches the partner; English leaves it alone (nil).
+    public static func fromDetectedSource(_ raw: String?) -> CrewTalkPartnerLanguage? {
+        let folded = (raw ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "_", with: "-")
+        switch folded.split(separator: "-").first.map(String.init) ?? "" {
+        case "es": return .spanish
+        case "fr": return .french
+        default: return nil
+        }
+    }
+}
+
+/// Remembers one helper per output language so Auto-detect can voice whichever language it hears.
+public struct CrewTalkAutoRosterState: Equatable, Codable, Sendable {
+    public static let englishStorageKey = "crewTalk.auto.englishCrew"
+    public static let spanishStorageKey = "crewTalk.auto.spanishCrew"
+    public static let frenchStorageKey = "crewTalk.auto.frenchCrew"
+
+    public var english: CrewTalkMember
+    public var spanish: CrewTalkMember
+    public var french: CrewTalkMember
+
+    public init(
+        english: CrewTalkMember = .bodieHale,
+        spanish: CrewTalkMember = .titoSolano,
+        french: CrewTalkMember = .mathieuTremblay
+    ) {
+        self.english = CrewTalkAutoRosterState.valid(english, language: "en")
+        self.spanish = CrewTalkAutoRosterState.valid(spanish, language: "es")
+        self.french = CrewTalkAutoRosterState.valid(french, language: "fr")
+    }
+
+    public init(englishRaw: String?, spanishRaw: String?, frenchRaw: String?) {
+        self.init(
+            english: englishRaw.map(CrewTalkMember.parse) ?? .bodieHale,
+            spanish: spanishRaw.map(CrewTalkMember.parse) ?? .titoSolano,
+            french: frenchRaw.map(CrewTalkMember.parse) ?? .mathieuTremblay
+        )
+    }
+
+    private static func valid(_ member: CrewTalkMember, language: String) -> CrewTalkMember {
+        if member.speakLanguage == language { return member }
+        switch language {
+        case "es": return .titoSolano
+        case "fr": return .mathieuTremblay
+        default: return .bodieHale
+        }
+    }
+
+    /// Output language (`en` / `es` / `fr`) a concrete direction speaks. `.auto` speaks the partner language.
+    public static func outputLanguage(
+        direction: SpanishTranslateDirection,
+        partnerLanguage: CrewTalkPartnerLanguage = .spanish
+    ) -> String {
+        switch direction {
+        case .auto: return partnerLanguage.rawValue
+        case .englishToSpanish: return "es"
+        case .englishToFrench: return "fr"
+        case .spanishToEnglish, .frenchToEnglish: return "en"
+        }
+    }
+
+    /// The remembered helper for the language this direction speaks.
+    public func member(
+        for direction: SpanishTranslateDirection,
+        partnerLanguage: CrewTalkPartnerLanguage = .spanish
+    ) -> CrewTalkMember {
+        switch CrewTalkAutoRosterState.outputLanguage(direction: direction, partnerLanguage: partnerLanguage) {
+        case "es": return spanish
+        case "fr": return french
+        default: return english
+        }
+    }
+
+    /// Remember a pick under its own language. Anything unreleased or off-roster is ignored.
+    public mutating func remember(_ member: CrewTalkMember) {
+        switch member.speakLanguage {
+        case "es": spanish = member
+        case "fr": french = member
+        default: english = member
+        }
+    }
+
+    /// Same as `remember`, but only when `member` is on the roster of `direction` (never clobbers memory with a mismatched helper).
+    public mutating func remember(_ member: CrewTalkMember, for direction: SpanishTranslateDirection) {
+        guard direction.isAuto || CrewTalkMember.roster(for: direction).contains(member) else { return }
+        remember(member)
+    }
+
+    /// Crew for a resolved server response: the server's `resolvedCrew` when it is on that direction's roster, else the remembered one.
+    public func member(
+        resolvedCrew: String?,
+        direction: SpanishTranslateDirection,
+        partnerLanguage: CrewTalkPartnerLanguage = .spanish
+    ) -> CrewTalkMember {
+        if let raw = resolvedCrew?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
+            let parsed = Self.parseExact(raw, direction: direction)
+            if let parsed { return parsed }
+        }
+        return member(for: direction, partnerLanguage: partnerLanguage)
+    }
+
+    private static func parseExact(_ raw: String, direction: SpanishTranslateDirection) -> CrewTalkMember? {
+        let roster = CrewTalkMember.roster(for: direction)
+        let folded = raw.lowercased().replacingOccurrences(of: "[^a-z]", with: "", options: .regularExpression)
+        // `humbertoArismendi` is both the Spanish and English helper on the server; the direction picks the case.
+        if folded == "humbertoarismendi" || folded == "humberto" {
+            return roster.first { $0 == .humbertoArismendi || $0 == .humbertoArismendiEnglish }
+        }
+        let parsed = CrewTalkMember.parse(raw)
+        return roster.contains(parsed) ? parsed : nil
+    }
+
+    /// `englishCrew` / `spanishCrew` / `frenchCrew` values for `/api/translate`. The English Humberto is sent as `humbertoArismendi`, which the server accepts.
+    public var requestFields: [String: String] {
+        [
+            "englishCrew": english == .humbertoArismendiEnglish ? CrewTalkMember.humbertoArismendi.rawValue : english.rawValue,
+            "spanishCrew": spanish.rawValue,
+            "frenchCrew": french.rawValue,
+        ]
     }
 }
 
@@ -411,6 +639,14 @@ public struct SpanishTranslationDraft: Equatable, Sendable {
     public var personaLine: String?
     /// Crew id from a newer translate payload. Nil when the field is missing or blank.
     public var personaCrew: String?
+    /// Language the server (or Apple on-device ID) heard in Auto-detect: `en`, `es`, or `fr`.
+    public var detectedSource: String?
+    /// The concrete direction Auto-detect resolved to.
+    public var resolvedDirection: SpanishTranslateDirection?
+    /// True when this result came from Auto-detect.
+    public var autoDetected: Bool
+    /// Crew id the server used for the resolved direction.
+    public var resolvedCrew: String?
 
     public init(
         translation: String,
@@ -423,7 +659,11 @@ public struct SpanishTranslationDraft: Equatable, Sendable {
         notes: String = "",
         engine: String = "beckify",
         personaLine: String? = nil,
-        personaCrew: String? = nil
+        personaCrew: String? = nil,
+        detectedSource: String? = nil,
+        resolvedDirection: SpanishTranslateDirection? = nil,
+        autoDetected: Bool = false,
+        resolvedCrew: String? = nil
     ) {
         self.translation = translation
         self.dialect = dialect
@@ -436,6 +676,20 @@ public struct SpanishTranslationDraft: Equatable, Sendable {
         self.engine = engine
         self.personaLine = personaLine
         self.personaCrew = personaCrew
+        self.detectedSource = detectedSource
+        self.resolvedDirection = resolvedDirection
+        self.autoDetected = autoDetected
+        self.resolvedCrew = resolvedCrew
+    }
+
+    /// "Detected: FR → EN" for an Auto-detect result; nil for manual directions.
+    public var detectedDirectionBadge: String? {
+        guard autoDetected else { return nil }
+        if let resolved = resolvedDirection, !resolved.isAuto { return resolved.compactDetectedLabel }
+        let source = CrewTalkPartnerLanguage.shortCode(detectedSource ?? sourceLanguage)
+        let target = CrewTalkPartnerLanguage.shortCode(targetLanguage)
+        guard let source, let target, source != target else { return nil }
+        return "Detected: \(source) → \(target)"
     }
 
     /// Result language for chrome. English for en / en-*, French for fr / fr-*, else Spanish.
@@ -476,6 +730,11 @@ public enum SpanishTranslatorAPI {
     public static let defaultAPIBase = BeckifyVisionAPI.defaultAPIBase
     public static let translatePath = "/api/translate"
     public static let speakPath = "/api/speak"
+    public static let transcribePath = "/api/translate/transcribe"
+    /// Server cap on the decoded clip; a 16 kHz mono AAC clip of a spoken line is far smaller.
+    public static let maxTranscribeAudioBytes = 4 * 1024 * 1024
+    public static let transcribeMimeType = "audio/m4a"
+    public static let transcribeFilename = "crewtalk.m4a"
     /// Short neural TTS clips (cost control).
     public static let maxSpeakCharacters = 500
     /// gpt-4o-mini-tts male voice for California English.
@@ -535,8 +794,17 @@ public enum SpanishTranslatorAPI {
         "M'entends-tu en haut?",
     ]
 
+    /// Auto-detect chips: four English, four Spanish, four Québécois, interleaved so one tap tests each language in turn.
+    public static let quickAutoPhrases: [String] = {
+        let english = [0, 1, 3, 5].map { quickTranslatePhrases[$0] }
+        let spanish = [0, 2, 4, 6].map { quickSpanishTranslatePhrases[$0] }
+        let french = [0, 2, 4, 6].map { quickFrenchTranslatePhrases[$0] }
+        return (0..<4).flatMap { [english[$0], spanish[$0], french[$0]] }
+    }()
+
     public static func quickPhrases(direction: SpanishTranslateDirection) -> [String] {
         switch direction {
+        case .auto: return quickAutoPhrases
         case .englishToSpanish: return quickTranslatePhrases
         case .spanishToEnglish: return quickSpanishTranslatePhrases
         case .englishToFrench: return quickTranslatePhrases
@@ -614,6 +882,14 @@ public enum SpanishTranslatorAPI {
     public static let disclaimer =
         "Speech stays on this device for recognition. English → Spanish is the default. Beckify AI offers Clean or Jobsite wording via api.beckify.com. Pick who you are talking with — Bodie Hale, Tito Solano, Junie Pell, Pearl, or Sloane Merritt — and that person rewrites the line into their own wording while the meaning stays. Their 16-bit sprite stays on screen, swapping idle and talk frames while audio plays. Hey! is a short attention call on English → Spanish only. If translate is unreachable, the app falls back to on-device Apple Translation on iOS 18+ in the same direction. Translation text uploads only when the Beckify path runs. Loud playback sends the short line to api.beckify.com/api/speak with that person's voice (model eleven_v3). Apple AVSpeech is the fallback if cloud TTS fails. Copy Audio and Share Audio use that clip. Free to use. Not a certified interpreter."
 
+    /// Auto-detect addendum for the privacy / help copy.
+    public static let autoDisclaimer =
+        "Auto-detect hears English, Spanish, or Canadian French. In Auto-detect, the mic records a short clip that is sent to api.beckify.com to be transcribed, then discarded without saving. Typed text works offline with on-device language detection."
+
+    public static func disclaimer(direction: SpanishTranslateDirection) -> String {
+        direction.isAuto ? disclaimer + " " + autoDisclaimer : disclaimer
+    }
+
     public static func defaultTranslateURL() -> URL? {
         translateURL(customEndpoint: nil, apiBase: defaultAPIBase)
     }
@@ -627,6 +903,90 @@ public enum SpanishTranslatorAPI {
         return URL(string: base + translatePath)
     }
 
+
+    /// Voice transcription for Auto-detect. A custom `/api/translate` URL maps to `/api/translate/transcribe`
+    /// on the same host; otherwise `{apiBase}/api/translate/transcribe`.
+    public static func transcribeURL(customEndpoint: String?, apiBase: String? = defaultAPIBase) -> URL? {
+        if let custom = BeckifyVisionAPI.httpsBase(customEndpoint), let url = URL(string: custom) {
+            let absolute = url.absoluteString
+            if absolute.lowercased().hasSuffix("/api/translate") {
+                if let mapped = URL(string: absolute + "/transcribe") { return mapped }
+            }
+        }
+        guard let base = BeckifyVisionAPI.httpsBase(apiBase), !base.isEmpty else { return nil }
+        return URL(string: base + transcribePath)
+    }
+
+    public static func transcribeRequestBody(
+        audioBase64: String,
+        mimeType: String = transcribeMimeType,
+        filename: String = transcribeFilename
+    ) -> [String: Any] {
+        [
+            "audioBase64": audioBase64,
+            "mimeType": mimeType,
+            "filename": filename,
+        ]
+    }
+
+    public static func transcribeRequestJSON(
+        audioBase64: String,
+        mimeType: String = transcribeMimeType,
+        filename: String = transcribeFilename
+    ) throws -> Data {
+        try JSONSerialization.data(
+            withJSONObject: transcribeRequestBody(audioBase64: audioBase64, mimeType: mimeType, filename: filename),
+            options: []
+        )
+    }
+
+    /// Transcript from a `/api/translate/transcribe` payload (dictionary, JSON string, or bare string),
+    /// whitespace-collapsed and clamped. Nil when there is no speech.
+    public static func normalizeTranscribeText(_ raw: Any?) -> String? {
+        var candidate: String?
+        if let dict = raw as? [String: Any] {
+            candidate = stringValue(dict["text"])
+        } else if let s = raw as? String {
+            if let data = s.data(using: .utf8),
+               let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                candidate = stringValue(dict["text"])
+            } else {
+                candidate = s
+            }
+        }
+        let collapsed = (candidate ?? "")
+            .components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        let clamped = clampSourceText(collapsed)
+        return clamped.isEmpty ? nil : clamped
+    }
+
+    public static func formatTranscribeError(
+        status: Int,
+        message: String?,
+        endpoint: String
+    ) -> String {
+        let trimmed = (message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if status == 0 {
+            return "Couldn’t reach Beckify to transcribe. Check the network and try again, or type it."
+        }
+        if status == 422 {
+            return trimmed.isEmpty ? "No speech was heard in the recording. Try again." : trimmed
+        }
+        if !trimmed.isEmpty { return trimmed }
+        if status == 413 { return "That recording was too long. Try a shorter line." }
+        if status == 415 { return "The recording format wasn’t accepted. Try again." }
+        if status == 429 { return "Too many recordings right now. Wait a moment and try again." }
+        if status == 404 || status == 405 {
+            return "Voice transcription is not on this API host yet (HTTP \(status)). Type the line instead."
+        }
+        if status == 503 { return "The Beckify transcription service is missing a provider key (HTTP 503)." }
+        if BeckifyVisionAPI.hostIsGitHubPages(endpoint) {
+            return "GitHub Pages cannot accept transcription POSTs. Use https://api.beckify.com."
+        }
+        return "Voice transcription is unavailable (HTTP \(status)). Type the line instead."
+    }
 
     public static func defaultSpeakURL() -> URL? {
         speakURL(customEndpoint: nil, apiBase: defaultAPIBase)
@@ -780,7 +1140,11 @@ public enum SpanishTranslatorAPI {
         sourceLanguage: String = "en",
         targetLanguage: String = "es",
         voiceMode: SpanishVoiceMode = .jobsite,
-        crew: CrewTalkMember? = nil
+        crew: CrewTalkMember? = nil,
+        partnerLanguage: CrewTalkPartnerLanguage? = nil,
+        englishCrew: CrewTalkMember? = nil,
+        spanishCrew: CrewTalkMember? = nil,
+        frenchCrew: CrewTalkMember? = nil
     ) -> [String: Any] {
         var body: [String: Any] = [
             "task": task,
@@ -798,6 +1162,19 @@ public enum SpanishTranslatorAPI {
         if crew == .humbertoArismendi { body["crew"] = crew?.rawValue }
         // English -> French: the crew field picks Mathieu (professional) or Steve (vulgar) on the server.
         if let crew, crew.speakLanguage == "fr" { body["crew"] = crew.rawValue }
+        // Auto-detect: the server picks the direction, so send the partner language and one helper per output language.
+        if sourceLanguage.lowercased() == "auto" {
+            body["sourceLanguage"] = "auto"
+            body["partnerLanguage"] = (partnerLanguage ?? .spanish).rawValue
+            if let englishCrew, englishCrew.speakLanguage == "en" {
+                // The English Humberto is the same person as `humbertoArismendi` on the server.
+                body["englishCrew"] = englishCrew == .humbertoArismendiEnglish
+                    ? CrewTalkMember.humbertoArismendi.rawValue
+                    : englishCrew.rawValue
+            }
+            if let spanishCrew, spanishCrew.speakLanguage == "es" { body["spanishCrew"] = spanishCrew.rawValue }
+            if let frenchCrew, frenchCrew.speakLanguage == "fr" { body["frenchCrew"] = frenchCrew.rawValue }
+        }
         return body
     }
 
@@ -817,7 +1194,11 @@ public enum SpanishTranslatorAPI {
         sourceLanguage: String = "en",
         targetLanguage: String = "es",
         voiceMode: SpanishVoiceMode = .jobsite,
-        crew: CrewTalkMember? = nil
+        crew: CrewTalkMember? = nil,
+        partnerLanguage: CrewTalkPartnerLanguage? = nil,
+        englishCrew: CrewTalkMember? = nil,
+        spanishCrew: CrewTalkMember? = nil,
+        frenchCrew: CrewTalkMember? = nil
     ) throws -> Data {
         try JSONSerialization.data(
             withJSONObject: requestBody(
@@ -825,7 +1206,11 @@ public enum SpanishTranslatorAPI {
                 sourceLanguage: sourceLanguage,
                 targetLanguage: targetLanguage,
                 voiceMode: voiceMode,
-                crew: crew
+                crew: crew,
+                partnerLanguage: partnerLanguage,
+                englishCrew: englishCrew,
+                spanishCrew: spanishCrew,
+                frenchCrew: frenchCrew
             ),
             options: []
         )
@@ -892,7 +1277,8 @@ public enum SpanishTranslatorAPI {
         direction: SpanishTranslateDirection
     ) -> (sources: [String], targets: [String]) {
         switch direction {
-        case .englishToSpanish:
+        case .auto, .englishToSpanish:
+            // Auto has no languages until detection resolves a concrete direction; Spanish is the default partner.
             return (["en"], preferredAppleSpanishLanguageIDs)
         case .spanishToEnglish:
             return (preferredAppleSpanishLanguageIDs, preferredAppleEnglishLanguageIDs)
@@ -1004,7 +1390,11 @@ public enum SpanishTranslatorAPI {
             notes: stringValue(object["notes"]) ?? "",
             engine: "beckify",
             personaLine: stringValue(object["personaLine"]),
-            personaCrew: stringValue(object["personaCrew"])
+            personaCrew: stringValue(object["personaCrew"]),
+            detectedSource: stringValue(object["detectedSource"]),
+            resolvedDirection: SpanishTranslateDirection.parseResolved(stringValue(object["resolvedDirection"])),
+            autoDetected: (object["autoDetected"] as? Bool) ?? (stringValue(object["detectedSource"]) != nil),
+            resolvedCrew: stringValue(object["resolvedCrew"])
         )
     }
 
@@ -1283,6 +1673,11 @@ public enum SpanishTranslatorAPI {
 
     public static func speechLocaleCandidates(direction: SpanishTranslateDirection) -> [String] {
         switch direction {
+        case .auto:
+            // Dictation is one language at a time: English first, then the other two.
+            var seen = Set<String>()
+            return (preferredEnglishSpeechLocales + preferredSpanishSpeechLocales + preferredFrenchSpeechLocales)
+                .filter { seen.insert($0).inserted }
         case .englishToSpanish: return preferredEnglishSpeechLocales
         case .spanishToEnglish: return preferredSpanishSpeechLocales
         case .englishToFrench: return preferredEnglishSpeechLocales
@@ -1324,6 +1719,9 @@ public enum SpanishTranslatorAPI {
     }
 
     public static func speechUnavailableMessage(direction: SpanishTranslateDirection) -> String {
+        if direction.isAuto {
+            return "Couldn’t start recording. Allow the microphone in Settings, or type the line."
+        }
         if direction.listensInSpanish {
             return "Spanish speech recognition isn’t available on this device. Type the Spanish, or add a Spanish dictation language in Settings."
         }
@@ -1334,6 +1732,9 @@ public enum SpanishTranslatorAPI {
     }
 
     public static func emptySourceMessage(direction: SpanishTranslateDirection) -> String {
+        if direction.isAuto {
+            return "Say or type something in English, Spanish, or French first."
+        }
         if direction.listensInSpanish {
             return "Say or type something in Spanish first."
         }
@@ -1347,6 +1748,9 @@ public enum SpanishTranslatorAPI {
         let register = voiceMode == .clean
             ? "Clean keeps the wording polished and warm. Jobsite keeps it direct on a noisy site."
             : "Jobsite keeps the wording direct on a noisy site. Clean keeps it polished and warm."
+        if direction.isAuto {
+            return register + " Who speaks is the person you pick for the language that comes out."
+        }
         if direction.listensInOtherLanguage {
             return register + " Who speaks is the person you pick."
         }
@@ -1606,6 +2010,9 @@ public enum SpanishTranslatorAPI {
     public static let deepSouthButtonTitle = "Speak Deep South"
 
     public static func statusHelp(direction: SpanishTranslateDirection) -> String {
+        if direction.isAuto {
+            return "Say or type English, Spanish, or Canadian French. Spanish or French comes out in English; English comes out in the partner language you pick. Apple Translation is the offline fallback."
+        }
         if direction == .englishToFrench {
             return "English in → French out, in Montréal French, as Mathieu (professional) or Steve (vulgar). Apple Translation is the offline fallback."
         }
@@ -1619,6 +2026,9 @@ public enum SpanishTranslatorAPI {
     }
 
     public static func playbackHelp(direction: SpanishTranslateDirection) -> String {
+        if direction.isAuto {
+            return "Speak plays the translated line in the language that came out. Cloud TTS first; Apple voice if that fails."
+        }
         if direction.listensInOtherLanguage {
             return "Speak plays English audio. Cloud TTS first; Apple voice if that fails."
         }
@@ -1629,6 +2039,9 @@ public enum SpanishTranslatorAPI {
     }
 
     public static func quickLinesHelp(direction: SpanishTranslateDirection) -> String {
+        if direction.isAuto {
+            return "Tap a chip to test Auto-detect: English, Spanish, and Québécois lines run Beckify AI translate + speak."
+        }
         if direction == .englishToFrench {
             return "Tap a chip to fill English and run Beckify AI translate + French speak."
         }
@@ -1643,6 +2056,7 @@ public enum SpanishTranslatorAPI {
 
     public static func typedPlaceholder(direction: SpanishTranslateDirection) -> String {
         switch direction {
+        case .auto: return "Or type English, Spanish, or French here"
         case .spanishToEnglish: return "Or type Spanish here"
         case .frenchToEnglish: return "Or type French here"
         default: return "Or type English here"
@@ -1709,6 +2123,14 @@ public enum SpanishTranslatorAPI {
     public static let statusListening = "Listening"
     public static let statusListeningSpanish = "Listening · Spanish"
     public static let statusListeningFrench = "Listening · French"
+    public static let statusListeningAuto = "Listening · Auto-detect"
+    public static let statusTranscribing = "Transcribing"
+    public static let statusTranscribeFailed = "Transcription failed"
+    /// Auto-detect clips stop here so the upload stays far under the server's 4 MB cap.
+    public static let autoRecordMaxSeconds = 60
+    /// A clip smaller than this is silence or a mis-tap, not speech.
+    public static let autoRecordMinBytes = 1_500
+    public static let autoTranscribeRetryHint = " Tap Record to try again, or type the line."
     public static let statusFinishingTranscript = "Finishing transcript"
     public static let statusTranslating = "Translating"
     public static let statusPreparingVoice = "Preparing voice…"
