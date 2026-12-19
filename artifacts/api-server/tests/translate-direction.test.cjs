@@ -310,6 +310,11 @@ console.log("translate-direction.test.cjs: ok");
     assert.match(p, /REQUIRED in every personaLine/);
     assert.match(p, /Vernon swears as part of his character/);
     assert.match(p, /Two or three spoken sentences/);
+    // Vernon should sound spoken, with occasional audio tags kept off safety lines.
+    assert.match(p, /Sound like a real man talking across a jobsite/);
+    assert.match(p, /\[sighs\], \[scoffs\], \[chuckles\]/);
+    assert.match(p, /Never add a tag on a safety command/);
+    assert.match(p, /not before it and not after it/);
     assert.doesNotMatch(p, /do not add profanity/);
   }
   const bodie = crewPersonaSystemPrompt("bodieHale", "es");
