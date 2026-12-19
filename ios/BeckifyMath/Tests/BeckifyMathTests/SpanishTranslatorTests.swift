@@ -552,7 +552,7 @@ final class SpanishTranslatorTests: XCTestCase {
 
 
     func testCrewTalkMembersAndSpeakBody() throws {
-        XCTAssertEqual(CrewTalkMember.allCases.count, 17)
+        XCTAssertEqual(CrewTalkMember.allCases.count, 18)
         XCTAssertEqual(CrewTalkMember.parse(nil), .titoSolano)
         XCTAssertEqual(CrewTalkMember.parse("bodie"), .bodieHale)
         XCTAssertEqual(CrewTalkMember.parse("Junie Pell"), .juniePell)
@@ -1470,6 +1470,37 @@ final class SpanishTranslatorTests: XCTestCase {
         let body = SpanishTranslatorAPI.requestBody(text: "Hola", sourceLanguage: "es", targetLanguage: "en", crew: rene)
         XCTAssertEqual(body["crew"] as? String, "reneBoudreaux")
         let line = CrewDialectRewrite.rewrite(crew: rene, raw: "Bring more wire")
+        XCTAssertTrue(line.contains("wire"), line)
+    }
+
+    func testDarleneGuidryIsAnEnglishOutputHelper() {
+        let darlene = CrewTalkMember.darleneGuidry
+        XCTAssertEqual(darlene.displayName, "Darlene Guidry")
+        XCTAssertEqual(darlene.firstName, "Darlene")
+        XCTAssertEqual(darlene.rawValue, "darleneGuidry")
+        XCTAssertEqual(darlene.voiceID, "lRGgBdmdfHYNiqPVpbiS")
+        XCTAssertNotEqual(darlene.voiceID, "yvh7AEPIKjR3FJta17EZ")
+        XCTAssertEqual(darlene.speakLanguage, "en")
+        XCTAssertEqual(darlene.portraitAssetName, "crewDarleneGuidry")
+        XCTAssertEqual(darlene.talkAssetName, "crewDarleneGuidryTalk")
+        XCTAssertEqual(darlene.blurb, "New Orleans, LA (St. Claude & Bywater). Raspy, chain-smoking, cackling degenerate with a thick Yat accent.")
+        XCTAssertTrue(darlene.prefersFemaleDeviceVoice)
+        XCTAssertEqual(darlene.appleRateFactor, 0.97, accuracy: 1e-6)
+        XCTAssertEqual(darlene.applePitchMultiplier, 0.96, accuracy: 1e-6)
+        XCTAssertTrue(darlene.isReleased)
+        for alias in ["Darlene Guidry", "darlene", "guidry", "st claude", "bywater", "DARLENE_GUIDRY"] {
+            XCTAssertEqual(CrewTalkMember.parse(alias), .darleneGuidry, alias)
+        }
+        XCTAssertEqual(CrewTalkMember.parse("nola"), .reneBoudreaux)
+        XCTAssertTrue(CrewTalkMember.roster(for: .spanishToEnglish).contains(darlene))
+        XCTAssertTrue(CrewTalkMember.roster(for: .frenchToEnglish).contains(darlene))
+        XCTAssertFalse(CrewTalkMember.roster(for: .englishToSpanish).contains(darlene))
+        XCTAssertFalse(CrewTalkMember.roster(for: .englishToFrench).contains(darlene))
+        XCTAssertEqual(CrewTalkMember.defaultMember(for: .spanishToEnglish), .bodieHale)
+        XCTAssertEqual(CrewTalkMember.defaultMember(for: .frenchToEnglish), .bodieHale)
+        let body = SpanishTranslatorAPI.requestBody(text: "Hola", sourceLanguage: "es", targetLanguage: "en", crew: darlene)
+        XCTAssertEqual(body["crew"] as? String, "darleneGuidry")
+        let line = CrewDialectRewrite.rewrite(crew: darlene, raw: "Bring more wire")
         XCTAssertTrue(line.contains("wire"), line)
     }
 

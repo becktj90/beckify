@@ -24,6 +24,7 @@ export type CrewVoiceKey =
   | "dreLacey"
   | "vernonCrandall"
   | "reneBoudreaux"
+  | "darleneGuidry"
   | "genZ"
   | "millennial"
   | "genX"
@@ -147,6 +148,13 @@ export const CREW_VOICE_PROFILES: Readonly<Record<CrewVoiceKey, CrewVoiceProfile
     lang: "en-us",
     brief: "New Orleans Ninth Ward / Westbank tradesman in his late 40s: deep, raspy, warm Southern gravel; Yat/NOLA dialect in the words.",
   },
+  darleneGuidry: {
+    voices: [["af_nicole", 0.55], ["af_aoede", 0.45]],
+    speed: 0.98,
+    pitchSemitones: -1.4,
+    lang: "en-us",
+    brief: "New Orleans St. Claude / Bywater street character in her 50s: low, raspy, smoke-worn woman who laughs a lot; thick Yat dialect in the words.",
+  },
   genZ: {
     voices: [["af_jessica", 0.6], ["af_sky", 0.4]],
     speed: 1.04,
@@ -200,6 +208,7 @@ export const LEGACY_CREW_VOICE_IDS: Readonly<Record<string, CrewVoiceKey>> = {
   MAPMuGNkK84YjEK5kMBn: "dreLacey",
   pqHfZKP75CvOlQylNhV4: "vernonCrandall",
   SHiZvifpX6NOyojATxRy: "reneBoudreaux",
+  lRGgBdmdfHYNiqPVpbiS: "darleneGuidry",
   cgSgspJ2msm6clMCkdW9: "genZ",
   bIHbv24MWmeRgasZH58o: "millennial",
   CwhRBWXzGAHq8TQ4Fs17: "genX",

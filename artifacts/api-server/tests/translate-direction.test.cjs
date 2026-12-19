@@ -337,6 +337,29 @@ console.log("translate-direction.test.cjs: ok");
     assert.match(p, /Preserve every technical detail/);
     assert.match(p, /never add a tag on a safety command/i);
   }
+  // Darlene Guidry: New Orleans St. Claude / Bywater, raspy chain-smoking degenerate who laughs a lot; ES -> EN and FR -> EN.
+  assert.match(tp, /darleneGuidry:\s*\n\s*"Example/);
+  assert.match(tp, /darleneguidry: "darleneGuidry", darlene: "darleneGuidry", guidry: "darleneGuidry", stclaude: "darleneGuidry", bywater: "darleneGuidry"/);
+  for (const raw of ["darleneGuidry", "Darlene", "darlene guidry", "Guidry", "St. Claude", "Bywater", " DARLENE_GUIDRY "]) {
+    assert.equal(normalizeEnglishCrew(raw), "darleneGuidry", String(raw));
+  }
+  assert.equal(normalizeEnglishCrew("NOLA"), "reneBoudreaux");
+  for (const source of ["es", "fr"]) {
+    const p = crewPersonaSystemPrompt("darleneGuidry", source);
+    assert.match(p, /Darlene Guidry/);
+    assert.match(p, /New Orleans, Louisiana/);
+    assert.match(p, /St\. Claude/);
+    assert.match(p, /Bywater/);
+    assert.match(p, /where y'at/);
+    assert.match(p, /neutral ground/);
+    assert.match(p, /lagniappe/);
+    assert.match(p, /two packs a day/);
+    assert.match(p, /REQUIRED in every personaLine/);
+    assert.match(p, /Darlene swears heavily and laughs constantly as part of her character/);
+    assert.match(p, /HARD LIMIT: no slurs aimed at any group/);
+    assert.match(p, /Preserve every technical detail/);
+    assert.match(p, /never add a tag on a safety command/i);
+  }
   const bodie = crewPersonaSystemPrompt("bodieHale", "es");
   assert.match(bodie, /do not add profanity/);
   assert.match(bodie, /One or two short spoken sentences/);
