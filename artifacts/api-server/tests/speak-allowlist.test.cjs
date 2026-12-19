@@ -20,6 +20,7 @@ const CREW = {
   sloaneMerritt: "qMmZtYs7EKOOIm0u211n",
   lupitaReyes: "iGXRQ0smdhSFlb6iV1Pr",
   mathieuTremblay: "cCYjmrGZaI86GUJ7F2Nn",
+  vernonCrandall: "pqHfZKP75CvOlQylNhV4",
   steveGagnon: "HKFOb9iktHA85uKXydRT",
   genZ: "cgSgspJ2msm6clMCkdW9",
   millennial: "bIHbv24MWmeRgasZH58o",
@@ -68,6 +69,13 @@ const GEN_ALPHA_SETTINGS = {
   similarity_boost: 0.76,
   style: 0.55,
   speed: 1.08,
+  use_speaker_boost: true,
+};
+const VERNON_SETTINGS = {
+  stability: 0.5,
+  similarity_boost: 0.80,
+  style: 0.45,
+  speed: 0.96,
   use_speaker_boost: true,
 };
 
@@ -322,6 +330,9 @@ async function main() {
     assert.deepEqual(gary.voice_settings, GEN_X_SETTINGS);
     const jaxon = await speakEleven(port, CREW.genAlpha);
     assert.deepEqual(jaxon.voice_settings, GEN_ALPHA_SETTINGS);
+    const vernon = await speakEleven(port, CREW.vernonCrandall);
+    assert.deepEqual(vernon.voice_settings, VERNON_SETTINGS);
+    assert.equal(vernon.seed, undefined);
 
     const longRetiredBefore = calls.length;
     const longRetired = await postJson(port, {

@@ -63,6 +63,7 @@ Kokoro v1.0 fp32, per line of about 6–8 s of audio, measured through the real 
 | Pearl | af_heart 0.7 + af_aoede 0.3 | 0.94 | −0.8 st | Warm woman in her 40s |
 | Sloane Merritt | af_sarah 0.6 + af_kore 0.4 | 1.02 | +0.4 st | Bright, brisk meeting voice |
 | Dre Lacey | am_michael 0.5 + am_onyx 0.5 | 1.06 | 0 | Loud, quick, energetic |
+| Vernon Crandall | am_fenrir 0.55 + am_eric 0.45 | 0.94 | −0.9 st | Rural Granville, NY tradesman in his 50s: crisp, weathered, articulate |
 | Gen Z (Kaylee) | af_jessica 0.6 + af_sky 0.4 | 1.04 | +0.6 st | Bright, upbeat early-20s voice. Slang stays in the words |
 | Millennial (Tyler) | am_liam 0.6 + am_eric 0.4 | 1.00 | 0 | Friendly, slightly ironic late-20s to 30s voice |
 | Gen X (Gary) | am_adam 0.5 + am_echo 0.5 | 0.92 | −1.0 st | Dry, laid-back 40s-50s voice |

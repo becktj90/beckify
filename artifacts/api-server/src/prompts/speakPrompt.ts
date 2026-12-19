@@ -205,6 +205,17 @@ export const GEN_ALPHA_ELEVEN_VOICE_SETTINGS = {
   use_speaker_boost: true,
 } as const;
 
+/** Vernon Crandall. Crisp, weathered, articulate; measured pace for polysyllabic prose.
+ *  eleven_v3 stability is discrete: 0 Creative, 0.5 Natural, 1 Robust.
+ */
+export const VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS = {
+  stability: 0.5,
+  similarity_boost: 0.80,
+  style: 0.45,
+  speed: 0.96,
+  use_speaker_boost: true,
+} as const;
+
 export const CREW_TALK_ELEVEN_VOICES = {
   bodieHale: "XVO6RhOYU9ZEKHFXrx6b",
   titoSolano: "goyf4sY4AqSvMIeO1hb5",
@@ -218,6 +229,8 @@ export const CREW_TALK_ELEVEN_VOICES = {
   // Steve Gagnon (vulgar Montréal joual): "Russ - Deep, Smooth and Articulate", verified fr-quebec accent.
   steveGagnon: "HKFOb9iktHA85uKXydRT",
   dreLacey: "MAPMuGNkK84YjEK5kMBn",
+  // Vernon Crandall (Granville, NY): "Bill - Wise, Mature, Balanced", verified American male premade.
+  vernonCrandall: "pqHfZKP75CvOlQylNhV4",
   // Generation helpers (ElevenLabs premade voices): Jessica, Will, Roger.
   genZ: "cgSgspJ2msm6clMCkdW9",
   millennial: "bIHbv24MWmeRgasZH58o",

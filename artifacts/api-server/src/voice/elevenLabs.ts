@@ -16,6 +16,7 @@ import {
   JUNIE_PELL_VOICE_ID,
   MILLENNIAL_ELEVEN_VOICE_SETTINGS,
   SLOANE_MERRITT_SEED,
+  VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS,
   resolveElevenLabsVoiceId,
 } from "../prompts/speakPrompt.js";
 import { MissingProviderKeyError } from "../lib/visionClient.js";
@@ -79,7 +80,9 @@ function elevenVoiceSettings(voiceId: string): Record<string, number | boolean> 
             ? GEN_X_ELEVEN_VOICE_SETTINGS
             : voiceId === CREW_TALK_ELEVEN_VOICES.genAlpha
               ? GEN_ALPHA_ELEVEN_VOICE_SETTINGS
-              : undefined;
+              : voiceId === CREW_TALK_ELEVEN_VOICES.vernonCrandall
+                ? VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS
+                : undefined;
   if (!preset) return undefined;
   return {
     stability: preset.stability,

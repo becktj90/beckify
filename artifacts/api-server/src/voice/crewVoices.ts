@@ -22,6 +22,7 @@ export type CrewVoiceKey =
   | "pearl"
   | "sloaneMerritt"
   | "dreLacey"
+  | "vernonCrandall"
   | "genZ"
   | "millennial"
   | "genX"
@@ -131,6 +132,13 @@ export const CREW_VOICE_PROFILES: Readonly<Record<CrewVoiceKey, CrewVoiceProfile
     brief: "East Oakland electrician: loud, quick, full of energy. Slang is in the words, not the voice.",
     say: [[/\bAy,/g, "Aye,"]],
   },
+  vernonCrandall: {
+    voices: [["am_fenrir", 0.55], ["am_eric", 0.45]],
+    speed: 0.94,
+    pitchSemitones: -0.9,
+    lang: "en-us",
+    brief: "Rural Granville, NY slate-country tradesman in his 50s: crisp, weathered, articulate, dry Northeast cadence.",
+  },
   genZ: {
     voices: [["af_jessica", 0.6], ["af_sky", 0.4]],
     speed: 1.04,
@@ -182,6 +190,7 @@ export const LEGACY_CREW_VOICE_IDS: Readonly<Record<string, CrewVoiceKey>> = {
   cCYjmrGZaI86GUJ7F2Nn: "mathieuTremblay",
   HKFOb9iktHA85uKXydRT: "steveGagnon",
   MAPMuGNkK84YjEK5kMBn: "dreLacey",
+  pqHfZKP75CvOlQylNhV4: "vernonCrandall",
   cgSgspJ2msm6clMCkdW9: "genZ",
   bIHbv24MWmeRgasZH58o: "millennial",
   CwhRBWXzGAHq8TQ4Fs17: "genX",

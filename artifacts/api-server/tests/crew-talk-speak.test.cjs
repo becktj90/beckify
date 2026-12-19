@@ -91,6 +91,10 @@ assert.match(speakPrompt, /humbertoArismendi: "IvXILleF0UhlyqiuUo87"/);
 // Dre Lacey (East Oakland, ES->EN) voice is allowlisted.
 assert.match(speakPrompt, /dreLacey: "MAPMuGNkK84YjEK5kMBn"/);
 
+// Vernon Crandall (Granville, NY, ES/FR->EN) voice and settings are allowlisted.
+assert.match(speakPrompt, /vernonCrandall: "pqHfZKP75CvOlQylNhV4"/);
+assert.match(speakPrompt, /VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS = \{\s*stability: 0\.5,\s*similarity_boost: 0\.80,\s*style: 0\.45,\s*speed: 0\.96,\s*use_speaker_boost: true,/);
+
 // Gen Z, Millennial, Gen X helpers use distinct ElevenLabs premade voices and are allowlisted.
 assert.match(speakPrompt, /genZ: "cgSgspJ2msm6clMCkdW9"/);
 assert.match(speakPrompt, /millennial: "bIHbv24MWmeRgasZH58o"/);
