@@ -17,6 +17,7 @@ import {
   MILLENNIAL_ELEVEN_VOICE_SETTINGS,
   SLOANE_MERRITT_SEED,
   VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS,
+  VERNON_CRANDALL_SYNTH_VOICE_ID,
   resolveElevenLabsVoiceId,
 } from "../prompts/speakPrompt.js";
 import { MissingProviderKeyError } from "../lib/visionClient.js";
@@ -43,9 +44,12 @@ export async function synthesizeElevenLabs(
     throw new MissingProviderKeyError("ELEVENLABS_API_KEY");
   }
   const voiceSettings = elevenVoiceSettings(voiceId);
+  const synthVoiceId = voiceId === CREW_TALK_ELEVEN_VOICES.vernonCrandall
+    ? VERNON_CRANDALL_SYNTH_VOICE_ID
+    : voiceId;
   const seed = pickSpeakSeed(voiceId);
   const outputFormat = format === "wav" ? "wav_44100" : "mp3_44100_128";
-  const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=${outputFormat}`;
+  const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(synthVoiceId)}?output_format=${outputFormat}`;
   return fetch(url, {
     method: "POST",
     headers: {

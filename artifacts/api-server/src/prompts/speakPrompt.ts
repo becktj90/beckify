@@ -209,12 +209,20 @@ export const GEN_ALPHA_ELEVEN_VOICE_SETTINGS = {
  *  eleven_v3 stability is discrete: 0 Creative, 0.5 Natural, 1 Robust.
  */
 export const VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS = {
-  stability: 0.5,
-  similarity_boost: 0.80,
-  style: 0.45,
-  speed: 0.96,
+  stability: 0,
+  similarity_boost: 0.78,
+  style: 0.5,
+  speed: 0.95,
   use_speaker_boost: true,
 } as const;
+
+/**
+ * Voice actually synthesized for Vernon. Shipped builds send Bill ("Wise, Mature,
+ * Balanced", an advertisement read), which sounded stiff. The server keeps
+ * accepting Bill's id and renders Vernon with Chris ("Charming, Down-to-Earth",
+ * casual conversational middle-aged American male) instead.
+ */
+export const VERNON_CRANDALL_SYNTH_VOICE_ID = "iP95p4xoKVk53GoZ742B";
 
 export const CREW_TALK_ELEVEN_VOICES = {
   bodieHale: "XVO6RhOYU9ZEKHFXrx6b",

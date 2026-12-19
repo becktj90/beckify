@@ -72,10 +72,10 @@ const GEN_ALPHA_SETTINGS = {
   use_speaker_boost: true,
 };
 const VERNON_SETTINGS = {
-  stability: 0.5,
-  similarity_boost: 0.80,
-  style: 0.45,
-  speed: 0.96,
+  stability: 0,
+  similarity_boost: 0.78,
+  style: 0.5,
+  speed: 0.95,
   use_speaker_boost: true,
 };
 
@@ -180,7 +180,7 @@ const CLIENT_KNOBS = {
   seed: 1,
 };
 
-async function speakEleven(port, voice) {
+async function speakEleven(port, voice, synthVoice = voice) {
   const before = calls.length;
   const res = await postJson(port, {
     text: "Panel is dead.",
@@ -195,7 +195,7 @@ async function speakEleven(port, voice) {
   const payload = JSON.parse(call.init.body);
   assert.equal(payload.model_id, "eleven_v3");
   assert.equal(payload.text, "Panel is dead.");
-  assert.match(call.url, new RegExp(`/text-to-speech/${encodeURIComponent(voice.trim())}\\?`));
+  assert.match(call.url, new RegExp(`/text-to-speech/${encodeURIComponent(synthVoice.trim())}\\?`));
   assert.equal(call.init.headers["xi-api-key"], process.env.ELEVENLABS_API_KEY);
   return payload;
 }
@@ -330,9 +330,17 @@ async function main() {
     assert.deepEqual(gary.voice_settings, GEN_X_SETTINGS);
     const jaxon = await speakEleven(port, CREW.genAlpha);
     assert.deepEqual(jaxon.voice_settings, GEN_ALPHA_SETTINGS);
-    const vernon = await speakEleven(port, CREW.vernonCrandall);
+    const vernon = await speakEleven(port, CREW.vernonCrandall, "iP95p4xoKVk53GoZ742B");
     assert.deepEqual(vernon.voice_settings, VERNON_SETTINGS);
     assert.equal(vernon.seed, undefined);
+    // Shipped builds still send Bill's id; the server renders Vernon with Chris.
+    const vernonUrl = calls[calls.length - 1].url;
+    assert.match(vernonUrl, /\/text-to-speech\/iP95p4xoKVk53GoZ742B\?/);
+    assert.doesNotMatch(vernonUrl, /pqHfZKP75CvOlQylNhV4/);
+    assert.equal(vernonUrl.includes("yvh7AEPIKjR3FJta17EZ"), false);
+    const vernonByKey = await postJson(port, { text: "Bring more wire.", crew: "vernonCrandall" });
+    assert.equal(vernonByKey.status, 200, JSON.stringify(vernonByKey.json));
+    assert.match(calls[calls.length - 1].url, /\/text-to-speech\/iP95p4xoKVk53GoZ742B\?/);
 
     const longRetiredBefore = calls.length;
     const longRetired = await postJson(port, {
