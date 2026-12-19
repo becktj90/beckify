@@ -303,7 +303,15 @@ console.log("translate-direction.test.cjs: ok");
     assert.match(p, /expeditiously/);
     assert.match(p, /no slurs aimed at any group/);
     assert.match(p, /Preserve every technical detail/);
+    // Vernon is vulgar by character, so the shared "do not add profanity" rule is lifted for him only.
+    assert.match(p, /REQUIRED in every personaLine/);
+    assert.match(p, /Vernon swears as part of his character/);
+    assert.match(p, /Two or three spoken sentences/);
+    assert.doesNotMatch(p, /do not add profanity/);
   }
+  const bodie = crewPersonaSystemPrompt("bodieHale", "es");
+  assert.match(bodie, /do not add profanity/);
+  assert.match(bodie, /One or two short spoken sentences/);
 }
 
 // Junie Pell: backwoods moonshiner restyle.
