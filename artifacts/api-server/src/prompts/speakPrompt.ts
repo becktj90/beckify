@@ -236,6 +236,19 @@ export const RENE_BOUDREAUX_ELEVEN_VOICE_SETTINGS = {
   use_speaker_boost: true,
 } as const;
 
+/**
+ * Darlene Guidry (New Orleans, LA — St. Claude / Bywater): ElevenLabs Voice Library
+ * "Jarin - Sarcastic and Raspy", a raspy, lived-in middle-aged American female voice,
+ * on eleven_v3 with Creative stability (0), high expressive style, and a slightly ragged pace.
+ */
+export const DARLENE_GUIDRY_ELEVEN_VOICE_SETTINGS = {
+  stability: 0,
+  similarity_boost: 0.78,
+  style: 0.62,
+  speed: 0.98,
+  use_speaker_boost: true,
+} as const;
+
 export const CREW_TALK_ELEVEN_VOICES = {
   bodieHale: "XVO6RhOYU9ZEKHFXrx6b",
   titoSolano: "goyf4sY4AqSvMIeO1hb5",
@@ -253,6 +266,8 @@ export const CREW_TALK_ELEVEN_VOICES = {
   vernonCrandall: "pqHfZKP75CvOlQylNhV4",
   // Rene Boudreaux (New Orleans, LA): "Drag Jackson", deep raspy Southern male professional voice.
   reneBoudreaux: "SHiZvifpX6NOyojATxRy",
+  // Darlene Guidry (New Orleans, LA — St. Claude / Bywater): "Jarin - Sarcastic and Raspy", raspy middle-aged American female.
+  darleneGuidry: "lRGgBdmdfHYNiqPVpbiS",
   // Generation helpers (ElevenLabs premade voices): Jessica, Will, Roger.
   genZ: "cgSgspJ2msm6clMCkdW9",
   millennial: "bIHbv24MWmeRgasZH58o",

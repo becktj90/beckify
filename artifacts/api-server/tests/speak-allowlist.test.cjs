@@ -22,6 +22,7 @@ const CREW = {
   mathieuTremblay: "cCYjmrGZaI86GUJ7F2Nn",
   vernonCrandall: "pqHfZKP75CvOlQylNhV4",
   reneBoudreaux: "SHiZvifpX6NOyojATxRy",
+  darleneGuidry: "lRGgBdmdfHYNiqPVpbiS",
   steveGagnon: "HKFOb9iktHA85uKXydRT",
   genZ: "cgSgspJ2msm6clMCkdW9",
   millennial: "bIHbv24MWmeRgasZH58o",
@@ -84,6 +85,13 @@ const RENE_SETTINGS = {
   similarity_boost: 0.78,
   style: 0.55,
   speed: 0.96,
+  use_speaker_boost: true,
+};
+const DARLENE_SETTINGS = {
+  stability: 0,
+  similarity_boost: 0.78,
+  style: 0.62,
+  speed: 0.98,
   use_speaker_boost: true,
 };
 
@@ -356,6 +364,13 @@ async function main() {
     const reneUrl = calls[calls.length - 1].url;
     assert.match(reneUrl, /\/text-to-speech\/SHiZvifpX6NOyojATxRy\?/);
     assert.equal(reneUrl.includes("yvh7AEPIKjR3FJta17EZ"), false);
+
+    const darlene = await speakEleven(port, CREW.darleneGuidry);
+    assert.deepEqual(darlene.voice_settings, DARLENE_SETTINGS);
+    assert.equal(darlene.seed, undefined);
+    const darleneUrl = calls[calls.length - 1].url;
+    assert.match(darleneUrl, /\/text-to-speech\/lRGgBdmdfHYNiqPVpbiS\?/);
+    assert.equal(darleneUrl.includes("yvh7AEPIKjR3FJta17EZ"), false);
 
     const longRetiredBefore = calls.length;
     const longRetired = await postJson(port, {

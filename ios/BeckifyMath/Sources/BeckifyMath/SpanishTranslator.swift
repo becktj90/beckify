@@ -20,6 +20,8 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
     case vernonCrandall
     /// Rene Boudreaux: Spanish/French -> English in New Orleans, LA (Ninth Ward & Westbank): highly vulgar with authentic NOLA dialect.
     case reneBoudreaux
+    /// Darlene Guidry: Spanish/French -> English in New Orleans, LA (St. Claude & Bywater): raspy, chain-smoking, cackling degenerate with a thick Yat accent.
+    case darleneGuidry
     /// Gen Z helper (Kaylee): Spanish -> English in upbeat, casual, heavily current English.
     case genZ
     /// Millennial helper (Tyler): Spanish -> English in friendly, slightly ironic 2010s phrasing.
@@ -55,6 +57,7 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .dreLacey: return "Dre Lacey"
         case .vernonCrandall: return "Vernon Crandall"
         case .reneBoudreaux: return "Rene Boudreaux"
+        case .darleneGuidry: return "Darlene Guidry"
         case .genZ: return "Kaylee (Gen Z)"
         case .millennial: return "Tyler (Millennial)"
         case .genX: return "Gary (Gen X)"
@@ -77,6 +80,7 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .dreLacey: return "Dre"
         case .vernonCrandall: return "Vernon"
         case .reneBoudreaux: return "Rene"
+        case .darleneGuidry: return "Darlene"
         // The generation is the visible label on the chips and under the sprite.
         case .genZ: return "Kaylee"
         case .millennial: return "Tyler"
@@ -102,6 +106,8 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .vernonCrandall: return "pqHfZKP75CvOlQylNhV4"
         // ElevenLabs professional voice "Drag Jackson" (deep raspy Southern male).
         case .reneBoudreaux: return "SHiZvifpX6NOyojATxRy"
+        // ElevenLabs Voice Library "Jarin - Sarcastic and Raspy" (raspy middle-aged American female).
+        case .darleneGuidry: return "lRGgBdmdfHYNiqPVpbiS"
         // ElevenLabs premade voices: Jessica, Will, Roger.
         case .genZ: return "cgSgspJ2msm6clMCkdW9"
         case .millennial: return "bIHbv24MWmeRgasZH58o"
@@ -127,6 +133,7 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .dreLacey: return "crewDreLacey"
         case .vernonCrandall: return "crewVernonCrandall"
         case .reneBoudreaux: return "crewReneBoudreaux"
+        case .darleneGuidry: return "crewDarleneGuidry"
         case .genZ: return "crewGenZ"
         case .millennial: return "crewMillennial"
         case .genX: return "crewGenX"
@@ -149,6 +156,7 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .dreLacey: return "crewDreLaceyTalk"
         case .vernonCrandall: return "crewVernonCrandallTalk"
         case .reneBoudreaux: return "crewReneBoudreauxTalk"
+        case .darleneGuidry: return "crewDarleneGuidryTalk"
         case .genZ: return "crewGenZTalk"
         case .millennial: return "crewMillennialTalk"
         case .genX: return "crewGenXTalk"
@@ -171,6 +179,7 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .dreLacey: return "East Oakland Bay slang. Loud, profane, and hella funny."
         case .vernonCrandall: return "Rural Granville, NY (Slate Valley). Vulgar yet razor-sharp, erudite, and wildly articulate."
         case .reneBoudreaux: return "New Orleans, LA (Ninth Ward & Westbank). Highly vulgar with authentic NOLA dialect."
+        case .darleneGuidry: return "New Orleans, LA (St. Claude & Bywater). Raspy, chain-smoking, cackling degenerate with a thick Yat accent."
         case .genZ: return "Gen Z (Kaylee). Upbeat and casual, with current slang turned up."
         case .millennial: return "Millennial (Tyler). Friendly and a little ironic, in 2010s internet phrasing, turned up."
         case .genX: return "Gen X (Gary). Dry, sarcastic, and unbothered, in 80s and 90s phrasing, turned up."
@@ -185,7 +194,7 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         switch self {
         case .mathieuTremblay, .steveGagnon: return "fr"
         case .titoSolano, .lupitaReyes, .humbertoArismendi: return "es"
-        case .bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .vernonCrandall, .reneBoudreaux, .genZ, .millennial, .genX, .genAlpha: return "en"
+        case .bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .vernonCrandall, .reneBoudreaux, .darleneGuidry, .genZ, .millennial, .genX, .genAlpha: return "en"
         }
     }
 
@@ -196,13 +205,13 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
     /// Shipped crew are on a direction roster. A hidden voice would be false.
     public var isReleased: Bool {
         switch self {
-        case .bodieHale, .titoSolano, .lupitaReyes, .humbertoArismendi, .humbertoArismendiEnglish, .juniePell, .pearl, .sloaneMerritt, .dreLacey, .vernonCrandall, .reneBoudreaux, .genZ, .millennial, .genX, .genAlpha, .mathieuTremblay, .steveGagnon:
+        case .bodieHale, .titoSolano, .lupitaReyes, .humbertoArismendi, .humbertoArismendiEnglish, .juniePell, .pearl, .sloaneMerritt, .dreLacey, .vernonCrandall, .reneBoudreaux, .darleneGuidry, .genZ, .millennial, .genX, .genAlpha, .mathieuTremblay, .steveGagnon:
             return true
         }
     }
 
     public var prefersFemaleDeviceVoice: Bool {
-        self == .lupitaReyes || self == .juniePell || self == .pearl || self == .sloaneMerritt || self == .genZ
+        self == .lupitaReyes || self == .juniePell || self == .pearl || self == .sloaneMerritt || self == .genZ || self == .darleneGuidry
     }
 
     /// Apple fallback pace. Cloud voice is the real character.
@@ -218,6 +227,7 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .dreLacey: return 0.98
         case .vernonCrandall: return 0.94
         case .reneBoudreaux: return 0.95
+        case .darleneGuidry: return 0.97
         case .genZ: return 1.0
         case .millennial: return 0.96
         case .genX: return 0.88
@@ -239,6 +249,7 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case .dreLacey: return 0.94
         case .vernonCrandall: return 0.92
         case .reneBoudreaux: return 0.91
+        case .darleneGuidry: return 0.96
         case .genZ: return 1.08
         case .millennial: return 0.98
         case .genX: return 0.90
@@ -263,6 +274,7 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         case "drelacey", "dre": return .dreLacey
         case "vernoncrandall", "vernon", "granville": return .vernonCrandall
         case "reneboudreaux", "rene", "boudreaux", "neworleans", "nola", "yat": return .reneBoudreaux
+        case "darleneguidry", "darlene", "guidry", "stclaude", "bywater": return .darleneGuidry
         case "genz", "kaylee", "maddielowe", "maddie": return .genZ
         case "millennial", "tyler", "joshtanner", "josh": return .millennial
         case "genx", "gary", "toddkessler", "todd": return .genX

@@ -99,6 +99,11 @@ assert.match(speakPrompt, /VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS = \{\s*stabilit
 assert.match(speakPrompt, /reneBoudreaux: "SHiZvifpX6NOyojATxRy"/);
 assert.match(speakPrompt, /RENE_BOUDREAUX_ELEVEN_VOICE_SETTINGS = \{\s*stability: 0,\s*similarity_boost: 0\.78,\s*style: 0\.55,\s*speed: 0\.96,\s*use_speaker_boost: true,/);
 
+// Darlene Guidry (New Orleans St. Claude / Bywater, ES/FR->EN) voice and settings are allowlisted.
+assert.match(speakPrompt, /darleneGuidry: "lRGgBdmdfHYNiqPVpbiS"/);
+assert.match(speakPrompt, /DARLENE_GUIDRY_ELEVEN_VOICE_SETTINGS = \{\s*stability: 0,\s*similarity_boost: 0\.78,\s*style: 0\.62,\s*speed: 0\.98,\s*use_speaker_boost: true,/);
+assert.doesNotMatch(speakPrompt, /yvh7AEPIKjR3FJta17EZ/);
+
 // Gen Z, Millennial, Gen X helpers use distinct ElevenLabs premade voices and are allowlisted.
 assert.match(speakPrompt, /genZ: "cgSgspJ2msm6clMCkdW9"/);
 assert.match(speakPrompt, /millennial: "bIHbv24MWmeRgasZH58o"/);

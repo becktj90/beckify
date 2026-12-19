@@ -18,6 +18,7 @@ enum CrewDialectRewrite {
         case .dreLacey: return dre(raw)
         case .vernonCrandall: return vernon(raw)
         case .reneBoudreaux: return rene(raw)
+        case .darleneGuidry: return darlene(raw)
         case .genZ: return genZ(raw)
         case .millennial: return millennial(raw)
         case .genX: return genX(raw)
@@ -564,6 +565,57 @@ enum CrewDialectRewrite {
     private static let reneKnown: [String: String] = [
         "bring more wire": "Where y'at, podna? Bring me some more goddamn wire, brah — this bullshit panel ain't fixin' to wire itself in this swamp-ass heat, yeah you right.",
         "we need more wire": "Where y'at, podna? Bring me some more goddamn wire, brah — this bullshit panel ain't fixin' to wire itself in this swamp-ass heat, yeah you right.",
+    ]
+
+    // MARK: - Darlene Guidry
+
+    /// New Orleans, LA (St. Claude & Bywater) street character: raspy, chain-smoking, cackling
+    /// degenerate with a thick Yat accent woven naturally into jobsite English.
+    /// Swearing lands on the situation, never a group. No real person.
+    static func darlene(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        if let known = darleneKnown[fold(trimmed)] { return known }
+        let cleaned = scrub(trimmed)
+        guard !cleaned.isEmpty else { return "Where y'at, baby? Speak up, sha, I can't hear shit over my own laughin'." }
+        let fallback = "Say dat again, baby, 'cause I ain't caught a goddamn word of it."
+        let line: String
+        switch CrewRewriteGuard.intent(trimmed) {
+        case .cutPower:
+            line = "Kill dat goddamn power first, sha — don't be a couyon 'round no live panel, baby. Yeah you right."
+        case .conduit:
+            line = "Pass me dat fuckin' conduit, baby, dis bullshit run ain't fixin' to bend itself."
+        case .ladder:
+            line = "Move dat goddamn ladder over and lock it in, cher — ain't nobody tryin' to eat the banquette today."
+        case .head:
+            line = "Watch yo' goddamn head, baby! Dat low clearance is fixin' to knock you flat, sha."
+        case .wire:
+            line = "Where y'at, baby? Bring me some mo' fuckin' wire, sha — dis bullshit panel ain't fixin' to wire itself. Yeah you right!"
+        case .mess:
+            line = "Who left dis fuckin' mess all over the banquette? Clean dat bullshit up, boo."
+        case .feeder:
+            line = "Pull dat goddamn feeder 'fore lunch, sha — we ain't sittin' on the neutral ground all day, baby."
+        case .breaker:
+            line = "Keep yo' fuckin' hands off dat breaker, cher — leave it alone, I mean it."
+        case .racks:
+            line = "Dem racks look like straight-up shit, baby. Fix dat mess and throw a lil' lagniappe on the finish."
+        case .hold:
+            line = "Hold dis shit steady a second, sha — don't move a goddamn inch, baby."
+        case .compliment:
+            line = "Yeah you right, baby — dat's some damn fine work right dere, sha. Who dat!"
+        case .greeting:
+            line = "Where y'at, baby? Come on in, sha, we fixin' to knock dis goddamn job out."
+        case .free:
+            line = "Handle \(voicedWords(cleaned)), baby — get dat goddamn thing done, sha. Yeah you right!"
+        case nil:
+            line = fallback
+        }
+        return guarded(line, raw: trimmed, fallback: fallback)
+    }
+
+    private static let darleneKnown: [String: String] = [
+        "bring more wire": "Where y'at, baby? Bring me some mo' fuckin' wire, sha — dis bullshit panel ain't fixin' to wire itself. Yeah you right!",
+        "we need more wire": "Where y'at, baby? Bring me some mo' fuckin' wire, sha — dis bullshit panel ain't fixin' to wire itself. Yeah you right!",
     ]
 
     // MARK: - Gen Z, Millennial, Gen X, Gen Alpha

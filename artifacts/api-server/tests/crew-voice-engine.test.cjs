@@ -181,6 +181,14 @@ async function main() {
   assert.equal(CREW_VOICE_PROFILES.reneBoudreaux.speed, 0.95);
   assert.equal(CREW_VOICE_PROFILES.reneBoudreaux.pitchSemitones, -1.1);
   assert.deepEqual(CREW_VOICE_PROFILES.reneBoudreaux.voices, [["am_onyx", 0.55], ["am_fenrir", 0.45]]);
+  // Darlene Guidry (New Orleans, LA): Jarin raspy female voice id and low raspy Kokoro blend.
+  assert.equal(LEGACY_CREW_VOICE_IDS.lRGgBdmdfHYNiqPVpbiS, "darleneGuidry");
+  assert.equal(resolveCrewVoiceKey("", "darleneGuidry", "en"), "darleneGuidry");
+  assert.equal(resolveCrewVoiceKey("lRGgBdmdfHYNiqPVpbiS", undefined, "en"), "darleneGuidry");
+  assert.equal(CREW_VOICE_PROFILES.darleneGuidry.lang, "en-us");
+  assert.equal(CREW_VOICE_PROFILES.darleneGuidry.speed, 0.98);
+  assert.equal(CREW_VOICE_PROFILES.darleneGuidry.pitchSemitones, -1.4);
+  assert.deepEqual(CREW_VOICE_PROFILES.darleneGuidry.voices, [["af_nicole", 0.55], ["af_aoede", 0.45]]);
   assert.equal(spokenText("Ay, bruh, kill it.", CREW_VOICE_PROFILES.dreLacey), "Aye, bruh, kill it.");
 
   const express = require("express");
