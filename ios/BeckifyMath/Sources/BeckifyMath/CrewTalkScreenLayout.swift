@@ -29,8 +29,12 @@ public enum CrewTalkScreenLayout {
     }
 
     /// The Hey! attention button is English → Spanish/French only; Spanish or French → English shows `reverseAttentionHelp` instead.
+    /// Auto-detect keeps Hey!: it is English, so it comes out in the partner language.
     public static func showsAttentionButton(direction: SpanishTranslateDirection) -> Bool {
-        !direction.listensInOtherLanguage
+        switch direction {
+        case .auto, .englishToSpanish, .englishToFrench: return true
+        case .spanishToEnglish, .frenchToEnglish: return false
+        }
     }
 }
 
@@ -41,6 +45,8 @@ public enum CrewTalkAccessibilityID {
     public static let answer = "spanishTranslator.answer"
     public static let conversation = "spanishTranslator.conversation"
     public static let direction = "spanishTranslator.direction"
+    public static let detectedDirection = "spanishTranslator.detectedDirection"
+    public static let partnerLanguage = "spanishTranslator.partnerLanguage"
     public static let crewRow = "spanishTranslator.crew"
     public static let attention = "spanishTranslator.attention"
     public static let reverseAttentionHelp = "spanishTranslator.attentionHelp"

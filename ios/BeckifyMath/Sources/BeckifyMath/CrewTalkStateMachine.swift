@@ -476,7 +476,9 @@ extension CrewTalkMember {
     /// D1: direction picks the roster. English → Spanish is Tito, Lupita, and Humberto; Humberto also speaks English for Spanish → English. English → French is Mathieu (professional) then Steve (vulgar); Mathieu is the default.
     public static func roster(for direction: SpanishTranslateDirection) -> [CrewTalkMember] {
         switch direction {
-        case .englishToSpanish:
+        case .auto, .englishToSpanish:
+            // Auto lists the default partner's (Spanish) helpers; the per-language memory in
+            // `CrewTalkAutoRosterState` and `roster(for:partnerLanguage:)` cover the rest.
             return [.titoSolano, .lupitaReyes, .humbertoArismendi].filter(\.isReleased)
         case .spanishToEnglish, .frenchToEnglish:
             return [.bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .vernonCrandall, .genZ, .millennial, .genX, .genAlpha]
@@ -485,10 +487,15 @@ extension CrewTalkMember {
         }
     }
 
+    /// Roster for Auto-detect's output language: the partner's helpers (English comes out in the partner language).
+    public static func roster(for direction: SpanishTranslateDirection, partnerLanguage: CrewTalkPartnerLanguage) -> [CrewTalkMember] {
+        roster(for: direction.isAuto ? partnerLanguage.englishDirection : direction)
+    }
+
     /// D1 defaults: Tito for English → Spanish, Bodie for Spanish → English and French → English (same English roster).
     public static func defaultMember(for direction: SpanishTranslateDirection) -> CrewTalkMember {
         switch direction {
-        case .englishToSpanish:
+        case .auto, .englishToSpanish:
             return .titoSolano
         case .spanishToEnglish, .frenchToEnglish:
             return .bodieHale

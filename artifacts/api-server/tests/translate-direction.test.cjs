@@ -207,9 +207,11 @@ for (const mode of ["jobsite", "clean"]) {
 {
   const tr = require("node:fs").readFileSync(path.join(__dirname, "..", "src", "routes", "translate.ts"), "utf8");
   assert.match(tr, /English → French \(fr \/ fr-CA\)/);
-  assert.match(tr, /direction === "en-to-fr" \? normalizeFrenchCrew\(body\.crew\) : "mathieuTremblay"/);
+  // Crew choice lives in resolveTranslateCrews (per-language field, then the legacy `crew`).
+  const tpCrew = require("node:fs").readFileSync(path.join(__dirname, "..", "src", "prompts", "translatePrompt.ts"), "utf8");
+  assert.match(tpCrew, /direction === "en-to-fr" \? normalizeFrenchCrew\(body\.frenchCrew \?\? body\.crew\) : "mathieuTremblay"/);
   assert.match(tr, /translateSystemPrompt\(voiceMode, direction, frenchCrew\)/);
-  assert.match(tr, /translateUserPrompt\(sourceText, sourceLanguage, voiceMode, direction, frenchCrew\)/);
+  assert.match(tr, /translateUserPrompt\(sourceText, sourceTag, voiceMode, direction, frenchCrew\)/);
 }
 
 // French (Canadian) -> English: same English persona path as Spanish -> English.
@@ -246,7 +248,8 @@ for (const mode of ["jobsite", "clean"]) {
   assert.match(es, /spoken Spanish \(Cuban/);
   assert.match(es, /profanity the Spanish did not have/);
   const tr = require("node:fs").readFileSync(path.join(__dirname, "..", "src", "routes", "translate.ts"), "utf8");
-  assert.match(tr, /direction === "es-to-en" \|\| direction === "fr-to-en"\) \? normalizeEnglishCrew/);
+  const tpEn = require("node:fs").readFileSync(path.join(__dirname, "..", "src", "prompts", "translatePrompt.ts"), "utf8");
+  assert.match(tpEn, /direction === "es-to-en" \|\| direction === "fr-to-en"\)\s*\? normalizeEnglishCrew/);
   assert.match(tr, /crewPersonaSystemPrompt\(personaCrew, direction === "fr-to-en" \? "fr" : "es"\)/);
 }
 
@@ -262,7 +265,7 @@ console.log("translate-direction.test.cjs: ok");
   assert.match(tp, /humbertoArismendi:\s*\n\s*"Example/);
   assert.match(tp, /humbertoarismendienglish: "humbertoArismendi"/);
   assert.match(tp, /NOT Cuban/);
-  assert.match(tr, /direction === "en-to-es" \? normalizeSpanishCrew\(body\.crew\)/);
+  assert.match(tp, /direction === "en-to-es" \? normalizeSpanishCrew\(body\.spanishCrew \?\? body\.crew\)/);
   assert.match(tr, /spanishCrew === "humbertoArismendi" \? TRANSLATE_VENEZUELAN_SYSTEM_PROMPT/);
 }
 
