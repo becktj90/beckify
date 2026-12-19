@@ -481,7 +481,7 @@ extension CrewTalkMember {
             // `CrewTalkAutoRosterState` and `roster(for:partnerLanguage:)` cover the rest.
             return [.titoSolano, .lupitaReyes, .humbertoArismendi].filter(\.isReleased)
         case .spanishToEnglish, .frenchToEnglish:
-            return [.bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .vernonCrandall, .genZ, .millennial, .genX, .genAlpha]
+            return [.bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .vernonCrandall, .reneBoudreaux, .genZ, .millennial, .genX, .genAlpha]
         case .englishToFrench:
             return [.mathieuTremblay, .steveGagnon].filter(\.isReleased)
         }

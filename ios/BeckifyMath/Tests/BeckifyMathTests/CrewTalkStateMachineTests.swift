@@ -324,7 +324,7 @@ final class CrewTalkStateMachineTests: XCTestCase {
         XCTAssertEqual(CrewTalkMember.roster(for: .spanishToEnglish).count, 11)
         XCTAssertEqual(
             CrewTalkMember.roster(for: .spanishToEnglish),
-            [.bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .vernonCrandall, .genZ, .millennial, .genX, .genAlpha]
+            [.bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .vernonCrandall, .reneBoudreaux, .genZ, .millennial, .genX, .genAlpha]
         )
         XCTAssertEqual(CrewTalkMember.defaultMember(for: .englishToSpanish), .titoSolano)
         XCTAssertEqual(CrewTalkMember.defaultMember(for: .spanishToEnglish), .bodieHale)
@@ -533,7 +533,7 @@ final class CrewTalkStateMachineTests: XCTestCase {
     private func fuzz(seed: UInt64, steps: Int) -> CrewTalkState {
         var rng = LCG(state: seed)
         var state = CrewTalkState()
-        let members: [CrewTalkMember] = [.titoSolano, .lupitaReyes, .humbertoArismendi, .humbertoArismendiEnglish, .bodieHale, .juniePell, .pearl, .sloaneMerritt, .dreLacey, .vernonCrandall, .genZ, .millennial, .genX, .genAlpha, .mathieuTremblay, .steveGagnon]
+        let members: [CrewTalkMember] = [.titoSolano, .lupitaReyes, .humbertoArismendi, .humbertoArismendiEnglish, .bodieHale, .juniePell, .pearl, .sloaneMerritt, .dreLacey, .vernonCrandall, .reneBoudreaux, .genZ, .millennial, .genX, .genAlpha, .mathieuTremblay, .steveGagnon]
         let directions: [SpanishTranslateDirection] = [.englishToSpanish, .spanishToEnglish, .englishToFrench, .frenchToEnglish]
         let auths: [CrewTalkSpeechAuthorization] = [.authorized, .denied, .restricted, .notDetermined]
         let statuses = [0, 200, 204, 401, 404, 408, 429, 500]

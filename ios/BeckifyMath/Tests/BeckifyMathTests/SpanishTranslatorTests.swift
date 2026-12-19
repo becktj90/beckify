@@ -1444,6 +1444,35 @@ final class SpanishTranslatorTests: XCTestCase {
         XCTAssertTrue(line.contains("wire"), line)
     }
 
+    func testReneBoudreauxIsAnEnglishOutputHelper() {
+        let rene = CrewTalkMember.reneBoudreaux
+        XCTAssertEqual(rene.displayName, "Rene Boudreaux")
+        XCTAssertEqual(rene.firstName, "Rene")
+        XCTAssertEqual(rene.rawValue, "reneBoudreaux")
+        XCTAssertEqual(rene.voiceID, "SHiZvifpX6NOyojATxRy")
+        XCTAssertEqual(rene.speakLanguage, "en")
+        XCTAssertEqual(rene.portraitAssetName, "crewReneBoudreaux")
+        XCTAssertEqual(rene.talkAssetName, "crewReneBoudreauxTalk")
+        XCTAssertEqual(rene.blurb, "New Orleans, LA (Ninth Ward & Westbank). Highly vulgar with authentic NOLA dialect.")
+        XCTAssertFalse(rene.prefersFemaleDeviceVoice)
+        XCTAssertEqual(rene.appleRateFactor, 0.95, accuracy: 1e-6)
+        XCTAssertEqual(rene.applePitchMultiplier, 0.91, accuracy: 1e-6)
+        XCTAssertTrue(rene.isReleased)
+        for alias in ["Rene Boudreaux", "rene", "boudreaux", "nola", "new orleans", "yat", "RENE_BOUDREAUX"] {
+            XCTAssertEqual(CrewTalkMember.parse(alias), .reneBoudreaux, alias)
+        }
+        XCTAssertTrue(CrewTalkMember.roster(for: .spanishToEnglish).contains(rene))
+        XCTAssertTrue(CrewTalkMember.roster(for: .frenchToEnglish).contains(rene))
+        XCTAssertFalse(CrewTalkMember.roster(for: .englishToSpanish).contains(rene))
+        XCTAssertFalse(CrewTalkMember.roster(for: .englishToFrench).contains(rene))
+        XCTAssertEqual(CrewTalkMember.defaultMember(for: .spanishToEnglish), .bodieHale)
+        XCTAssertEqual(CrewTalkMember.defaultMember(for: .frenchToEnglish), .bodieHale)
+        let body = SpanishTranslatorAPI.requestBody(text: "Hola", sourceLanguage: "es", targetLanguage: "en", crew: rene)
+        XCTAssertEqual(body["crew"] as? String, "reneBoudreaux")
+        let line = CrewDialectRewrite.rewrite(crew: rene, raw: "Bring more wire")
+        XCTAssertTrue(line.contains("wire"), line)
+    }
+
     func testGenerationHelpersAreSpanishToEnglishHelpers() {
         let expected: [(CrewTalkMember, String, String, String, String, String, String)] = [
             (.genZ, "Kaylee (Gen Z)", "Kaylee", "cgSgspJ2msm6clMCkdW9", "crewGenZ", "crewGenZTalk", "genZ"),

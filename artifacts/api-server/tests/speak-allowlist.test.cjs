@@ -21,6 +21,7 @@ const CREW = {
   lupitaReyes: "iGXRQ0smdhSFlb6iV1Pr",
   mathieuTremblay: "cCYjmrGZaI86GUJ7F2Nn",
   vernonCrandall: "pqHfZKP75CvOlQylNhV4",
+  reneBoudreaux: "SHiZvifpX6NOyojATxRy",
   steveGagnon: "HKFOb9iktHA85uKXydRT",
   genZ: "cgSgspJ2msm6clMCkdW9",
   millennial: "bIHbv24MWmeRgasZH58o",
@@ -76,6 +77,13 @@ const VERNON_SETTINGS = {
   similarity_boost: 0.78,
   style: 0.5,
   speed: 0.95,
+  use_speaker_boost: true,
+};
+const RENE_SETTINGS = {
+  stability: 0,
+  similarity_boost: 0.78,
+  style: 0.55,
+  speed: 0.96,
   use_speaker_boost: true,
 };
 
@@ -341,6 +349,13 @@ async function main() {
     const vernonByKey = await postJson(port, { text: "Bring more wire.", crew: "vernonCrandall" });
     assert.equal(vernonByKey.status, 200, JSON.stringify(vernonByKey.json));
     assert.match(calls[calls.length - 1].url, /\/text-to-speech\/iP95p4xoKVk53GoZ742B\?/);
+
+    const rene = await speakEleven(port, CREW.reneBoudreaux);
+    assert.deepEqual(rene.voice_settings, RENE_SETTINGS);
+    assert.equal(rene.seed, undefined);
+    const reneUrl = calls[calls.length - 1].url;
+    assert.match(reneUrl, /\/text-to-speech\/SHiZvifpX6NOyojATxRy\?/);
+    assert.equal(reneUrl.includes("yvh7AEPIKjR3FJta17EZ"), false);
 
     const longRetiredBefore = calls.length;
     const longRetired = await postJson(port, {
