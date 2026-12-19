@@ -17,6 +17,7 @@ enum CrewDialectRewrite {
         case .sloaneMerritt: return sloane(raw)
         case .dreLacey: return dre(raw)
         case .vernonCrandall: return vernon(raw)
+        case .reneBoudreaux: return rene(raw)
         case .genZ: return genZ(raw)
         case .millennial: return millennial(raw)
         case .genX: return genX(raw)
@@ -512,6 +513,57 @@ enum CrewDialectRewrite {
     private static let vernonKnown: [String: String] = [
         "bring more wire": "Goddamn it, procure some more fucking wire, and expeditiously. The shortage is manifestly egregious, and I'll be damned if this bullshit job precipitously becomes a catastrophe over a few spools of copper. Bring it before supper.",
         "we need more wire": "Goddamn it, procure some more fucking wire, and expeditiously. The shortage is manifestly egregious, and I'll be damned if this bullshit job precipitously becomes a catastrophe over a few spools of copper. Bring it before supper.",
+    ]
+
+    // MARK: - Rene Boudreaux
+
+    /// New Orleans, LA (Ninth Ward & Westbank) veteran electrician: highly vulgar with authentic
+    /// NOLA Yat / Louisiana dialect woven naturally into jobsite English.
+    /// Swearing lands on the situation, never a group. No real person.
+    static func rene(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        if let known = reneKnown[fold(trimmed)] { return known }
+        let cleaned = scrub(trimmed)
+        guard !cleaned.isEmpty else { return "Where y'at, podna? Speak up, brah, I can't hear shit out here." }
+        let fallback = "Say that again, podna, 'cause I ain't followin' a goddamn word of that."
+        let line: String
+        switch CrewRewriteGuard.intent(trimmed) {
+        case .cutPower:
+            line = "Kill the goddamn power first, brah — don't be a couyon around a live panel, yeah you right."
+        case .conduit:
+            line = "Pass me that fucking conduit, podna, this bullshit run ain't fixin' to bend itself."
+        case .ladder:
+            line = "Move that goddamn ladder over and lock it in, dawg — ain't nobody tryin' to eat the banquette today."
+        case .head:
+            line = "Watch your goddamn head, cher! That low clearance is fixin' to knock you flat."
+        case .wire:
+            line = "Bring me some more goddamn wire, brah — this bullshit panel ain't fixin' to wire itself in this swamp-ass heat, yeah you right."
+        case .mess:
+            line = "Who left this fucking mess all over the banquette? Clean that bullshit up, podna."
+        case .feeder:
+            line = "Pull that goddamn feeder before lunch, brah — we ain't sittin' on the neutral ground all day."
+        case .breaker:
+            line = "Keep your fucking hands off that breaker, dawg — leave it alone, I mean it."
+        case .racks:
+            line = "Them racks look like straight-up shit, podna. Fix that mess and throw a little lagniappe on the finish."
+        case .hold:
+            line = "Hold this shit steady a second, brah — don't move a goddamn inch."
+        case .compliment:
+            line = "Yeah you right, podna — that's some damn fine work right there, who dat."
+        case .greeting:
+            line = "Where y'at, podna? Come on in, we fixin' to knock this goddamn job out."
+        case .free:
+            line = "Handle \(voicedWords(cleaned)), brah — get that goddamn thing done, yeah you right."
+        case nil:
+            line = fallback
+        }
+        return guarded(line, raw: trimmed, fallback: fallback)
+    }
+
+    private static let reneKnown: [String: String] = [
+        "bring more wire": "Where y'at, podna? Bring me some more goddamn wire, brah — this bullshit panel ain't fixin' to wire itself in this swamp-ass heat, yeah you right.",
+        "we need more wire": "Where y'at, podna? Bring me some more goddamn wire, brah — this bullshit panel ain't fixin' to wire itself in this swamp-ass heat, yeah you right.",
     ]
 
     // MARK: - Gen Z, Millennial, Gen X, Gen Alpha

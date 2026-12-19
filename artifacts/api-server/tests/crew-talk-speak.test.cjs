@@ -95,6 +95,10 @@ assert.match(speakPrompt, /dreLacey: "MAPMuGNkK84YjEK5kMBn"/);
 assert.match(speakPrompt, /vernonCrandall: "pqHfZKP75CvOlQylNhV4"/);
 assert.match(speakPrompt, /VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS = \{\s*stability: 0,\s*similarity_boost: 0\.78,\s*style: 0\.5,\s*speed: 0\.95,\s*use_speaker_boost: true,/);
 
+// Rene Boudreaux (New Orleans, LA, ES/FR->EN) voice and settings are allowlisted.
+assert.match(speakPrompt, /reneBoudreaux: "SHiZvifpX6NOyojATxRy"/);
+assert.match(speakPrompt, /RENE_BOUDREAUX_ELEVEN_VOICE_SETTINGS = \{\s*stability: 0,\s*similarity_boost: 0\.78,\s*style: 0\.55,\s*speed: 0\.96,\s*use_speaker_boost: true,/);
+
 // Gen Z, Millennial, Gen X helpers use distinct ElevenLabs premade voices and are allowlisted.
 assert.match(speakPrompt, /genZ: "cgSgspJ2msm6clMCkdW9"/);
 assert.match(speakPrompt, /millennial: "bIHbv24MWmeRgasZH58o"/);

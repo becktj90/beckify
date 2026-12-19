@@ -33,6 +33,7 @@ MOUTH = {
     "crewMathieuTremblay": ((47, 18), (47, 18)),
     "crewSteveGagnon": ((47, 18), (47, 20)),
     "crewVernonCrandall": ((47, 17), (47, 17)),
+    "crewReneBoudreaux": ((47, 16), (47, 16)),
 }
 MOUTH_DARK = (46, 14, 18, 255)
 MOUTH_IN = (150, 52, 58, 255)

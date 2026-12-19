@@ -224,6 +224,18 @@ export const VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS = {
  */
 export const VERNON_CRANDALL_SYNTH_VOICE_ID = "iP95p4xoKVk53GoZ742B";
 
+/**
+ * Rene Boudreaux (New Orleans, LA): "Drag Jackson", deep raspy Southern male
+ * professional voice on eleven_v3 with Creative stability (0) and expressive style.
+ */
+export const RENE_BOUDREAUX_ELEVEN_VOICE_SETTINGS = {
+  stability: 0,
+  similarity_boost: 0.78,
+  style: 0.55,
+  speed: 0.96,
+  use_speaker_boost: true,
+} as const;
+
 export const CREW_TALK_ELEVEN_VOICES = {
   bodieHale: "XVO6RhOYU9ZEKHFXrx6b",
   titoSolano: "goyf4sY4AqSvMIeO1hb5",
@@ -239,6 +251,8 @@ export const CREW_TALK_ELEVEN_VOICES = {
   dreLacey: "MAPMuGNkK84YjEK5kMBn",
   // Vernon Crandall (Granville, NY): "Bill - Wise, Mature, Balanced", verified American male premade.
   vernonCrandall: "pqHfZKP75CvOlQylNhV4",
+  // Rene Boudreaux (New Orleans, LA): "Drag Jackson", deep raspy Southern male professional voice.
+  reneBoudreaux: "SHiZvifpX6NOyojATxRy",
   // Generation helpers (ElevenLabs premade voices): Jessica, Will, Roger.
   genZ: "cgSgspJ2msm6clMCkdW9",
   millennial: "bIHbv24MWmeRgasZH58o",

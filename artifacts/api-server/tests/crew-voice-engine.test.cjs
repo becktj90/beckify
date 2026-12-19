@@ -173,6 +173,14 @@ async function main() {
   assert.equal(CREW_VOICE_PROFILES.vernonCrandall.speed, 0.94);
   assert.equal(CREW_VOICE_PROFILES.vernonCrandall.pitchSemitones, -0.9);
   assert.deepEqual(CREW_VOICE_PROFILES.vernonCrandall.voices, [["am_fenrir", 0.55], ["am_eric", 0.45]]);
+  // Rene Boudreaux (New Orleans, LA): Drag Jackson voice id and deep raspy Southern Kokoro blend.
+  assert.equal(LEGACY_CREW_VOICE_IDS.SHiZvifpX6NOyojATxRy, "reneBoudreaux");
+  assert.equal(resolveCrewVoiceKey("", "reneBoudreaux", "en"), "reneBoudreaux");
+  assert.equal(resolveCrewVoiceKey("SHiZvifpX6NOyojATxRy", undefined, "en"), "reneBoudreaux");
+  assert.equal(CREW_VOICE_PROFILES.reneBoudreaux.lang, "en-us");
+  assert.equal(CREW_VOICE_PROFILES.reneBoudreaux.speed, 0.95);
+  assert.equal(CREW_VOICE_PROFILES.reneBoudreaux.pitchSemitones, -1.1);
+  assert.deepEqual(CREW_VOICE_PROFILES.reneBoudreaux.voices, [["am_onyx", 0.55], ["am_fenrir", 0.45]]);
   assert.equal(spokenText("Ay, bruh, kill it.", CREW_VOICE_PROFILES.dreLacey), "Aye, bruh, kill it.");
 
   const express = require("express");

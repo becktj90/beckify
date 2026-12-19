@@ -23,6 +23,7 @@ export type CrewVoiceKey =
   | "sloaneMerritt"
   | "dreLacey"
   | "vernonCrandall"
+  | "reneBoudreaux"
   | "genZ"
   | "millennial"
   | "genX"
@@ -139,6 +140,13 @@ export const CREW_VOICE_PROFILES: Readonly<Record<CrewVoiceKey, CrewVoiceProfile
     lang: "en-us",
     brief: "Rural Granville, NY slate-country tradesman in his 50s: crisp, weathered, articulate, dry Northeast cadence.",
   },
+  reneBoudreaux: {
+    voices: [["am_onyx", 0.55], ["am_fenrir", 0.45]],
+    speed: 0.95,
+    pitchSemitones: -1.1,
+    lang: "en-us",
+    brief: "New Orleans Ninth Ward / Westbank tradesman in his late 40s: deep, raspy, warm Southern gravel; Yat/NOLA dialect in the words.",
+  },
   genZ: {
     voices: [["af_jessica", 0.6], ["af_sky", 0.4]],
     speed: 1.04,
@@ -191,6 +199,7 @@ export const LEGACY_CREW_VOICE_IDS: Readonly<Record<string, CrewVoiceKey>> = {
   HKFOb9iktHA85uKXydRT: "steveGagnon",
   MAPMuGNkK84YjEK5kMBn: "dreLacey",
   pqHfZKP75CvOlQylNhV4: "vernonCrandall",
+  SHiZvifpX6NOyojATxRy: "reneBoudreaux",
   cgSgspJ2msm6clMCkdW9: "genZ",
   bIHbv24MWmeRgasZH58o: "millennial",
   CwhRBWXzGAHq8TQ4Fs17: "genX",

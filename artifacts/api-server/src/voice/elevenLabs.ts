@@ -16,6 +16,7 @@ import {
   JUNIE_PELL_VOICE_ID,
   MILLENNIAL_ELEVEN_VOICE_SETTINGS,
   SLOANE_MERRITT_SEED,
+  RENE_BOUDREAUX_ELEVEN_VOICE_SETTINGS,
   VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS,
   VERNON_CRANDALL_SYNTH_VOICE_ID,
   resolveElevenLabsVoiceId,
@@ -86,7 +87,9 @@ function elevenVoiceSettings(voiceId: string): Record<string, number | boolean> 
               ? GEN_ALPHA_ELEVEN_VOICE_SETTINGS
               : voiceId === CREW_TALK_ELEVEN_VOICES.vernonCrandall
                 ? VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS
-                : undefined;
+                : voiceId === CREW_TALK_ELEVEN_VOICES.reneBoudreaux
+                  ? RENE_BOUDREAUX_ELEVEN_VOICE_SETTINGS
+                  : undefined;
   if (!preset) return undefined;
   return {
     stability: preset.stability,

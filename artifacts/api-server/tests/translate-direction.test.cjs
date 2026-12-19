@@ -317,6 +317,26 @@ console.log("translate-direction.test.cjs: ok");
     assert.match(p, /not before it and not after it/);
     assert.doesNotMatch(p, /do not add profanity/);
   }
+  // Rene Boudreaux: New Orleans, LA, highly vulgar with authentic NOLA dialect; works for ES -> EN and FR -> EN.
+  assert.match(tp, /reneBoudreaux:\s*\n\s*"Example/);
+  assert.match(tp, /reneboudreaux: "reneBoudreaux", rene: "reneBoudreaux", boudreaux: "reneBoudreaux", neworleans: "reneBoudreaux", nola: "reneBoudreaux", yat: "reneBoudreaux"/);
+  for (const raw of ["reneBoudreaux", "Rene", "rene boudreaux", "NOLA", "New Orleans", "Yat", " Rene_Boudreaux "]) {
+    assert.equal(normalizeEnglishCrew(raw), "reneBoudreaux", String(raw));
+  }
+  for (const source of ["es", "fr"]) {
+    const p = crewPersonaSystemPrompt("reneBoudreaux", source);
+    assert.match(p, /Rene Boudreaux/);
+    assert.match(p, /New Orleans, Louisiana/);
+    assert.match(p, /Ninth Ward/);
+    assert.match(p, /where y'at/);
+    assert.match(p, /neutral ground/);
+    assert.match(p, /lagniappe/);
+    assert.match(p, /REQUIRED in every personaLine/);
+    assert.match(p, /Rene swears heavily as part of his character/);
+    assert.match(p, /HARD LIMIT: no slurs aimed at any group/);
+    assert.match(p, /Preserve every technical detail/);
+    assert.match(p, /never add a tag on a safety command/i);
+  }
   const bodie = crewPersonaSystemPrompt("bodieHale", "es");
   assert.match(bodie, /do not add profanity/);
   assert.match(bodie, /One or two short spoken sentences/);
