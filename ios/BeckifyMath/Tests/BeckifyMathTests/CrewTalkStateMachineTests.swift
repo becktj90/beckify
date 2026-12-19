@@ -321,7 +321,7 @@ final class CrewTalkStateMachineTests: XCTestCase {
     func testInvariantI9_crewAlwaysOnTheRoster() {
         XCTAssertEqual(CrewTalkMember.roster(for: .englishToSpanish), [.titoSolano, .lupitaReyes, .humbertoArismendi])
         XCTAssertEqual(CrewTalkMember.roster(for: .englishToSpanish).count, 3)
-        XCTAssertEqual(CrewTalkMember.roster(for: .spanishToEnglish).count, 11)
+        XCTAssertEqual(CrewTalkMember.roster(for: .spanishToEnglish).count, 12)
         XCTAssertEqual(
             CrewTalkMember.roster(for: .spanishToEnglish),
             [.bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .vernonCrandall, .reneBoudreaux, .genZ, .millennial, .genX, .genAlpha]
