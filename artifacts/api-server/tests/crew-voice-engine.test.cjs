@@ -20,6 +20,7 @@ const LEGACY = {
   lupitaReyes: "iGXRQ0smdhSFlb6iV1Pr",
   humbertoArismendi: "IvXILleF0UhlyqiuUo87",
   dreLacey: "MAPMuGNkK84YjEK5kMBn",
+  vernonCrandall: "pqHfZKP75CvOlQylNhV4",
 };
 /** Generation helpers: checked by lookup only, because /api/speak allows 20 requests per window in this test. */
 const GENERATIONS = {
@@ -164,6 +165,14 @@ async function main() {
   assert.equal(resolveCrewVoiceKey("HKFOb9iktHA85uKXydRT", undefined, "fr"), "steveGagnon");
   assert.notEqual(CREW_VOICE_PROFILES.steveGagnon.speed, CREW_VOICE_PROFILES.mathieuTremblay.speed);
   assert.notEqual(CREW_VOICE_PROFILES.steveGagnon.pitchSemitones, CREW_VOICE_PROFILES.mathieuTremblay.pitchSemitones);
+  // Vernon Crandall (Granville, NY): own premade voice and an American male Kokoro blend.
+  assert.equal(LEGACY_CREW_VOICE_IDS.pqHfZKP75CvOlQylNhV4, "vernonCrandall");
+  assert.equal(resolveCrewVoiceKey("", "vernonCrandall", "en"), "vernonCrandall");
+  assert.equal(resolveCrewVoiceKey("pqHfZKP75CvOlQylNhV4", undefined, "en"), "vernonCrandall");
+  assert.equal(CREW_VOICE_PROFILES.vernonCrandall.lang, "en-us");
+  assert.equal(CREW_VOICE_PROFILES.vernonCrandall.speed, 0.94);
+  assert.equal(CREW_VOICE_PROFILES.vernonCrandall.pitchSemitones, -0.9);
+  assert.deepEqual(CREW_VOICE_PROFILES.vernonCrandall.voices, [["am_fenrir", 0.55], ["am_eric", 0.45]]);
   assert.equal(spokenText("Ay, bruh, kill it.", CREW_VOICE_PROFILES.dreLacey), "Aye, bruh, kill it.");
 
   const express = require("express");

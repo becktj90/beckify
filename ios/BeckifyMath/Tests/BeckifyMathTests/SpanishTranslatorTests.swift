@@ -552,7 +552,7 @@ final class SpanishTranslatorTests: XCTestCase {
 
 
     func testCrewTalkMembersAndSpeakBody() throws {
-        XCTAssertEqual(CrewTalkMember.allCases.count, 15)
+        XCTAssertEqual(CrewTalkMember.allCases.count, 16)
         XCTAssertEqual(CrewTalkMember.parse(nil), .titoSolano)
         XCTAssertEqual(CrewTalkMember.parse("bodie"), .bodieHale)
         XCTAssertEqual(CrewTalkMember.parse("Junie Pell"), .juniePell)
@@ -1413,6 +1413,35 @@ final class SpanishTranslatorTests: XCTestCase {
         XCTAssertFalse(CrewTalkMember.roster(for: .englishToSpanish).contains(dre))
         let body = SpanishTranslatorAPI.requestBody(text: "Hola", sourceLanguage: "es", targetLanguage: "en", crew: dre)
         XCTAssertEqual(body["crew"] as? String, "dreLacey")
+    }
+
+    func testVernonCrandallIsAnEnglishOutputHelper() {
+        let vernon = CrewTalkMember.vernonCrandall
+        XCTAssertEqual(vernon.displayName, "Vernon Crandall")
+        XCTAssertEqual(vernon.firstName, "Vernon")
+        XCTAssertEqual(vernon.rawValue, "vernonCrandall")
+        XCTAssertEqual(vernon.voiceID, "pqHfZKP75CvOlQylNhV4")
+        XCTAssertEqual(vernon.speakLanguage, "en")
+        XCTAssertEqual(vernon.portraitAssetName, "crewVernonCrandall")
+        XCTAssertEqual(vernon.talkAssetName, "crewVernonCrandallTalk")
+        XCTAssertEqual(vernon.blurb, "Rural Granville, NY (Slate Valley). Vulgar yet razor-sharp, erudite, and wildly articulate.")
+        XCTAssertFalse(vernon.prefersFemaleDeviceVoice)
+        XCTAssertEqual(vernon.appleRateFactor, 0.94, accuracy: 1e-6)
+        XCTAssertEqual(vernon.applePitchMultiplier, 0.92, accuracy: 1e-6)
+        XCTAssertTrue(vernon.isReleased)
+        for alias in ["Vernon Crandall", "vernon", "granville", "VERNON_CRANDALL"] {
+            XCTAssertEqual(CrewTalkMember.parse(alias), .vernonCrandall, alias)
+        }
+        XCTAssertTrue(CrewTalkMember.roster(for: .spanishToEnglish).contains(vernon))
+        XCTAssertTrue(CrewTalkMember.roster(for: .frenchToEnglish).contains(vernon))
+        XCTAssertFalse(CrewTalkMember.roster(for: .englishToSpanish).contains(vernon))
+        XCTAssertFalse(CrewTalkMember.roster(for: .englishToFrench).contains(vernon))
+        XCTAssertEqual(CrewTalkMember.defaultMember(for: .spanishToEnglish), .bodieHale)
+        XCTAssertEqual(CrewTalkMember.defaultMember(for: .frenchToEnglish), .bodieHale)
+        let body = SpanishTranslatorAPI.requestBody(text: "Hola", sourceLanguage: "es", targetLanguage: "en", crew: vernon)
+        XCTAssertEqual(body["crew"] as? String, "vernonCrandall")
+        let line = CrewDialectRewrite.rewrite(crew: vernon, raw: "Bring more wire")
+        XCTAssertTrue(line.contains("wire"), line)
     }
 
     func testGenerationHelpersAreSpanishToEnglishHelpers() {

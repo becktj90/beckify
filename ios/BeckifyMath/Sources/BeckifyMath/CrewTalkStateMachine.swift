@@ -479,7 +479,7 @@ extension CrewTalkMember {
         case .englishToSpanish:
             return [.titoSolano, .lupitaReyes, .humbertoArismendi].filter(\.isReleased)
         case .spanishToEnglish, .frenchToEnglish:
-            return [.bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .genZ, .millennial, .genX, .genAlpha]
+            return [.bodieHale, .juniePell, .pearl, .sloaneMerritt, .humbertoArismendiEnglish, .dreLacey, .vernonCrandall, .genZ, .millennial, .genX, .genAlpha]
         case .englishToFrench:
             return [.mathieuTremblay, .steveGagnon].filter(\.isReleased)
         }

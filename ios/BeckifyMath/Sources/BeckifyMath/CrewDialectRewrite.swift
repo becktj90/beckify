@@ -16,6 +16,7 @@ enum CrewDialectRewrite {
         case .pearl: return pearl(raw)
         case .sloaneMerritt: return sloane(raw)
         case .dreLacey: return dre(raw)
+        case .vernonCrandall: return vernon(raw)
         case .genZ: return genZ(raw)
         case .millennial: return millennial(raw)
         case .genX: return genX(raw)
@@ -460,6 +461,57 @@ enum CrewDialectRewrite {
     private static let dreKnown: [String: String] = [
         "bring more wire": "[laughs] Ay, blood, bring me some more motherfuckin' wire, that's hella important, fo shizzle! Quit bullshittin', we finna be done by lunch, you feel me? It's all good in the hood.",
         "we need more wire": "[laughs] Ay, blood, bring me some more motherfuckin' wire, that's hella important, fo shizzle! Quit bullshittin', we finna be done by lunch, you feel me? It's all good in the hood.",
+    ]
+
+    // MARK: - Vernon
+
+    /// Rural Granville, NY (Slate Valley) tradesman: vulgar yet erudite. Real swearing woven into
+    /// precise, polysyllabic prose with dry Yankee-border understatement. Not NYC slang.
+    /// Swearing lands on the situation, never a group. No real person.
+    static func vernon(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        if let known = vernonKnown[fold(trimmed)] { return known }
+        let cleaned = scrub(trimmed)
+        guard !cleaned.isEmpty else { return "Goddamn it, state your business plainly, and expeditiously." }
+        let fallback = "Say that again, plainly, because I'll be damned if I follow it."
+        let line: String
+        switch CrewRewriteGuard.intent(trimmed) {
+        case .cutPower:
+            line = "Cut the goddamn power first, and I mean expeditiously. A live circuit is a deleterious bastard."
+        case .conduit:
+            line = "Procure that conduit and hand it over, would you. This job is a clusterfuck without it."
+        case .ladder:
+            line = "Move that goddamn ladder over and lock it in. I'd prefer not to remediate a fall."
+        case .head:
+            line = "Mind your head. That clearance is manifestly low, and it'll hurt like hell."
+        case .wire:
+            line = "Procure some more fucking wire, and expeditiously. The shortage is egregious."
+        case .mess:
+            line = "Whoever left this mess made an unconscionable clusterfuck of the place. Clean it up."
+        case .feeder:
+            line = "Pull that damn feeder before lunch. The delay is preposterous."
+        case .breaker:
+            line = "Leave that breaker alone, for Christ's sake. Hands off, and I mean it."
+        case .racks:
+            line = "Those racks look like shit. Remediate them, and then we're done."
+        case .hold:
+            line = "Hold this a moment, would you? Steady now, goddamn it."
+        case .compliment:
+            line = "That was damn fine work, and I'm not a magnanimous man by habit."
+        case .greeting:
+            line = "Well, hello. Come on in, there's work to be done."
+        case .free:
+            line = "Attend to \(voicedWords(cleaned)), and do it expeditiously, damn it."
+        case nil:
+            line = fallback
+        }
+        return guarded(line, raw: trimmed, fallback: fallback)
+    }
+
+    private static let vernonKnown: [String: String] = [
+        "bring more wire": "Goddamn it, procure some more fucking wire, and expeditiously. The shortage is manifestly egregious, and I'll be damned if this bullshit job precipitously becomes a catastrophe over a few spools of copper. Bring it before supper.",
+        "we need more wire": "Goddamn it, procure some more fucking wire, and expeditiously. The shortage is manifestly egregious, and I'll be damned if this bullshit job precipitously becomes a catastrophe over a few spools of copper. Bring it before supper.",
     ]
 
     // MARK: - Gen Z, Millennial, Gen X, Gen Alpha
