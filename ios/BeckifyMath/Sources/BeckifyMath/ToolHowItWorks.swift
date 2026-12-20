@@ -350,6 +350,16 @@ public enum ToolHowItWorksCatalog {
                 "Haversine is great-circle distance, not a legal property line.",
             ]
         ),
+        "groundSpeed": ToolHowItWorks(
+            summary: "Ground speed from phone GPS or a manual slider, with minutes per 100 miles or km and what +10 faster really saves.",
+            context: "See why each extra 10 mph buys fewer minutes, and compare a trip against a reference speed.",
+            bullets: [
+                "Speed comes from the phone's GPS while the tool is open. It is not a calibrated speedometer; obey posted limits.",
+                "No fix, a stopped phone, or an invalid reading shows a dash or Stopped, never an invented speed.",
+                "Minutes per 100 = 6000 / speed. Below about 3 mph it is not estimated.",
+                "GPS speed is read on this device only while the tool is open and is never uploaded.",
+            ]
+        ),
         "deviceHealth": ToolHowItWorks(
             summary: "Charge, Low Power Mode, thermal throttle band, free storage, and model / iOS from public APIs.",
             context: "Why the phone is slow, hot, or almost full — not a charger tester or pack health %.",

@@ -134,7 +134,7 @@ public enum ToolHomeAreaPolicy {
         (.instruments, [
             "wifiStatus", "cellularStatus", "bluetoothScan", "noiseMeter", "acousticImager", "setupCheck", "bubbleLevel",
             "magnetometer", "barometer", "stillnessWatch", "motionSnapshot", "coupledVibration", "fieldPosition",
-            "deviceHealth",
+            "groundSpeed", "deviceHealth",
         ]),
         (.crew, ["spanishTranslator", "panelDirectory", "loadWorksheet", "cableSchedule", "referenceLibrary"]),
         (.codeSafety, ["lightningProtection", "hazardousLocations"]),

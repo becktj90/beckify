@@ -423,6 +423,7 @@ extension GlyphKind {
         case .breathFlute: return .breathFlute
         case .coupledVibration: return .coupledVibration
         case .fieldPosition: return .fieldPosition
+        case .groundSpeed: return .groundSpeed
         case .deviceHealth: return .deviceHealth
         case .receptacleSelector: return .receptacleSelector
         case .receptacleCircuit: return .receptacleSelector
@@ -522,6 +523,7 @@ enum GlyphKind {
     case breathFlute
     case coupledVibration
     case fieldPosition
+    case groundSpeed
     case deviceHealth
     case receptacleSelector
     case reactance
@@ -637,6 +639,7 @@ enum GlyphKind {
         case .breathFlute: return Self.breathFlute(rect)
         case .coupledVibration: return Self.coupledVibration(rect)
         case .fieldPosition: return Self.fieldPosition(rect)
+        case .groundSpeed: return Self.groundSpeed(rect)
         case .deviceHealth: return Self.deviceHealth(rect)
         case .ohmsLaw: return Self.ohmsLaw(rect)
         case .voltageDivider: return Self.voltageDivider(rect)
@@ -1646,6 +1649,22 @@ enum GlyphKind {
         pin.closeSubpath()
         let hole = Glyph.circlePath(CGPoint(x: r.midX, y: r.minY + r.height * 0.34), r.width * 0.12)
         return .fill(Glyph.punched(pin, hole))
+    }
+
+    /// Filled half-dial speedometer with a punched needle and a hub hole.
+    private static func groundSpeed(_ r: CGRect) -> GlyphArtwork {
+        let center = CGPoint(x: r.midX, y: r.minY + r.height * 0.66)
+        let radius = min(r.width * 0.46, r.height * 0.56)
+        var dial = Path()
+        dial.move(to: CGPoint(x: center.x - radius, y: center.y))
+        dial.addArc(center: center, radius: radius, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+        dial.closeSubpath()
+        let needle = Glyph.ribbon([
+            center,
+            CGPoint(x: center.x + radius * 0.50, y: center.y - radius * 0.56),
+        ], width: max(2.2, r.height * 0.09))
+        let hub = Glyph.circlePath(center, r.width * 0.07)
+        return .fill(Glyph.punched(dial, needle, hub))
     }
 
     /// Filled monitor + heartbeat ribbon hole.

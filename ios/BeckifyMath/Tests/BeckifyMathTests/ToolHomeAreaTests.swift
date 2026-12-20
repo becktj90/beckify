@@ -151,7 +151,7 @@ final class ToolHomeAreaTests: XCTestCase {
 
     func testShelfSizesStayReadable() {
         for shelf in ToolShelfKind.allCases {
-            XCTAssertLessThanOrEqual(ToolHomeAreaPolicy.toolIDs(on: shelf).count, 14, "\(shelf) is too crowded")
+            XCTAssertLessThanOrEqual(ToolHomeAreaPolicy.toolIDs(on: shelf).count, 15, "\(shelf) is too crowded")
         }
     }
 

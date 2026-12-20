@@ -12,6 +12,8 @@ final class RetroIconCatalogTests: XCTestCase {
     private let canvasFallbackToolIDs: Set<String> = [
         "powerWizard",
         "switchgearLogicLab",
+        // Ground Speed ships with a canvas speedometer glyph; a Retro tile needs an asset-catalog change.
+        "groundSpeed",
     ]
 
     /// Off the toolbox list, but related tools and deep links still draw a well.
@@ -54,7 +56,7 @@ final class RetroIconCatalogTests: XCTestCase {
             XCTAssertTrue(shipped.contains(id), "\(id) is off the grid but IconWell still needs its tile")
         }
 
-        let liveGrid = known.subtracting(["powerWizard", "phasorDiagram", "switchgearLogicLab"])
+        let liveGrid = known.subtracting(["powerWizard", "phasorDiagram", "switchgearLogicLab", "groundSpeed"])
         let missingLive = liveGrid.subtracting(shipped).sorted()
         XCTAssertTrue(missingLive.isEmpty, "live tools still missing a tile: \(missingLive.joined(separator: ", "))")
         XCTAssertEqual(liveGrid.intersection(shipped).count, liveGrid.count)

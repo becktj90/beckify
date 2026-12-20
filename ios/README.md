@@ -163,6 +163,7 @@ Selected existing calculators show **engineer plots** (Swift Charts) and can **S
 - g-Force snapshot
 - Coupled Vibration: user-acceleration RMS and a spectrum up to the delivered Nyquist (not a claimed 0–400 Hz band), peak frequency, relative RPM (f × 60, phone-mounted), and session A/B. Not ISO 10816, not a calibrated pickup, not a tachometer, and not a bearing-fault tool. Distinct from g-Force Snapshot.
 - Position (location requested in-tool, not at launch)
+- Ground Speed & Time Savings (Field → Instruments, next to Position). Live GPS speed or a Manual slider, with arc gauges for ground speed, minutes per 100 miles (or km), and the minutes the next +10 saves; a minutes-versus-speed curve that flattens as speed rises; and a trip comparison against a reference speed. Location is requested in-tool, not at launch, and GPS speed stays on device. Not a calibrated speedometer — obey posted limits.
 - Device Health (charge, Low Power Mode, thermal meaning, free storage, model / iOS — not Battery Health %)
 
 Field → Instruments plot notes name the axes. Coupled Vibration A/B bars are frequency bands with height |B − A| (the readout keeps the sign in g; not ISO 10816). Noise Meter’s rough-harmonics line is leftover energy outside the loudest bin (not THD, not dB SPL). RigScope’s Listening card explains crest, harmonics, loop delay, signal above background, and relative range. Acoustic Imager time activity reads left as lower frequency and bottom as newer. Catalog tools are unchanged.
