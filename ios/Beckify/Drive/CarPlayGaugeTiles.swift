@@ -33,10 +33,10 @@ enum CarPlayTileRenderer {
         return render(CarPlayGaugeClusterView(tile: tile, size: size).frame(width: size.width, height: size.height), scale: scale)
     }
 
-    /// One card holding every key reading, for the single-tile home screen.
-    static func summaryImage(_ tiles: [DriveCarPlayTile], headline: String, size: CGSize, scale: CGFloat, reserveCaption: Bool = false) -> UIImage {
+    /// Home glance: speed and the diminishing-return gauge at the largest size the card allows.
+    static func paceClusterImage(_ tiles: [DriveCarPlayTile], headline: String, size: CGSize, scale: CGFloat, reserveCaption: Bool = false) -> UIImage {
         let size = CGSize(width: max(1, size.width), height: max(1, size.height))
-        return render(CarPlaySummaryCardView(tiles: tiles, headline: headline, size: size, reserveCaption: reserveCaption).frame(width: size.width, height: size.height), scale: scale)
+        return render(CarPlayPaceClusterView(tiles: tiles, headline: headline, size: size, reserveCaption: reserveCaption).frame(width: size.width, height: size.height), scale: scale)
     }
 
     private static func render(_ content: some View, scale: CGFloat) -> UIImage {
@@ -355,20 +355,20 @@ struct CarPlayGaugeClusterView: View {
     private var w: CGFloat { size.width }
     private var h: CGFloat { size.height }
     private var unit: CGFloat { min(w, h) }
-    private var pad: CGFloat { unit * 0.065 }
+    private var pad: CGFloat { unit * 0.04 }
     private var tint: Color { VFDStyle.tint(tile.tone) }
-    private var thickness: CGFloat { max(4, unit * 0.085) }
+    private var thickness: CGFloat { max(4, unit * 0.095) }
 
     var body: some View {
         ZStack {
             VFDPanel(tint: tint, cornerRadius: unit * 0.1, side: unit)
-            VStack(spacing: h * 0.02) {
+            VStack(spacing: h * 0.012) {
                 header
-                    .frame(height: h * 0.09)
+                    .frame(height: h * 0.08)
                 gaugeZone
-                    .frame(height: h * 0.56)
+                    .frame(height: h * 0.64)
                 scaleRow
-                    .frame(height: h * 0.05)
+                    .frame(height: h * 0.04)
                 readoutPanel
                     .frame(maxHeight: .infinity)
             }
@@ -413,20 +413,20 @@ struct CarPlayGaugeClusterView: View {
     // MARK: Gauge
 
     @ViewBuilder private var gaugeZone: some View {
-        let zone = CGSize(width: w - pad * 2, height: h * 0.56)
+        let zone = CGSize(width: w - pad * 2, height: h * 0.64)
         let dial = min(zone.width, zone.height)
         switch tile.gauge {
         case .ring(let fraction)?:
             ZStack {
                 SegmentedArc(style: .ring, fraction: fraction, tint: tint, thickness: thickness, segments: 40)
                     .frame(width: dial, height: dial)
-                readout(height: dial * 0.34, maxWidth: dial * 0.7)
+                readout(height: dial * 0.38, maxWidth: dial * 0.74)
             }
         case .arc(let fraction)?:
             ZStack {
                 SegmentedArc(style: .arc, fraction: fraction, tint: tint, thickness: thickness, segments: 36)
                     .frame(width: dial, height: dial)
-                readout(height: dial * 0.34, maxWidth: dial * 0.7)
+                readout(height: dial * 0.38, maxWidth: dial * 0.74)
             }
         case .bipolar(let fraction)?:
             VStack(spacing: zone.height * 0.03) {
@@ -521,104 +521,97 @@ struct CarPlayGaugeClusterView: View {
     }
 }
 
-// MARK: - One-tile summary card
+// MARK: - Pace cluster (home glance)
 
-/// Every key reading on one card: the charge ring on top, speed under it, then
-/// the rest as a grid of readouts. Drawn at the biggest image CarPlay allows, so
-/// the home screen is one large tile instead of eight small ones.
-struct CarPlaySummaryCardView: View {
+/// Speed and the diminishing-return gauge, each as large as half the card,
+/// with pace, charge or fuel, and range as large digits underneath.
+struct CarPlayPaceClusterView: View {
     let tiles: [DriveCarPlayTile]
     let headline: String
     let size: CGSize
-    /// Leave the bottom strip empty where CarPlay draws its own caption over a
-    /// full-height card (iOS 26.0–26.3 have no accessibility-label property).
     var reserveCaption = false
 
     private var w: CGFloat { size.width }
     private var h: CGFloat { size.height }
     private var unit: CGFloat { min(w, h) }
-    private var pad: CGFloat { unit * 0.05 }
-
-    /// Charge on EVs, else whatever tile comes first (speed on generic cars).
-    private var hero: DriveCarPlayTile? { tiles.first { $0.kind == .charge } ?? tiles.first }
-    private var speed: DriveCarPlayTile? { hero?.kind == .speed ? nil : tiles.first { $0.kind == .speed } }
-    private var cells: [DriveCarPlayTile] { tiles.filter { $0.kind != hero?.kind && $0.kind != speed?.kind } }
-    private var tint: Color { hero.map { VFDStyle.tint($0.tone) } ?? DriveTheme.accent }
-    private var heroHeight: CGFloat { h * (speed == nil ? 0.5 : 0.36) }
+    private var pad: CGFloat { unit * 0.035 }
+    private var speed: DriveCarPlayTile? { tiles.first { $0.kind == .speed } }
+    private var returns: DriveCarPlayTile? { tiles.first { $0.kind == .returns } }
+    private var extras: [DriveCarPlayTile] {
+        let kinds: [DriveCarPlayTile.Kind] = [.pace, .charge, .fuel, .range, .power]
+        return kinds.compactMap { kind in tiles.first { $0.kind == kind } }.prefix(3).map { $0 }
+    }
+    private var tint: Color { DriveTheme.accent }
 
     var body: some View {
         ZStack {
-            VFDPanel(tint: tint, cornerRadius: unit * 0.1, side: unit)
-            VStack(spacing: h * 0.015) {
+            VFDPanel(tint: tint, cornerRadius: unit * 0.08, side: unit)
+            VStack(spacing: h * 0.012) {
                 Text(headline.uppercased())
-                    .font(VFDStyle.mono(h * 0.035, .bold))
-                    .foregroundStyle(tint.opacity(0.8))
+                    .font(VFDStyle.mono(h * 0.038, .bold))
+                    .foregroundStyle(tint.opacity(0.85))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                if let hero {
-                    heroView(hero)
-                        .frame(height: heroHeight)
+                    .frame(height: h * 0.06)
+                HStack(spacing: w * 0.03) {
+                    if let speed { dial(speed) }
+                    if let returns { dial(returns) }
                 }
-                if let speed {
-                    VFDReadout(tile: speed, digitHeight: h * 0.1, maxWidth: w - pad * 2, showUnit: true)
-                        .frame(height: h * 0.17)
+                .frame(maxHeight: .infinity)
+                HStack(spacing: w * 0.025) {
+                    ForEach(extras) { extra($0) }
                 }
-                cellGrid
-                    .frame(maxHeight: .infinity)
+                .frame(height: h * 0.18)
             }
             .padding(.horizontal, pad)
             .padding(.top, pad)
-            .padding(.bottom, reserveCaption ? h * 0.16 : pad)
+            .padding(.bottom, reserveCaption ? h * 0.14 : pad)
         }
         .frame(width: w, height: h)
     }
 
-    @ViewBuilder private func heroView(_ tile: DriveCarPlayTile) -> some View {
-        let dial = min(w - pad * 2, heroHeight)
+    private func dial(_ tile: DriveCarPlayTile) -> some View {
         let color = VFDStyle.tint(tile.tone)
-        switch tile.gauge {
-        case .ring(let fraction)?:
-            ZStack {
-                SegmentedArc(style: .ring, fraction: fraction, tint: color, thickness: max(3, dial * 0.07), segments: 36)
-                    .frame(width: dial, height: dial)
-                VFDReadout(tile: tile, digitHeight: dial * 0.26, maxWidth: dial * 0.6, showUnit: true)
-            }
-        case .arc(let fraction)?:
-            ZStack {
-                SegmentedArc(style: .arc, fraction: fraction, tint: color, thickness: max(3, dial * 0.07), segments: 32)
-                    .frame(width: dial, height: dial)
-                VFDReadout(tile: tile, digitHeight: dial * 0.26, maxWidth: dial * 0.6, showUnit: true)
-            }
-        default:
-            VFDReadout(tile: tile, digitHeight: dial * 0.4, maxWidth: w - pad * 2, showUnit: true)
-        }
-    }
-
-    private var cellGrid: some View {
-        let rows = stride(from: 0, to: cells.count, by: 2).map { Array(cells[$0..<min($0 + 2, cells.count)]) }
-        return VStack(spacing: h * 0.012) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                HStack(spacing: w * 0.03) {
-                    ForEach(row) { cell($0) }
-                    if row.count == 1 { Color.clear }
+        return GeometryReader { geo in
+            let dial = min(geo.size.width, geo.size.height * 0.92)
+            VStack(spacing: geo.size.height * 0.02) {
+                Text(tile.title.uppercased())
+                    .font(VFDStyle.mono(h * 0.034, .semibold))
+                    .foregroundStyle(DriveTheme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                ZStack {
+                    switch tile.gauge {
+                    case .arc(let fraction)?:
+                        SegmentedArc(style: .arc, fraction: fraction, tint: color, thickness: max(3, dial * 0.08), segments: 32)
+                            .frame(width: dial, height: dial)
+                    case .ring(let fraction)?:
+                        SegmentedArc(style: .ring, fraction: fraction, tint: color, thickness: max(3, dial * 0.08), segments: 32)
+                            .frame(width: dial, height: dial)
+                    default:
+                        EmptyView()
+                    }
+                    VFDReadout(tile: tile, digitHeight: dial * 0.28, maxWidth: dial * 0.62, showUnit: true)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func cell(_ tile: DriveCarPlayTile) -> some View {
+    private func extra(_ tile: DriveCarPlayTile) -> some View {
         let color = VFDStyle.valueColor(tile)
         let missing = tile.value == DriveCarPlayTiles.missing
         let reading = missing ? DriveCarPlayTiles.missing : (tile.unit.isEmpty ? tile.value : "\(tile.value) \(tile.unit)")
         return VStack(spacing: 0) {
             Text(tile.title.uppercased())
-                .font(VFDStyle.mono(h * 0.032, .semibold))
+                .font(VFDStyle.mono(h * 0.028, .semibold))
                 .foregroundStyle(DriveTheme.muted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-            // "~" marks estimates, like the "est." on the small tiles.
             Text(tile.isEstimate && !missing ? "~\(reading)" : reading)
-                .font(VFDStyle.mono(h * 0.06, .heavy))
+                .font(VFDStyle.mono(h * 0.055, .heavy))
                 .foregroundStyle(color)
                 .shadow(color: color.opacity(missing ? 0 : 0.7), radius: unit * 0.01)
                 .lineLimit(1)
@@ -643,16 +636,22 @@ struct CarPlayTilesPreview: View {
             whPerMile: 290, packTempC: 29, ambientC: 9, hvCurrentAmps: 115, torqueNm: 271,
             tripKm: 23.4, maxSpeedKph: 112, avgSpeedKph: 54, regenKWh: 0.8, netKWh: 3.3,
             regenScore: 0.62, motorTempC: 41,
-            driveSkillScore: 93, driveSkillTier: "Chauffeur", harshBrakes: 1, harshAccels: 0, hardCorners: 0
+            driveSkillScore: 93, driveSkillTier: "Chauffeur", harshBrakes: 1, harshAccels: 0, hardCorners: 0,
+            gpsSpeedKph: 95.2, gradePercent: 2.4, altitudeMeters: 241, headingDegrees: 312,
+            gForce: 0.08, peakG: 0.31, pressureKPa: 99.4, phoneBattery: 0.82,
+            weatherTempC: 8, windSpeedMps: 4.2, headwindMps: 2.1,
+            remainingLifePercent: 92.4, capacityAh: 165.4
         )),
         ("REGEN · Live · Bolt EUV", DriveCarPlayTileInputs(
             layout: .ev, socPercent: 12, powerKW: -24, peakPowerKW: 42, flow: .regen,
             speedKph: 52, speedSource: "OBD", whPerMile: 260, packTempC: 48,
-            driveSkillScore: 31, driveSkillTier: "Rough", harshBrakes: 6, harshAccels: 3, hardCorners: 4
+            driveSkillScore: 31, driveSkillTier: "Rough", harshBrakes: 6, harshAccels: 3, hardCorners: 4,
+            gpsSpeedKph: 51, gradePercent: -3.1, gForce: 0.28, peakG: 0.52
         )),
         ("Live · Generic OBD", DriveCarPlayTileInputs(
             layout: .powertrain, speedKph: 88.5, speedSource: "OBD", rpm: 2_430,
-            coolantC: 91, fuelPercent: 63, moduleVolts: 14.3, ambientC: 9
+            coolantC: 91, fuelPercent: 63, moduleVolts: 14.3, ambientC: 9,
+            gpsSpeedKph: 87, gradePercent: 1.2, engineLoadPercent: 41, throttlePercent: 22
         )),
     ]
 
@@ -693,13 +692,13 @@ struct CarPlayTilesPreview: View {
                 Text("Gauges and Readings are separate tabs. Layout here is illustrative; CarPlay controls the actual grid.")
                     .font(.caption)
                     .foregroundStyle(DriveTheme.muted)
-                Text("Home: one tile")
+                Text("Home: speed and diminishing returns")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(DriveTheme.text)
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
                         ForEach(Array(Self.samples.enumerated()), id: \.offset) { _, sample in
-                            Image(uiImage: CarPlayTileRenderer.summaryImage(
+                            Image(uiImage: CarPlayTileRenderer.paceClusterImage(
                                 DriveCarPlayTiles.make(sample.input, units: Self.us),
                                 headline: sample.headline,
                                 size: Self.cardSize,

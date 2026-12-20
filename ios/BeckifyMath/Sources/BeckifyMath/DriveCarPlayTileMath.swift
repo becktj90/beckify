@@ -26,6 +26,14 @@ public struct DriveCarPlayTile: Equatable, Sendable, Identifiable {
         case ambient
         /// Driving smoothness score, from phone G, speed and pedal.
         case skill
+        /// Minutes saved per 100 by going +10 faster. Fill is high when more time is still on the table.
+        case returns
+        /// Minutes to cover 100 distance units at the current speed.
+        case pace
+        /// Road grade from barometer or GPS altitude.
+        case grade
+        /// Combined phone G, lined up to the car.
+        case gForce
     }
 
     /// How the tile draws its reading.
@@ -171,6 +179,25 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
     public var harshBrakes: Int?
     public var harshAccels: Int?
     public var hardCorners: Int?
+    /// Extra sources the derived tiles and the readings list use.
+    public var gpsSpeedKph: Double?
+    public var gradePercent: Double?
+    public var altitudeMeters: Double?
+    public var headingDegrees: Double?
+    /// Combined G while the phone is lined up with the car.
+    public var gForce: Double?
+    public var peakG: Double?
+    public var pressureKPa: Double?
+    /// Phone battery, 0…1.
+    public var phoneBattery: Double?
+    public var weatherTempC: Double?
+    public var windSpeedMps: Double?
+    /// Positive is a headwind, m/s.
+    public var headwindMps: Double?
+    public var engineLoadPercent: Double?
+    public var throttlePercent: Double?
+    public var remainingLifePercent: Double?
+    public var capacityAh: Double?
 
     public init(
         layout: DriveLayout,
@@ -205,7 +232,22 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
         driveSkillTier: String? = nil,
         harshBrakes: Int? = nil,
         harshAccels: Int? = nil,
-        hardCorners: Int? = nil
+        hardCorners: Int? = nil,
+        gpsSpeedKph: Double? = nil,
+        gradePercent: Double? = nil,
+        altitudeMeters: Double? = nil,
+        headingDegrees: Double? = nil,
+        gForce: Double? = nil,
+        peakG: Double? = nil,
+        pressureKPa: Double? = nil,
+        phoneBattery: Double? = nil,
+        weatherTempC: Double? = nil,
+        windSpeedMps: Double? = nil,
+        headwindMps: Double? = nil,
+        engineLoadPercent: Double? = nil,
+        throttlePercent: Double? = nil,
+        remainingLifePercent: Double? = nil,
+        capacityAh: Double? = nil
     ) {
         self.layout = layout
         self.socPercent = socPercent
@@ -240,6 +282,21 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
         self.harshBrakes = harshBrakes
         self.harshAccels = harshAccels
         self.hardCorners = hardCorners
+        self.gpsSpeedKph = gpsSpeedKph
+        self.gradePercent = gradePercent
+        self.altitudeMeters = altitudeMeters
+        self.headingDegrees = headingDegrees
+        self.gForce = gForce
+        self.peakG = peakG
+        self.pressureKPa = pressureKPa
+        self.phoneBattery = phoneBattery
+        self.weatherTempC = weatherTempC
+        self.windSpeedMps = windSpeedMps
+        self.headwindMps = headwindMps
+        self.engineLoadPercent = engineLoadPercent
+        self.throttlePercent = throttlePercent
+        self.remainingLifePercent = remainingLifePercent
+        self.capacityAh = capacityAh
     }
 }
 
@@ -264,7 +321,12 @@ public enum DriveCarPlayTiles {
     public static let voltsBarLow = 11.0
     public static let voltsBarHigh = 15.0
 
-    /// Tiles in CarPlay order. Two rows of four on EV profiles.
+    /// Grade display scale, not a road limit. ±15 % fills the bipolar arc.
+    public static let gradeScalePercent = 15.0
+    /// Combined-G display scale. 1 g fills the arc.
+    public static let gForceScale = 1.0
+
+    /// Tiles in CarPlay order. The first eight fit the pre-iOS 26 grid.
     public static func make(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> [DriveCarPlayTile] {
         tiles(input, units: units).map { detailed($0, input, units: units) }
     }
@@ -274,33 +336,72 @@ public enum DriveCarPlayTiles {
         case .ev:
             return [
                 charge(input),
-                power(input, units: units),
-                regenRing(input),
                 speed(input, units: units),
+                returns(input, units: units),
+                power(input, units: units),
                 range(input, units: units),
-                weatherRange(input, units: units),
+                regenRing(input),
                 efficiency(input, units: units),
                 packTemp(input, units: units),
+                weatherRange(input, units: units),
                 skill(input),
+                pace(input, units: units),
+                grade(input),
+                gForce(input),
             ]
         case .evStandard:
             return [
                 speed(input, units: units),
+                returns(input, units: units),
                 moduleVolts(input),
                 ambient(input, units: units),
                 skill(input),
+                pace(input, units: units),
+                grade(input),
+                gForce(input),
             ]
         case .powertrain:
             return [
                 speed(input, units: units),
+                returns(input, units: units),
                 rpm(input),
                 coolant(input, units: units),
                 fuel(input),
                 moduleVolts(input),
                 ambient(input, units: units),
                 skill(input),
+                pace(input, units: units),
+                grade(input),
+                gForce(input),
             ]
         }
+    }
+
+    /// Ground-speed unit system that matches CarPlay's region speed unit.
+    public static func groundSystem(_ units: DriveUnitPreference) -> GroundUnitSystem {
+        units.speed == .mph ? .us : .metric
+    }
+
+    /// Speed in the driver's units, only when minutes-per-100 is defined (about 3 mph).
+    public static func paceSpeed(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> Double? {
+        guard let kph = finite(input.speedKph), kph >= 0 else { return nil }
+        let metersPerSecond = kph / 3.6
+        guard GroundSpeedMath.isEstimable(metersPerSecond: metersPerSecond) else { return nil }
+        let speed = units.speed(fromKph: kph)
+        return speed > 0 ? speed : nil
+    }
+
+    /// Minutes added per 100 by going `step` slower. Nil at or below that step.
+    public static func minutesLostSlowing(speed: Double, step: Double = GroundSpeedMath.defaultStep) -> Double? {
+        guard speed.isFinite, step.isFinite, step > 0, speed > step else { return nil }
+        return 6000 / (speed - step) - 6000 / speed
+    }
+
+    /// Hours of remaining planning range at the current speed. Needs both readings.
+    public static func rangeHours(_ input: DriveCarPlayTileInputs) -> Double? {
+        guard let miles = finite(input.rangeMiles), miles >= 0,
+              let kph = finite(input.speedKph), kph >= 8 else { return nil }
+        return miles / (kph / DriveUnitPreference.kmPerMile)
     }
 
     /// Row headline above the tiles, e.g. "DRIVE · Live · Bolt EUV".
@@ -454,6 +555,71 @@ public enum DriveCarPlayTiles {
         )
     }
 
+    /// Diminishing-returns gauge: minutes saved per 100 by going +10 faster.
+    /// The arc is fullest at the slow end of the road scale, where the next +10 still buys a lot of time.
+    static func returns(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
+        let step = Int(GroundSpeedMath.defaultStep)
+        guard let speed = paceSpeed(input, units: units),
+              let saved = GroundSpeedMath.marginalMinutesSaved(speed: speed) else {
+            return notRead(.returns, title: "Next +\(step)", symbol: "hourglass", note: "Need speed")
+        }
+        let system = groundSystem(units)
+        return DriveCarPlayTile(
+            kind: .returns, title: "Next +\(step)",
+            value: String(format: "%.1f", saved), unit: "min",
+            note: "per 100 \(units.distanceLabel)",
+            gauge: .arc(fraction: GroundSpeedMath.marginalGaugeFill(speed: speed, system: system)),
+            tone: .accent, symbol: "hourglass", isEstimate: false
+        )
+    }
+
+    /// Minutes to cover 100 distance units at the current speed.
+    static func pace(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
+        guard let speed = paceSpeed(input, units: units),
+              let per100 = GroundSpeedMath.minutesPer100(speed: speed) else {
+            return notRead(.pace, title: "Pace", symbol: "clock", note: "Need speed")
+        }
+        let system = groundSystem(units)
+        return DriveCarPlayTile(
+            kind: .pace, title: "Pace",
+            value: String(format: "%.1f", per100), unit: "min",
+            note: "per 100 \(units.distanceLabel)",
+            gauge: .arc(fraction: GroundSpeedMath.minutesGaugeFill(speed: speed, system: system)),
+            tone: .accent, symbol: "clock", isEstimate: false
+        )
+    }
+
+    static func grade(_ input: DriveCarPlayTileInputs) -> DriveCarPlayTile {
+        guard let grade = finite(input.gradePercent) else {
+            return notRead(.grade, title: "Grade", symbol: "arrow.up.right", note: "Need altitude")
+        }
+        let tone: DriveCarPlayTile.Tone = abs(grade) >= 6 ? .caution : .accent
+        return DriveCarPlayTile(
+            kind: .grade, title: "Grade",
+            value: String(format: "%+.1f", grade), unit: "%",
+            note: grade >= 0 ? "Uphill" : "Downhill",
+            gauge: .bipolar(fraction: max(-1, min(1, grade / gradeScalePercent))),
+            tone: tone, symbol: grade >= 0 ? "arrow.up.right" : "arrow.down.right", isEstimate: false
+        )
+    }
+
+    static func gForce(_ input: DriveCarPlayTileInputs) -> DriveCarPlayTile {
+        guard let g = finite(input.gForce), g >= 0 else {
+            return notRead(.gForce, title: "G-force", symbol: "gyroscope", note: "Need aligned G")
+        }
+        let tone: DriveCarPlayTile.Tone
+        if g >= 0.45 { tone = .critical }
+        else if g >= 0.20 { tone = .caution }
+        else { tone = .accent }
+        return DriveCarPlayTile(
+            kind: .gForce, title: "G-force",
+            value: String(format: "%.2f", g), unit: "g",
+            note: "Phone",
+            gauge: .arc(fraction: clamp(g / gForceScale)),
+            tone: tone, symbol: "gyroscope", isEstimate: false
+        )
+    }
+
     static func packTemp(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
         guard let celsius = finite(input.packTempC) else {
             return notRead(.packTemp, title: "Pack", symbol: "thermometer.medium")
@@ -584,6 +750,19 @@ public enum DriveCarPlayTiles {
         )
         let score = R(label: "REGEN SCORE", value: format(input.regenScore.map { $0 * 100 }, "%.0f %%"))
         let efficiency = R(label: "EFFICIENCY", value: whPer(input.whPerMile, units))
+        let livePace = paceSpeed(input, units: units)
+        let per100 = livePace.flatMap { GroundSpeedMath.minutesPer100(speed: $0) }
+        let saved = livePace.flatMap { GroundSpeedMath.marginalMinutesSaved(speed: $0) }
+        let lost = livePace.flatMap { minutesLostSlowing(speed: $0) }
+        let hours = rangeHours(input)
+        let paceRead = R(label: "PACE", value: format(per100, "%.1f min"))
+        let savedRead = R(label: "+\(Int(GroundSpeedMath.defaultStep)) SAVES", value: format(saved, "%.1f min"))
+        let lostRead = R(label: "−\(Int(GroundSpeedMath.defaultStep)) COSTS", value: format(lost, "%.1f min"))
+        let hoursRead = R(label: "RANGE HRS", value: format(hours, "%.1f h"))
+        let gps = R(label: "GPS", value: speed(input.gpsSpeedKph, units))
+        let gradeRead = R(label: "GRADE", value: format(input.gradePercent, "%+.1f %%"))
+        let gRead = R(label: "G-FORCE", value: format(input.gForce, "%.2f g"))
+        let peakG = R(label: "PEAK G", value: format(input.peakG, "%.2f g"))
 
         switch kind {
         case .charge: return [range, pack, net]
@@ -610,6 +789,10 @@ public enum DriveCarPlayTiles {
                 R(label: "HARD LAUNCHES", value: input.harshAccels.map(String.init) ?? missing),
                 R(label: "HARD CORNERS", value: input.hardCorners.map(String.init) ?? missing),
             ]
+        case .returns: return [paceRead, lostRead, input.layout == .ev ? hoursRead : speedNow]
+        case .pace: return [savedRead, speedNow, gps]
+        case .grade: return [speedNow, gRead, outside]
+        case .gForce: return [peakG, gradeRead, speedNow]
         }
     }
 
@@ -627,6 +810,15 @@ public enum DriveCarPlayTiles {
         case .packTemp: return S(low: "COLD", high: "HOT")
         case .moduleVolts: return S(low: "11", high: "15")
         case .skill: return S(low: "RECKLESS", high: "CHAUFFEUR")
+        case .returns:
+            let system = groundSystem(units)
+            let top = GroundSpeedMath.marginalMinutesSaved(speed: system.gaugeLowSpeed) ?? 0
+            return S(low: "0", high: String(format: "%.0f min", top))
+        case .pace:
+            let system = groundSystem(units)
+            return S(low: "SLOW", high: String(format: "%.0f", system.gaugeMaxSpeed))
+        case .grade: return S(low: "DOWN", high: "UP")
+        case .gForce: return S(low: "0", high: "1 g")
         case .flow, .range, .weatherRange, .efficiency, .coolant, .ambient: return nil
         }
     }
@@ -745,33 +937,106 @@ public enum DriveCarPlayReadings {
         let recovered = extra("Recovered", T.format(input.regenKWh, "%.1f kWh"), "Regen, est.", "arrow.triangle.2.circlepath")
         let score = extra("Regen score", T.format(input.regenScore.map { $0 * 100 }, "%.0f %%"), "Braking energy kept", "leaf.arrow.triangle.circlepath")
         let linkRow = Row(title: "Link", value: link, detail: "", symbol: "antenna.radiowaves.left.and.right")
+        let gps = extra("GPS speed", T.speed(input.gpsSpeedKph, units), "Phone", "location.fill")
+        let hours = extra(
+            "Range hours",
+            T.format(T.rangeHours(input), "%.1f h"),
+            "Planning range at this speed, est.",
+            "clock.arrow.circlepath"
+        )
+        let load = extra("Engine load", T.format(input.engineLoadPercent, "%.0f %%"), "OBD", "gauge.medium")
+        let throttle = extra("Throttle", T.format(input.throttlePercent, "%.0f %%"), "OBD", "pedal.accelerator")
+        let life = extra("Remaining life", T.format(input.remainingLifePercent, "%.0f %%"), "HD, not SoH", "battery.100percent")
+        let capacity = extra("Capacity", T.format(input.capacityAh, "%.1f Ah"), "OBD", "minus.plus.batteryblock")
+        let altitude = extra(
+            "Altitude",
+            T.finite(input.altitudeMeters).map {
+                String(format: "%.0f", units.altitude(fromMeters: $0)) + " " + units.altitudeLabel
+            } ?? T.missing,
+            "GPS",
+            "mountain.2.fill"
+        )
+        let heading = extra(
+            "Heading",
+            T.finite(input.headingDegrees).map { "\(Int($0.rounded()) % 360)°" } ?? T.missing,
+            "Phone",
+            "location.north.line.fill"
+        )
+        let pressure = extra(
+            "Barometer",
+            T.finite(input.pressureKPa).map {
+                String(format: "%.\(units.pressureDigits)f", units.pressure(fromKilopascals: $0)) + " " + units.pressureLabel
+            } ?? T.missing,
+            "Phone cabin",
+            "barometer"
+        )
+        let phoneBattery = extra(
+            "Phone battery",
+            T.finite(input.phoneBattery).map { String(format: "%.0f %%", $0 * 100) } ?? T.missing,
+            "Phone",
+            "iphone"
+        )
+        let weatherTemp = extra("Weather", T.temperature(input.weatherTempC, units), "Open-Meteo", "cloud.sun.fill")
+        let wind = extra(
+            "Wind",
+            T.finite(input.windSpeedMps).map {
+                String(format: "%.0f", units.speed(fromKph: $0 * 3.6)) + " " + units.speed.label
+            } ?? T.missing,
+            "Open-Meteo",
+            "wind"
+        )
+        let headwind = extra(
+            "Headwind",
+            T.finite(input.headwindMps).map {
+                String(format: "%+.0f", units.speed(fromKph: $0 * 3.6)) + " " + units.speed.label
+            } ?? T.missing,
+            "Wind along course",
+            "wind"
+        )
+        let paceRows = [
+            row(T.returns(input, units: units)),
+            row(T.pace(input, units: units)),
+            hours,
+        ]
+        let phoneRows = [
+            gps, row(T.grade(input)), altitude, heading, row(T.gForce(input)),
+            pressure, phoneBattery,
+        ]
+        let weatherRows = [weatherTemp, wind, headwind, outside, linkRow]
 
         switch input.layout {
         case .ev:
             return [
                 DriveCarPlayReadingSection(header: "Battery", rows: [
                     row(T.charge(input)), row(T.power(input, units: units)), row(T.flow(input)),
-                    amps, row(T.packTemp(input, units: units)), motor, volts,
+                    amps, row(T.packTemp(input, units: units)), motor, volts, capacity, life,
                 ]),
                 DriveCarPlayReadingSection(header: "Range and energy", rows: [
                     row(T.range(input, units: units)), row(T.weatherRange(input, units: units)),
                     row(T.efficiency(input, units: units)), net, recovered, score,
                 ]),
+                DriveCarPlayReadingSection(header: "Pace", rows: paceRows),
                 DriveCarPlayReadingSection(header: "Drive", rows: [
                     row(T.speed(input, units: units)), torque, peak, top, avg, trip, row(T.skill(input)),
                 ]),
-                DriveCarPlayReadingSection(header: "Outside and link", rows: [outside, linkRow]),
+                DriveCarPlayReadingSection(header: "Phone", rows: phoneRows),
+                DriveCarPlayReadingSection(header: "Outside and link", rows: weatherRows),
             ]
         case .evStandard, .powertrain:
             var car = [row(T.speed(input, units: units))]
             if input.layout == .powertrain {
-                car += [row(T.rpm(input)), row(T.coolant(input, units: units)), row(T.fuel(input))]
+                car += [
+                    row(T.rpm(input)), row(T.coolant(input, units: units)), row(T.fuel(input)),
+                    load, throttle,
+                ]
             }
             car += [volts, outside]
             return [
                 DriveCarPlayReadingSection(header: "Car", rows: car),
+                DriveCarPlayReadingSection(header: "Pace", rows: paceRows),
                 DriveCarPlayReadingSection(header: "Trip", rows: [top, avg, trip, row(T.skill(input))]),
-                DriveCarPlayReadingSection(header: "Link", rows: [linkRow]),
+                DriveCarPlayReadingSection(header: "Phone", rows: phoneRows),
+                DriveCarPlayReadingSection(header: "Outside and link", rows: weatherRows),
             ]
         }
     }
