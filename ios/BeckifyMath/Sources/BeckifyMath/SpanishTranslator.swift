@@ -1263,7 +1263,7 @@ public enum SpanishTranslatorAPI {
     public static func translateVoiceMode(requested: SpanishVoiceMode, crew: CrewTalkMember) -> SpanishVoiceMode {
         // Humberto: the server swaps in its Venezuelan prompt when `crew` is sent; without it,
         // clean keeps Tito's Cuban profanity ceiling off his lines.
-        (crew == .lupitaReyes || crew == .humbertoArismendi || crew.speakLanguage == "fr") ? .clean : requested
+        (crew == .lupitaReyes || crew == .humbertoArismendi || crew == .mathieuTremblay) ? .clean : requested
     }
 
     /// The `fallback` slot for the dock and Speak while the person has typed a line but

@@ -364,6 +364,17 @@ final class NumericParseTests: XCTestCase {
         XCTAssertNil(NumericParse.parse("12.5.6", locale: us))
         XCTAssertNil(NumericParse.parse("1e2e3", locale: us))
         XCTAssertNil(NumericParse.parse("1,,2", locale: us))
+        XCTAssertNil(NumericParse.parse("1-2", locale: us))
+        XCTAssertNil(NumericParse.parse("1+2", locale: us))
+        XCTAssertNil(NumericParse.parse("1e+", locale: us))
+        XCTAssertNil(NumericParse.parse("1e-", locale: us))
+        XCTAssertNil(NumericParse.parse("1e", locale: us))
+        XCTAssertNil(NumericParse.parse("e5", locale: us))
+        XCTAssertNil(NumericParse.parse("1e2.5", locale: us))
+        XCTAssertNil(NumericParse.parse("+-1", locale: us))
+        XCTAssertEqual(NumericParse.parse("1e3", locale: us), 1000)
+        XCTAssertEqual(NumericParse.parse("-3.25E+2", locale: us), -325)
+        XCTAssertEqual(NumericParse.parse("1.5e-2", locale: us) ?? .nan, 0.015, accuracy: 1e-12)
     }
 
     func testLocaleDecimalSeparator() {
