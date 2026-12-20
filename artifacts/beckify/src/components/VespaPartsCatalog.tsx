@@ -25,7 +25,11 @@ type Category = "Powertrain" | "Battery" | "Electrical" | "Chassis";
 type CatalogPart = {
   category: Category;
   name: string;
+  /** Optional stable anchor when the display name no longer matches narrative links. */
+  slug?: string;
   supplier: string;
+  /** Historical Amazon purchase; hide the hard-coded amount even if the listing is withheld. */
+  amazonSourced?: boolean;
   price: string;
   quantity: number;
   href?: string;
@@ -33,6 +37,18 @@ type CatalogPart = {
   alt?: string;
   caption: string;
 };
+
+function catalogPartAnchor(part: CatalogPart) {
+  return part.slug ?? partSlug(part.name);
+}
+
+function isAmazonSourcedPart(part: CatalogPart) {
+  return (
+    part.amazonSourced === true ||
+    part.supplier === "Amazon" ||
+    Boolean(part.href?.includes("amazon.com"))
+  );
+}
 
 const project = "/projects/vespa";
 
@@ -136,7 +152,9 @@ const catalog: readonly CatalogPart[] = [
   {
     category: "Electrical",
     name: "DZ47-125 2P circuit breaker — DC suitability unverified",
+    slug: "dz47-125-2p-circuit-breaker",
     supplier: "Installed part; listing withheld",
+    amazonSourced: true,
     price: "$25.29",
     quantity: 1,
     caption:
@@ -543,7 +561,7 @@ export function VespaPartsCatalog() {
             </thead>
             <tbody>
               {shown.map((part) => (
-                <tr key={part.name} id={`part-${partSlug(part.name)}`}>
+                <tr key={part.name} id={`part-${catalogPartAnchor(part)}`}>
                   <td>
                     <strong>{part.name}</strong>
                     <small>{part.supplier}</small>
@@ -551,7 +569,7 @@ export function VespaPartsCatalog() {
                   <td>{part.caption}</td>
                   <td>{part.quantity}</td>
                   <td>
-                    {part.supplier === "Amazon" ? (
+                    {isAmazonSourcedPart(part) ? (
                       <span className="unavailable">See retailer</span>
                     ) : (
                       part.price
