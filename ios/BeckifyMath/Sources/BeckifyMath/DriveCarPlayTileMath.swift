@@ -594,12 +594,24 @@ public enum DriveCarPlayTiles {
             return notRead(.grade, title: "Grade", symbol: "arrow.up.right", note: "Need altitude")
         }
         let tone: DriveCarPlayTile.Tone = abs(grade) >= 6 ? .caution : .accent
+        let note: String
+        let symbol: String
+        if abs(grade) < 0.05 {
+            note = "Level"
+            symbol = "arrow.right"
+        } else if grade > 0 {
+            note = "Uphill"
+            symbol = "arrow.up.right"
+        } else {
+            note = "Downhill"
+            symbol = "arrow.down.right"
+        }
         return DriveCarPlayTile(
             kind: .grade, title: "Grade",
             value: String(format: "%+.1f", grade), unit: "%",
-            note: grade >= 0 ? "Uphill" : "Downhill",
+            note: note,
             gauge: .bipolar(fraction: max(-1, min(1, grade / gradeScalePercent))),
-            tone: tone, symbol: grade >= 0 ? "arrow.up.right" : "arrow.down.right", isEstimate: false
+            tone: tone, symbol: symbol, isEstimate: false
         )
     }
 
@@ -841,6 +853,14 @@ public enum DriveCarPlayTiles {
         return String(format: "%.\(decimals)f", units.distance(fromKilometers: km)) + " " + units.distanceLabel
     }
 
+    /// Compass heading in 0..<360. Negative or non-finite readings stay missing.
+    static func heading(_ degrees: Double?) -> String {
+        guard let degrees = finite(degrees), degrees >= 0 else { return missing }
+        let wrapped = degrees.truncatingRemainder(dividingBy: 360)
+        let rounded = Int(wrapped.rounded()) % 360
+        return "\(rounded)°"
+    }
+
     static func whPer(_ whPerMile: Double?, _ units: DriveUnitPreference) -> String {
         guard let whPerMile = finite(whPerMile), whPerMile > 0 else { return missing }
         return units.speed == .mph
@@ -946,7 +966,12 @@ public enum DriveCarPlayReadings {
         )
         let load = extra("Engine load", T.format(input.engineLoadPercent, "%.0f %%"), "OBD", "gauge.medium")
         let throttle = extra("Throttle", T.format(input.throttlePercent, "%.0f %%"), "OBD", "pedal.accelerator")
-        let life = extra("Remaining life", T.format(input.remainingLifePercent, "%.0f %%"), "HD, not SoH", "battery.100percent")
+        let life = extra(
+            "Remaining life",
+            T.format(input.remainingLifePercent, input.layout == .ev ? "%.1f %%" : "%.0f %%"),
+            input.layout == .ev ? "HD, not SoH" : "Not SoH",
+            "battery.100percent"
+        )
         let capacity = extra("Capacity", T.format(input.capacityAh, "%.1f Ah"), "OBD", "minus.plus.batteryblock")
         let altitude = extra(
             "Altitude",
@@ -958,7 +983,7 @@ public enum DriveCarPlayReadings {
         )
         let heading = extra(
             "Heading",
-            T.finite(input.headingDegrees).map { "\(Int($0.rounded()) % 360)°" } ?? T.missing,
+            T.heading(input.headingDegrees),
             "Phone",
             "location.north.line.fill"
         )

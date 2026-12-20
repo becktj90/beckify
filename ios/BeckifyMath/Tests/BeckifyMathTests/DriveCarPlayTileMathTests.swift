@@ -290,6 +290,39 @@ final class DriveCarPlayTileMathTests: XCTestCase {
         XCTAssertEqual(g.tone, .caution)
         XCTAssertEqual(g.gauge, .arc(fraction: 0.22))
         XCTAssertEqual(DriveCarPlayTiles.readouts(.gForce, input, units: us).first?.value, "0.41 g")
+        input.gradePercent = 0
+        XCTAssertEqual(DriveCarPlayTiles.grade(input).note, "Level")
+        XCTAssertEqual(DriveCarPlayTiles.grade(input).value, "+0.0")
+    }
+
+    func testHeadingWrapsAndRejectsInvalidReadings() {
+        XCTAssertEqual(DriveCarPlayTiles.heading(312), "312°")
+        XCTAssertEqual(DriveCarPlayTiles.heading(359.6), "0°")
+        XCTAssertEqual(DriveCarPlayTiles.heading(360), "0°")
+        XCTAssertEqual(DriveCarPlayTiles.heading(-1), "—")
+        XCTAssertEqual(DriveCarPlayTiles.heading(.nan), "—")
+        var input = boltDriving()
+        input.headingDegrees = 359.6
+        let heading = DriveCarPlayReadings.make(input, units: us, link: "Live")
+            .flatMap(\.rows)
+            .first { $0.title == "Heading" }
+        XCTAssertEqual(heading?.value, "0°")
+        input.headingDegrees = -1
+        let invalid = DriveCarPlayReadings.make(input, units: us, link: "Live")
+            .flatMap(\.rows)
+            .first { $0.title == "Heading" }
+        XCTAssertEqual(invalid?.value, "—")
+        XCTAssertEqual(invalid?.detail, "Not read")
+    }
+
+    func testEVRemainingLifeKeepsTheHDTenth() {
+        var ev = boltDriving()
+        ev.remainingLifePercent = 92.4
+        let evLife = DriveCarPlayReadings.make(ev, units: us, link: "Live")
+            .flatMap(\.rows)
+            .first { $0.title == "Remaining life" }
+        XCTAssertEqual(evLife?.value, "92.4 %")
+        XCTAssertEqual(evLife?.detail, "HD, not SoH")
     }
 
     func testSkillTileShowsScoreTierAndEvents() {
