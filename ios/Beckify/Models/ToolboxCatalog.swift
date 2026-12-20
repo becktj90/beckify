@@ -37,6 +37,7 @@ enum ToolID: String, Codable, CaseIterable, Identifiable {
     case breathFlute
     case coupledVibration
     case fieldPosition
+    case groundSpeed
     case deviceHealth
     case receptacleSelector
     case reactance
@@ -620,6 +621,14 @@ enum ToolboxCatalog {
             synonyms: ["gps", "location", "coordinates", "latitude", "longitude", "distance", "haversine", "position"]
         ),
         ToolDefinition(
+            id: .groundSpeed,
+            kind: .sensor,
+            title: "Ground Speed & Time Savings",
+            subtitle: "GPS ground speed with minutes per 100 miles and diminishing time-savings gauges.",
+            symbol: "speedometer",
+            synonyms: ["speedometer", "ground speed", "mph", "km/h", "minutes per 100 miles", "time saved", "diminishing returns", "gps", "travel time", "trip time"]
+        ),
+        ToolDefinition(
             id: .deviceHealth,
             kind: .sensor,
             title: "Device Health",
@@ -1150,7 +1159,7 @@ enum ToolboxCatalog {
         ],
         .sensors: [
             .wifiStatus, .cellularStatus, .bluetoothScan, .noiseMeter, .acousticImager, .setupCheck, .bubbleLevel,
-            .magnetometer, .barometer, .stillnessWatch, .motionSnapshot, .coupledVibration, .fieldPosition, .deviceHealth,
+            .magnetometer, .barometer, .stillnessWatch, .motionSnapshot, .coupledVibration, .fieldPosition, .groundSpeed, .deviceHealth,
         ],
         .reference: [
             .referenceLibrary, .spanishTranslator, .panelDirectory, .loadWorksheet, .cableSchedule,
@@ -1240,7 +1249,8 @@ enum ToolboxCatalog {
         .stillnessWatch: [.magnetometer, .barometer, .noiseMeter, .bluetoothScan],
         .motionSnapshot: [.coupledVibration, .bubbleLevel, .magnetometer],
         .coupledVibration: [.motionSnapshot, .bubbleLevel],
-        .fieldPosition: [.magnetometer, .wifiStatus, .barometer],
+        .fieldPosition: [.groundSpeed, .magnetometer, .wifiStatus, .barometer],
+        .groundSpeed: [.fieldPosition, .barometer, .unitConverter],
         .deviceHealth: [.wifiStatus, .noiseMeter, .acousticImager],
         .reactance: [.phasorImpedance, .powerFactor, .frequencyWave, .ohmsLaw],
         .powerFactor: [.power, .reactance, .transformer],

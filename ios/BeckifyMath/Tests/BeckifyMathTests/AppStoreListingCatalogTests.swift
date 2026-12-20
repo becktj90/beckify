@@ -103,6 +103,7 @@ final class AppStoreListingCatalogTests: XCTestCase {
         "g-force snapshot": ["motionSnapshot"],
         "Coupled Vibration": ["coupledVibration"],
         "Position (GPS) when that tool is opened": ["fieldPosition"],
+        "Ground Speed & Time Savings (GPS speed when that tool is opened)": ["groundSpeed"],
         "Device Health": ["deviceHealth"],
     ]
 

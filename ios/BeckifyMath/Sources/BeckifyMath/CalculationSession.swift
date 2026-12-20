@@ -178,6 +178,7 @@ public enum ToolCalculationPolicy {
             "motionSnapshot",
             "coupledVibration",
             "fieldPosition",
+            "groundSpeed",
             "deviceHealth":
             return .sensor
 
@@ -193,7 +194,7 @@ public enum ToolCalculationPolicy {
         "resistorColor", "unitConverter", "frequencyWave", "ledRC", "wifiStatus",
         "cellularStatus",
         "bluetoothScan", "noiseMeter", "acousticImager", "setupCheck", "bubbleLevel", "magnetometer", "barometer",
-        "stillnessWatch", "motionSnapshot", "coupledVibration", "fieldPosition", "deviceHealth", "receptacleSelector",
+        "stillnessWatch", "motionSnapshot", "coupledVibration", "fieldPosition", "groundSpeed", "deviceHealth", "receptacleSelector",
         "reactance", "powerFactor", "shortCircuit", "circularMils", "loadFactors",
         "signalScaling", "modbusAddress", "plcTimer", "panelDirectory",
         "motorSpeed", "rfLink", "phasorDiagram", "numberBase", "batteryBank",

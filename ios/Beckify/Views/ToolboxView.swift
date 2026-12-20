@@ -214,6 +214,7 @@ struct CalculatorHostView: View {
             case .breathFlute: EmptyView() // Removed from catalog (build 232); ToolID kept for Codable.
             case .coupledVibration: CoupledVibrationView()
             case .fieldPosition: FieldPositionView()
+            case .groundSpeed: GroundSpeedView()
             case .deviceHealth: DeviceHealthView()
             case .reactance: ReactanceView()
             case .powerFactor: PowerFactorView()
