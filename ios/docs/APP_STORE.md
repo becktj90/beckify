@@ -19,7 +19,7 @@ _(1.0.6 ASO: was “Field EE toolbox”. 21 of 30 characters. Enter in Connect b
 **Devices:** iPhone and iPad (Xcode `TARGETED_DEVICE_FAMILY` 1,2)  
 **Category:** Productivity  
 **Secondary (optional):** Utilities  
-**Age rating:** 4+ (no user-generated content, no unrestricted web, no violence)  
+**Age rating:** Answer the App Store Connect **Profanity or Crude Humor** questionnaire accurately — Crew Talk includes an optional **Jobsite** mode with strong profanity (Frequent/Intense Profanity or Crude Humor, which sets the rating above 4+, e.g. 12+/17+ per Apple's questionnaire), alongside an on-screen **Clean / Jobsite** toggle that removes profanity across every character. (No user-generated content, no unrestricted web, no violence.)  
 **Price:** Free to use, no ads. Optional tips in Settings are in-app purchases. Calculators are not paywalled.
 
 Calculators stay free. Optional StoreKit tips live in Settings only (consumable product ids `com.beckify.toolbox.tip.small`, `com.beckify.toolbox.tip.medium`, `com.beckify.toolbox.tip.large`). Create those three products in App Store Connect before a price appears. Do not add Stripe. Do not paywall a calculator or a share link.

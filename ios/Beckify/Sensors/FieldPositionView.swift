@@ -82,7 +82,7 @@ final class FieldPositionModel: NSObject, ObservableObject, CLLocationManagerDel
             latitude = loc.coordinate.latitude
             longitude = loc.coordinate.longitude
             altitude = loc.verticalAccuracy >= 0 ? loc.altitude : nil
-            speed = loc.speed >= 0 ? loc.speed : nil
+            speed = (loc.speed >= 0 && loc.speedAccuracy >= 0) ? loc.speed : nil
             accuracy = loc.horizontalAccuracy
         }
     }

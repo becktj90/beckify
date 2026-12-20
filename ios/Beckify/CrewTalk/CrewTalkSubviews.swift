@@ -81,7 +81,7 @@ private struct CrewTalkConversationSetup: View {
                     )
                 } label: {
                     Label("Start", systemImage: "person.2.wave.2.fill")
-                        .font(.system(size: 18, weight: .semibold, design: .rounded))
+                        .font(.system(.headline, design: .rounded, weight: .semibold))
                         .frame(maxWidth: .infinity, minHeight: Theme.touchTarget)
                 }
                 .buttonStyle(.borderedProminent)
@@ -133,7 +133,7 @@ private struct CrewTalkConversationSetup: View {
                     Task { await model.startRoom() }
                 } label: {
                     Label("Start a room", systemImage: "antenna.radiowaves.left.and.right")
-                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                        .font(.system(.headline, design: .rounded, weight: .semibold))
                         .frame(maxWidth: .infinity, minHeight: Theme.touchTarget)
                 }
                 .buttonStyle(.bordered)
@@ -183,7 +183,7 @@ private struct CrewTalkCrewChips: View {
                         onSelect(member)
                     } label: {
                         Text(member.firstName)
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .font(.system(.callout, design: .rounded, weight: .bold))
                             .foregroundStyle(member == selection ? Theme.background : Theme.foreground)
                             .frame(minWidth: Theme.touchTarget, minHeight: Theme.touchTarget)
                             .padding(.horizontal, 12)
@@ -217,7 +217,7 @@ private struct CrewTalkConversationTalk: View {
             transcript
             if !model.liveTranscript.isEmpty {
                 Text(model.liveTranscript)
-                    .font(.system(size: 17, weight: .medium, design: .rounded))
+                    .font(.system(.body, design: .rounded, weight: .medium))
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .lineLimit(3)
@@ -246,7 +246,7 @@ private struct CrewTalkConversationTalk: View {
                 linkHeader
             } else {
                 Text("\(model.localTalk.speaker.language.label), your turn")
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .font(.system(.title3, design: .rounded, weight: .bold))
                     .foregroundStyle(Theme.foreground)
                     .accessibilityIdentifier("crewTalk.conversation.turn")
             }
@@ -263,7 +263,7 @@ private struct CrewTalkConversationTalk: View {
         if let session = model.session {
             HStack(spacing: 8) {
                 Text(session.code)
-                    .font(.system(size: 22, weight: .heavy, design: .monospaced))
+                    .font(.system(.title2, design: .monospaced, weight: .heavy))
                     .foregroundStyle(Theme.foreground)
                     .textSelection(.enabled)
                     .accessibilityLabel("Room code \(session.code.map(String.init).joined(separator: " "))")
@@ -318,7 +318,7 @@ private struct CrewTalkConversationTalk: View {
         VStack(spacing: 2) {
             CrewTalkSprite(crew: crew, isTalking: model.talkingCrew == crew, height: typedFocused ? 44 : 72)
             Text(crew.firstName)
-                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .font(.system(.subheadline, design: .rounded, weight: .bold))
                 .foregroundStyle(Theme.foreground)
         }
         .frame(maxWidth: .infinity)
@@ -353,7 +353,7 @@ private struct CrewTalkConversationTalk: View {
         let mine = entry.side == 0
         return VStack(alignment: mine ? .leading : .trailing, spacing: 3) {
             Text(entry.text)
-                .font(.system(size: 20, weight: .semibold, design: .rounded))
+                .font(.system(.title3, design: .rounded, weight: .semibold))
                 .foregroundStyle(Theme.foreground)
                 .multilineTextAlignment(mine ? .leading : .trailing)
                 .textSelection(.enabled)
@@ -381,7 +381,7 @@ private struct CrewTalkConversationTalk: View {
             model.tapTalk()
         } label: {
             Label(model.micLabel, systemImage: micSymbol)
-                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .font(.system(.title3, design: .rounded, weight: .bold))
                 .frame(maxWidth: .infinity, minHeight: 64)
         }
         .buttonStyle(.borderedProminent)

@@ -6,9 +6,7 @@ enum PanelLabDisclaimer {
 }
 
 func panelParse(_ text: String) -> Double? {
-    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !trimmed.isEmpty, let value = Double(trimmed), value.isFinite else { return nil }
-    return value
+    NumericParse.parse(text)
 }
 
 struct PanelLabScreen<Content: View>: View {

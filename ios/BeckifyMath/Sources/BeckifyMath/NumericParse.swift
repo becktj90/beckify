@@ -8,6 +8,37 @@ public enum NumericParse {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
 
+        let decimal = locale.decimalSeparator ?? "."
+        // In comma-decimal locales (e.g. es_ES, de_DE, fr_FR), stored calculator defaults and pasted
+        // engineering values often use a single "." decimal point ("12.5", "0.85", "1.250").
+        // Parse those with POSIX dot-decimal first so "." is never rejected or misread as a
+        // thousands separator, while multi-dot thousands strings ("1.000.000") still fall through
+        // to the locale formatter.
+        if decimal != ".", !trimmed.contains(decimal), trimmed.filter({ $0 == "." }).count == 1 {
+            if let dotValue = parseStrict(trimmed, locale: Locale(identifier: "en_US_POSIX")) {
+                return dotValue
+            }
+        }
+
+        if let value = parseStrict(trimmed, locale: locale) {
+            return value
+        }
+
+        // Also accept a single "," decimal in dot-decimal locales when it is clearly not a
+        // 3-digit thousands group (e.g. "1,5" or "0,75" pasted from a European datasheet).
+        if decimal == ".", !trimmed.contains("."), trimmed.filter({ $0 == "," }).count == 1 {
+            let parts = trimmed.split(separator: ",", omittingEmptySubsequences: false)
+            if parts.count == 2, parts[1].count != 3 {
+                if let commaValue = parseStrict(trimmed, locale: Locale(identifier: "fr_FR")) {
+                    return commaValue
+                }
+            }
+        }
+
+        return nil
+    }
+
+    private static func parseStrict(_ trimmed: String, locale: Locale) -> Double? {
         let formatter = NumberFormatter()
         formatter.locale = locale
         formatter.numberStyle = .decimal
