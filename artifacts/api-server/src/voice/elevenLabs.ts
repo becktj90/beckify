@@ -18,6 +18,7 @@ import {
   SLOANE_MERRITT_SEED,
   RENE_BOUDREAUX_ELEVEN_VOICE_SETTINGS,
   DARLENE_GUIDRY_ELEVEN_VOICE_SETTINGS,
+  DARLENE_GUIDRY_LEGACY_VOICE_ID,
   VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS,
   VERNON_CRANDALL_SYNTH_VOICE_ID,
   resolveElevenLabsVoiceId,
@@ -48,7 +49,9 @@ export async function synthesizeElevenLabs(
   const voiceSettings = elevenVoiceSettings(voiceId);
   const synthVoiceId = voiceId === CREW_TALK_ELEVEN_VOICES.vernonCrandall
     ? VERNON_CRANDALL_SYNTH_VOICE_ID
-    : voiceId;
+    : voiceId === DARLENE_GUIDRY_LEGACY_VOICE_ID
+      ? CREW_TALK_ELEVEN_VOICES.darleneGuidry
+      : voiceId;
   const seed = pickSpeakSeed(voiceId);
   const outputFormat = format === "wav" ? "wav_44100" : "mp3_44100_128";
   const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(synthVoiceId)}?output_format=${outputFormat}`;
@@ -90,7 +93,7 @@ function elevenVoiceSettings(voiceId: string): Record<string, number | boolean> 
                 ? VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS
                 : voiceId === CREW_TALK_ELEVEN_VOICES.reneBoudreaux
                   ? RENE_BOUDREAUX_ELEVEN_VOICE_SETTINGS
-                  : voiceId === CREW_TALK_ELEVEN_VOICES.darleneGuidry
+                  : voiceId === CREW_TALK_ELEVEN_VOICES.darleneGuidry || voiceId === DARLENE_GUIDRY_LEGACY_VOICE_ID
                     ? DARLENE_GUIDRY_ELEVEN_VOICE_SETTINGS
                     : undefined;
   if (!preset) return undefined;

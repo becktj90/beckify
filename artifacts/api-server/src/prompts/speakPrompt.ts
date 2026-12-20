@@ -225,29 +225,35 @@ export const VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS = {
 export const VERNON_CRANDALL_SYNTH_VOICE_ID = "iP95p4xoKVk53GoZ742B";
 
 /**
- * Rene Boudreaux (New Orleans, LA): "Drag Jackson", deep raspy Southern male
- * professional voice on eleven_v3 with Creative stability (0) and expressive style.
+ * Rene Boudreaux (New Orleans, LA): "Drag Jackson", deep raspy African American Southern male
+ * professional voice on eleven_v3 with Creative stability (0) and punchy conversational pace.
  */
 export const RENE_BOUDREAUX_ELEVEN_VOICE_SETTINGS = {
   stability: 0,
   similarity_boost: 0.78,
-  style: 0.55,
-  speed: 0.96,
+  style: 0.62,
+  speed: 0.99,
   use_speaker_boost: true,
 } as const;
 
 /**
  * Darlene Guidry (New Orleans, LA — St. Claude / Bywater): ElevenLabs Voice Library
- * "Jarin - Sarcastic and Raspy", a raspy, lived-in middle-aged American female voice,
- * on eleven_v3 with Creative stability (0), high expressive style, and a slightly ragged pace.
+ * "Jamicia - Louisiana Southern", an authentic African American Louisiana Southern female
+ * voice with New Orleans influence, on eleven_v3 with Creative stability (0) and expressive style.
  */
 export const DARLENE_GUIDRY_ELEVEN_VOICE_SETTINGS = {
   stability: 0,
   similarity_boost: 0.78,
-  style: 0.62,
-  speed: 0.98,
+  style: 0.68,
+  speed: 0.99,
   use_speaker_boost: true,
 } as const;
+
+/**
+ * Pre-upgrade Darlene voice id ("Jarin - Sarcastic and Raspy") still sent by TestFlight
+ * build 322. Server accepts it and synthesizes with Jamicia ("gKryUNZzRDpaLbPZPsQp").
+ */
+export const DARLENE_GUIDRY_LEGACY_VOICE_ID = "lRGgBdmdfHYNiqPVpbiS";
 
 export const CREW_TALK_ELEVEN_VOICES = {
   bodieHale: "XVO6RhOYU9ZEKHFXrx6b",
@@ -266,8 +272,8 @@ export const CREW_TALK_ELEVEN_VOICES = {
   vernonCrandall: "pqHfZKP75CvOlQylNhV4",
   // Rene Boudreaux (New Orleans, LA): "Drag Jackson", deep raspy Southern male professional voice.
   reneBoudreaux: "SHiZvifpX6NOyojATxRy",
-  // Darlene Guidry (New Orleans, LA — St. Claude / Bywater): "Jarin - Sarcastic and Raspy", raspy middle-aged American female.
-  darleneGuidry: "lRGgBdmdfHYNiqPVpbiS",
+  // Darlene Guidry (New Orleans, LA — St. Claude / Bywater): "Jamicia - Louisiana Southern", authentic Louisiana Southern / New Orleans female.
+  darleneGuidry: "gKryUNZzRDpaLbPZPsQp",
   // Generation helpers (ElevenLabs premade voices): Jessica, Will, Roger.
   genZ: "cgSgspJ2msm6clMCkdW9",
   millennial: "bIHbv24MWmeRgasZH58o",
@@ -286,6 +292,8 @@ const ELEVENLABS_SPEAK_ALLOWLIST = new Set<string>([
   ...CREW_TALK_VOICE_IDS,
   // Pre-restyle Junie voice: shipped TestFlight builds still send it.
   "tdK8noxHGTBqk6F18tbZ",
+  // Pre-upgrade Darlene voice (Jarin): TestFlight build 322 still sends it; server remaps to Jamicia.
+  DARLENE_GUIDRY_LEGACY_VOICE_ID,
 ]);
 
 export function isElevenLabsVoiceId(raw: string): boolean {

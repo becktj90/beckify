@@ -208,6 +208,8 @@ export const LEGACY_CREW_VOICE_IDS: Readonly<Record<string, CrewVoiceKey>> = {
   MAPMuGNkK84YjEK5kMBn: "dreLacey",
   pqHfZKP75CvOlQylNhV4: "vernonCrandall",
   SHiZvifpX6NOyojATxRy: "reneBoudreaux",
+  gKryUNZzRDpaLbPZPsQp: "darleneGuidry",
+  // Pre-upgrade Darlene voice (Jarin) still sent by TestFlight build 322.
   lRGgBdmdfHYNiqPVpbiS: "darleneGuidry",
   cgSgspJ2msm6clMCkdW9: "genZ",
   bIHbv24MWmeRgasZH58o: "millennial",
