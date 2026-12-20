@@ -4,6 +4,7 @@ const path = require("node:path");
 
 const root = path.join(__dirname, "..");
 const vespaSrc = fs.readFileSync(path.join(root, "src/components/VespaPartsCatalog.tsx"), "utf8");
+const vespaPageSrc = fs.readFileSync(path.join(root, "src/pages/vespa-p200e.tsx"), "utf8");
 const siteContent = fs.readFileSync(path.join(root, "src/data/site-content.ts"), "utf8");
 const siteStats = fs.readFileSync(path.join(root, "src/data/site-stats.ts"), "utf8");
 const homeSrc = fs.readFileSync(path.join(root, "src/pages/home.tsx"), "utf8");
@@ -66,10 +67,46 @@ ok("order-history ref params removed", !/ppx_od|ppx_yo|gp\/product/.test(vespaSr
 ok("BOM disclosure sits above the parts table", vespaSrc.indexOf("As an Amazon Associate") < vespaSrc.indexOf("Bill of materials table"));
 ok("Amazon table links keep rel=sponsored", vespaSrc.includes('part.href.includes("amazon.com") ? "sponsored noopener noreferrer"'));
 ok("Amazon actions disclose paid links inline", vespaSrc.includes('"Amazon (paid link)"'));
-ok("Amazon prices are not rendered from stale catalog data", vespaSrc.includes('part.supplier === "Amazon"') && vespaSrc.includes("See retailer"));
+ok("Amazon prices are not rendered from stale catalog data", vespaSrc.includes("See retailer") && /supplier === "Amazon"|isAmazonSourcedPart\(/.test(vespaSrc));
 ok("price column is explicitly historical", vespaSrc.includes("Build cost (historical)"));
 ok("unverified DZ47 listing is withheld", !amazonAsins.includes("B07QWWPXLZ") && /DZ47-125 2P circuit breaker — DC suitability unverified[\s\S]{0,220}Installed part; listing withheld/.test(vespaSrc));
 ok("DC breaker warning covers the required checks", ["DC voltage", "interrupting rating", "polarity requirements", "fault-current coordination"].every((term) => vespaSrc.includes(term)));
+
+function partSlug(name) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+function catalogPartBlocks(src) {
+  return [...src.matchAll(/\n  \{\n    category:[\s\S]*?\n  \},/g)].map((match) => match[0]);
+}
+const catalogBlocks = catalogPartBlocks(vespaSrc);
+const catalogUsesStableSlug = /part\.slug \?\? partSlug\(part\.name\)/.test(vespaSrc);
+const catalogAnchors = new Set();
+for (const block of catalogBlocks) {
+  const name = (block.match(/\n    name: "([^"]+)"/) || [])[1];
+  const slug = (block.match(/\n    slug: "([^"]+)"/) || [])[1];
+  if (slug && catalogUsesStableSlug) catalogAnchors.add(slug);
+  else if (name) catalogAnchors.add(partSlug(name));
+}
+const narrativePartNames = [...vespaPageSrc.matchAll(/<Part name="([^"]+)"/g)].map((match) => match[1]);
+const unresolvedNarrativeParts = [...new Set(narrativePartNames.filter((name) => !catalogAnchors.has(partSlug(name))))];
+ok("narrative part links resolve to catalog row anchors", catalogBlocks.length > 0 && narrativePartNames.length > 0 && unresolvedNarrativeParts.length === 0, unresolvedNarrativeParts.join(", "));
+ok("both narrative breaker links still target the historical DZ47 row", narrativePartNames.filter((name) => name === "DZ47-125 2P circuit breaker").length === 2 && catalogAnchors.has("dz47-125-2p-circuit-breaker"));
+
+const renderUsesAmazonSourceHelper = /isAmazonSourcedPart\(part\) \? \(/.test(vespaSrc);
+const amazonPriceLeaks = catalogBlocks.flatMap((block) => {
+  const name = (block.match(/\n    name: "([^"]+)"/) || [])[1] || "(unnamed)";
+  const supplier = (block.match(/\n    supplier: "([^"]+)"/) || [])[1] || "";
+  const price = (block.match(/\n    price: "([^"]+)"/) || [])[1] || "";
+  const amazonHref = /amazonAffiliateUrl\(|amazon\.com/.test(block);
+  const markedAmazonSourced = /\n    amazonSourced: true/.test(block);
+  const withheldAmazonPrice = /DZ47-125/.test(name) && Boolean(price);
+  const amazonSourced = supplier === "Amazon" || amazonHref || markedAmazonSourced || withheldAmazonPrice;
+  if (!amazonSourced) return [];
+  const helperRecognizesRow = supplier === "Amazon" || amazonHref || markedAmazonSourced;
+  const hidden = /See retailer/.test(vespaSrc) && (renderUsesAmazonSourceHelper ? helperRecognizesRow : supplier === "Amazon");
+  return hidden ? [] : [`${name} ${price}`.trim()];
+});
+ok("no Amazon-sourced catalog price can render", catalogBlocks.length > 0 && amazonPriceLeaks.length === 0, amazonPriceLeaks.join(", "));
 ok("QS motor row is linked", vespaSrc.includes("qs-motor.com/product/10inch-4000w-v3-type-e-scooter-hub-motor"));
 ok("VOTOL controller row is linked", vespaSrc.includes("qsmotor.com/product/votol-controller-em-100"));
 ok("Daly BMS row is linked to manufacturer", vespaSrc.includes("dalybms.com"));
