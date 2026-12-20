@@ -1,4 +1,5 @@
 #if DEBUG
+import BeckifyMath
 import Foundation
 
 /// Debug-only launch arguments for the CI screenshot job:
