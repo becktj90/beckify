@@ -17,9 +17,11 @@
 #   ios/scripts/verify_carplay_entitlement.sh <path>
 #
 # <path> may be a .app bundle, a .ipa file, or a .xcarchive. Exit status is 0
-# only when com.apple.developer.carplay-driving-task is present in both the
-# profile entitlements and the binary's signed entitlements; 1 when either is
-# missing; 2 for usage or environment errors.
+# only when com.apple.developer.carplay-driving-task is present with a Boolean
+# true value in both the profile entitlements and the binary's signed
+# entitlements; 1 when either is missing or false; 2 for usage or environment
+# errors. Presence alone is not enough: Apple defines this entitlement as a
+# Boolean, so a <false/> value must fail the gate.
 #
 # macOS only: it shells out to security(1), plutil(1), and codesign(1).
 set -euo pipefail
@@ -103,8 +105,17 @@ if ! plutil -extract Entitlements xml1 -o "$WORK_DIR/profile-entitlements.plist"
   fail_env "decoded provisioning profile has no Entitlements dictionary."
 fi
 
+# Parse the value for the exact key, not just its presence: in xml1 plist
+# output the value element (<true/> or <false/>) immediately follows the
+# <key> element, so require <true/> on the line after the key.
+entitlement_is_true() {
+  local plist_file="$1"
+  [ -s "$plist_file" ] || return 1
+  grep -A 1 -F "<key>${ENTITLEMENT_KEY}</key>" "$plist_file" | grep -q '<true/>'
+}
+
 PROFILE_OK=0
-if grep -q "$ENTITLEMENT_KEY" "$WORK_DIR/profile-entitlements.plist"; then
+if entitlement_is_true "$WORK_DIR/profile-entitlements.plist"; then
   PROFILE_OK=1
 fi
 
@@ -113,30 +124,30 @@ fi
 codesign -d --entitlements "$WORK_DIR/binary-entitlements.plist" "$APP_PATH" 2>/dev/null || true
 
 BINARY_OK=0
-if [ -s "$WORK_DIR/binary-entitlements.plist" ] && grep -q "$ENTITLEMENT_KEY" "$WORK_DIR/binary-entitlements.plist"; then
+if entitlement_is_true "$WORK_DIR/binary-entitlements.plist"; then
   BINARY_OK=1
 fi
 
 # --- Verdict -----------------------------------------------------------------
 
 if [ "$PROFILE_OK" -eq 1 ]; then
-  echo "PASS  provisioning profile entitlements include $ENTITLEMENT_KEY"
+  echo "PASS  provisioning profile entitlements include $ENTITLEMENT_KEY = true"
 else
-  echo "FAIL  provisioning profile entitlements are MISSING $ENTITLEMENT_KEY" >&2
+  echo "FAIL  provisioning profile entitlements do not include $ENTITLEMENT_KEY = true (missing or false)" >&2
   echo "      Regenerate the App Store provisioning profile for com.beckify.toolbox" >&2
   echo "      so it carries the CarPlay Driving Task capability, then re-archive." >&2
 fi
 
 if [ "$BINARY_OK" -eq 1 ]; then
-  echo "PASS  app binary entitlements include $ENTITLEMENT_KEY"
+  echo "PASS  app binary entitlements include $ENTITLEMENT_KEY = true"
 else
-  echo "FAIL  app binary entitlements are MISSING $ENTITLEMENT_KEY" >&2
+  echo "FAIL  app binary entitlements do not include $ENTITLEMENT_KEY = true (missing or false)" >&2
   echo "      Check that the Beckify target signs with Beckify/Beckify.entitlements" >&2
   echo "      and that the profile used at archive time grants the entitlement." >&2
 fi
 
 if [ "$PROFILE_OK" -eq 1 ] && [ "$BINARY_OK" -eq 1 ]; then
-  echo "OK: CarPlay Driving Task entitlement verified in profile and binary."
+  echo "OK: CarPlay Driving Task entitlement verified as Boolean true in profile and binary."
   exit 0
 fi
 exit 1
