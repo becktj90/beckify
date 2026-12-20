@@ -2,7 +2,7 @@
 
 Native SwiftUI field EE toolbox for iPhone and iPad. Bundle ID `com.beckify.toolbox`, display name **Beckify**, iOS 17+.
 
-One more App Store product lives in the same Xcode project: **Beckify Drive** (`com.beckify.drive`) — a Bluetooth LE OBD-II dashboard with a native CarPlay scene. It is not this toolbox. Kestrel Heavy moved to [becktj90/kestrel-heavy](https://github.com/becktj90/kestrel-heavy) (Unity) and is no longer in this project. See [`BeckifyDrive/README.md`](BeckifyDrive/README.md).
+The Beckify app also has a **Drive** tab: the Bluetooth LE OBD-II dashboard and CarPlay driving-task scene. Those sources live in `Beckify/Drive/` and are compiled by both the Beckify target (`com.beckify.toolbox`) and the standalone **Beckify Drive** app (`com.beckify.drive`). Kestrel Heavy moved to [becktj90/kestrel-heavy](https://github.com/becktj90/kestrel-heavy) (Unity) and is no longer in this project. See [`BeckifyDrive/README.md`](BeckifyDrive/README.md).
 
 > **Archive / Xcode Cloud:** Archive-iOS and any Xcode Cloud Archive workflow for Toolbox **must** use scheme **Beckify** (`com.beckify.toolbox`). Do **not** archive Toolbox with scheme **BeckifyDrive**. That is a separate ASC app with its own Archive scheme. Keep Archive workflows separate. The website `/games/kestrel-heavy` stays.
 
@@ -33,8 +33,9 @@ Session state (`ExplicitCalculationState`, `LiveCalculationState`) is pure Swift
 ```text
 ios/
   Beckify.xcodeproj/     Xcode 15+ project — schemes Beckify, BeckifyDrive
-  Beckify/               SwiftUI Toolbox app (Calculators + Sensors)
-  BeckifyDrive/          Standalone Beckify Drive app (`com.beckify.drive`) — OBD dashboard + CarPlay
+  Beckify/               SwiftUI Toolbox app (Calculators + Sensors + Drive tab)
+  Beckify/Drive/         Shared OBD dashboard + CarPlay sources (Beckify and BeckifyDrive)
+  BeckifyDrive/          Standalone Beckify Drive app shell (`com.beckify.drive`)
   BeckifyMath/           Pure-Swift math + NEC tables + XCTest
   docs/APP_STORE.md            Toolbox listing copy and App Store Connect checklist
   docs/FIVE_STAR_READINESS.md  Competitor 1★ patterns, review-ask policy, pre-submit gate
@@ -205,7 +206,7 @@ xcodebuild \
   build
 ```
 
-Beckify Drive (same project, **BeckifyDrive** scheme — native CarPlay templates, not a web view). Apple granted the CarPlay Driving Task entitlement on 2026-10-13. A signed device build needs **CarPlay Driving Task** enabled on App ID `com.beckify.drive` first. See [`BeckifyDrive/docs/APP_STORE.md`](BeckifyDrive/docs/APP_STORE.md).
+Beckify Drive (same project, **BeckifyDrive** scheme — native CarPlay templates, not a web view). The same dashboard and CarPlay scenes also ship in the Beckify app's Drive tab. Apple granted the CarPlay Driving Task entitlement on 2026-10-13 for `com.beckify.drive`, and the capability is enabled on App ID `com.beckify.toolbox`. A signed device build needs **CarPlay Driving Task** enabled on the matching App ID first. See [`BeckifyDrive/docs/APP_STORE.md`](BeckifyDrive/docs/APP_STORE.md).
 
 **One-command Drive builds (Mac with Xcode, signed in under Settings → Accounts):**
 

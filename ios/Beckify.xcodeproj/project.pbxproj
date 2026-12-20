@@ -147,6 +147,31 @@
 		BECFC700000000000000000E /* CrewTalkOnDeviceTranslator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECFC700000000000000000F /* CrewTalkOnDeviceTranslator.swift */; };
 		BECFC7000000000000000010 /* CrewTalkSubviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECFC7000000000000000011 /* CrewTalkSubviews.swift */; };
 		BECA00000000000000000001 /* NavigationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECA00000000000000000002 /* NavigationTests.swift */; };
+		BECFD8100000000000000001 /* DriveTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000003 /* DriveTheme.swift */; };
+		BECFD8100000000000000002 /* OBDBluetoothSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000004 /* OBDBluetoothSession.swift */; };
+		BECFD8100000000000000003 /* CarPlayDriveScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000005 /* CarPlayDriveScene.swift */; };
+		BECFD8100000000000000004 /* CarPlayGaugeTiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000A0 /* CarPlayGaugeTiles.swift */; };
+		BECFD8100000000000000005 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000030 /* DashboardView.swift */; };
+		BECFD8100000000000000006 /* DashboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000031 /* DashboardModel.swift */; };
+		BECFD8100000000000000007 /* DashboardLayoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000032 /* DashboardLayoutStore.swift */; };
+		BECFD8100000000000000008 /* DashboardCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000033 /* DashboardCards.swift */; };
+		BECFD8100000000000000009 /* MetricCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000034 /* MetricCard.swift */; };
+		BECFD810000000000000000A /* SpeedHero.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000035 /* SpeedHero.swift */; };
+		BECFD810000000000000000B /* EVSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000036 /* EVSections.swift */; };
+		BECFD810000000000000000C /* GForceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000037 /* GForceView.swift */; };
+		BECFD810000000000000000D /* TripCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000038 /* TripCard.swift */; };
+		BECFD810000000000000000E /* AdapterSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000039 /* AdapterSheet.swift */; };
+		BECFD810000000000000000F /* DashboardSettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF0000000000000000003A /* DashboardSettingsSheet.swift */; };
+		BECFD8100000000000000010 /* PIDInspectorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF0000000000000000003B /* PIDInspectorSheet.swift */; };
+		BECFD8100000000000000011 /* DashboardPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF0000000000000000003C /* DashboardPreviews.swift */; };
+		BECFD8100000000000000012 /* PhoneSensorStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF0000000000000000003D /* PhoneSensorStore.swift */; };
+		BECFD8100000000000000013 /* PowerHero.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000054 /* PowerHero.swift */; };
+		BECFD8100000000000000014 /* RetroDigits.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000055 /* RetroDigits.swift */; };
+		BECFD8100000000000000015 /* GaugeLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000009A2 /* GaugeLayout.swift */; };
+		BECFD8100000000000000016 /* InsightCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000056 /* InsightCards.swift */; };
+		BECFD8100000000000000017 /* WeatherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000057 /* WeatherService.swift */; };
+		BECFD8100000000000000018 /* DriveLaunchFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECFD8100000000000000020 /* DriveLaunchFixture.swift */; };
+		BDCF00000000000000000058 /* DriveLaunchFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECFD8100000000000000020 /* DriveLaunchFixture.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -311,6 +336,8 @@
 		BECFC7000000000000000011 /* CrewTalkSubviews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrewTalkSubviews.swift; sourceTree = "<group>"; };
 		BECA00000000000000000002 /* NavigationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationTests.swift; sourceTree = "<group>"; };
 		BECA00000000000000000003 /* BeckifyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = BeckifyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BECFD8100000000000000020 /* DriveLaunchFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveLaunchFixture.swift; sourceTree = "<group>"; };
+		BECFD8100000000000000021 /* Beckify.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Beckify.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -403,19 +430,27 @@
 			isa = PBXGroup;
 			children = (
 				BDCF00000000000000000001 /* BeckifyDriveApp.swift */,
-				BDCF00000000000000000040 /* Dashboard */,
-				BDCF00000000000000000041 /* Sensors */,
-				BDCF00000000000000000042 /* Net */,
-				BDCF00000000000000000003 /* DriveTheme.swift */,
-				BDCF00000000000000000004 /* OBDBluetoothSession.swift */,
-				BDCF00000000000000000005 /* CarPlayDriveScene.swift */,
-				BDCF000000000000000000A0 /* CarPlayGaugeTiles.swift */,
 				BDCF0000000000000000001A /* Info.plist */,
 				BDCF0000000000000000001B /* BeckifyDrive.entitlements */,
 				BDCF00000000000000000006 /* Assets.xcassets */,
 				BDCF00000000000000000007 /* PrivacyInfo.xcprivacy */,
 			);
 			path = BeckifyDrive;
+			sourceTree = "<group>";
+		};
+		BECFD8100000000000000030 /* Drive */ = {
+			isa = PBXGroup;
+			children = (
+				BDCF00000000000000000003 /* DriveTheme.swift */,
+				BDCF00000000000000000004 /* OBDBluetoothSession.swift */,
+				BDCF00000000000000000005 /* CarPlayDriveScene.swift */,
+				BDCF000000000000000000A0 /* CarPlayGaugeTiles.swift */,
+				BECFD8100000000000000020 /* DriveLaunchFixture.swift */,
+				BDCF00000000000000000040 /* Dashboard */,
+				BDCF00000000000000000041 /* Sensors */,
+				BDCF00000000000000000042 /* Net */,
+			);
+			path = Drive;
 			sourceTree = "<group>";
 		};
 		BECF0000000000000000002D /* Beckify */ = {
@@ -429,6 +464,8 @@
 				BECFC7000000000000000001 /* CrewTalk */,
 				BECF000000000000000000B3 /* Vision */,
 				BECF00000000000000000040 /* Sensors */,
+				BECFD8100000000000000030 /* Drive */,
+				BECFD8100000000000000021 /* Beckify.entitlements */,
 				BECF00000000000000000023 /* Assets.xcassets */,
 				BECF0000000000000000A10A /* Localizable.xcstrings */,
 				BECF00000000000000000025 /* PrivacyInfo.xcprivacy */,
@@ -841,6 +878,30 @@
 				BECFC700000000000000000C /* CrewTalkTranslationService.swift in Sources */,
 				BECFC700000000000000000E /* CrewTalkOnDeviceTranslator.swift in Sources */,
 				BECFC7000000000000000010 /* CrewTalkSubviews.swift in Sources */,
+				BECFD8100000000000000001 /* DriveTheme.swift in Sources */,
+				BECFD8100000000000000002 /* OBDBluetoothSession.swift in Sources */,
+				BECFD8100000000000000003 /* CarPlayDriveScene.swift in Sources */,
+				BECFD8100000000000000004 /* CarPlayGaugeTiles.swift in Sources */,
+				BECFD8100000000000000018 /* DriveLaunchFixture.swift in Sources */,
+				BECFD8100000000000000005 /* DashboardView.swift in Sources */,
+				BECFD8100000000000000006 /* DashboardModel.swift in Sources */,
+				BECFD8100000000000000007 /* DashboardLayoutStore.swift in Sources */,
+				BECFD8100000000000000008 /* DashboardCards.swift in Sources */,
+				BECFD8100000000000000009 /* MetricCard.swift in Sources */,
+				BECFD810000000000000000A /* SpeedHero.swift in Sources */,
+				BECFD810000000000000000B /* EVSections.swift in Sources */,
+				BECFD810000000000000000C /* GForceView.swift in Sources */,
+				BECFD810000000000000000D /* TripCard.swift in Sources */,
+				BECFD810000000000000000E /* AdapterSheet.swift in Sources */,
+				BECFD810000000000000000F /* DashboardSettingsSheet.swift in Sources */,
+				BECFD8100000000000000010 /* PIDInspectorSheet.swift in Sources */,
+				BECFD8100000000000000011 /* DashboardPreviews.swift in Sources */,
+				BECFD8100000000000000012 /* PhoneSensorStore.swift in Sources */,
+				BECFD8100000000000000013 /* PowerHero.swift in Sources */,
+				BECFD8100000000000000014 /* RetroDigits.swift in Sources */,
+				BECFD8100000000000000015 /* GaugeLayout.swift in Sources */,
+				BECFD8100000000000000016 /* InsightCards.swift in Sources */,
+				BECFD8100000000000000017 /* WeatherService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -849,6 +910,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BDCF0000000000000000000A /* BeckifyDriveApp.swift in Sources */,
+				BDCF00000000000000000058 /* DriveLaunchFixture.swift in Sources */,
 				BDCF0000000000000000000C /* DriveTheme.swift in Sources */,
 				BDCF0000000000000000000D /* OBDBluetoothSession.swift in Sources */,
 				BDCF0000000000000000000E /* CarPlayDriveScene.swift in Sources */,
@@ -960,6 +1022,7 @@
 
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Beckify/Beckify.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 324;
 				DEVELOPMENT_TEAM = 9TR6R5LV8M;
@@ -968,9 +1031,9 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Beckify;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Beckify scans for nearby Bluetooth Low Energy devices so you can note name, identifier, RSSI, and advertised services. Scanning stays on this device and is not uploaded.";
-				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "Beckify scans for nearby Bluetooth Low Energy devices so you can note name, identifier, RSSI, and advertised services. Scanning stays on this device and is not uploaded.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Beckify uses location in the Position tool, Wi-Fi Path (SSID, Apple 0–1 signalStrength, optional GPS coverage sketch), and optionally in the Solar Design Wizard for latitude. Location is not used at launch and is not uploaded.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Beckify scans for nearby Bluetooth Low Energy devices so you can note name, identifier, RSSI, and advertised services, and connects to a Bluetooth LE OBD-II adapter you choose so Drive can show vehicle readings on this phone and in CarPlay. Scanning and vehicle readings stay on this device and are not uploaded.";
+				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "Beckify scans for nearby Bluetooth Low Energy devices so you can note name, identifier, RSSI, and advertised services, and connects to a Bluetooth LE OBD-II adapter you choose so Drive can show vehicle readings on this phone and in CarPlay. Scanning and vehicle readings stay on this device and are not uploaded.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Beckify uses location in the Position tool, Wi-Fi Path (SSID, Apple 0–1 signalStrength, optional GPS coverage sketch), optionally in the Solar Design Wizard for latitude, and in Drive for GPS speed, altitude, heading, grade, the trip, and the G-force plot. Drive weather lookup sends a location rounded to about 1 km to Open-Meteo. Other location readings stay on this device.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Beckify measures TCP round-trip time from the Wi-Fi Path or Cellular Path tool to a host you choose, including a LAN address. This is latency, not RF signal strength. Nothing is uploaded.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Beckify uses the camera to take a picture of a motor nameplate or a panel schedule for on-device text recognition. Nameplate and panel photos stay on this device until you tap Analyze.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Beckify uses the microphone for relative sound level (Noise Meter, Acoustic Imager, RigScope, Stillness) and for Crew Talk speech. Manual Crew Talk modes prefer on-device speech recognition without uploading audio. Auto-detect mode sends a short audio clip to api.beckify.com for transcription and deletes it immediately after. Generated speech can be copied or shared as a temporary audio file. Recognized text may be sent to the Beckify translate API only when you stop recording or tap Translate. In Crew Talk Conversation with two phones, the text you say or type is relayed to the other person through api.beckify.com and is not saved. This is not a calibrated sound level meter.";
@@ -1004,6 +1067,7 @@
 
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Beckify/Beckify.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 324;
 				DEVELOPMENT_TEAM = 9TR6R5LV8M;
@@ -1012,9 +1076,9 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Beckify;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Beckify scans for nearby Bluetooth Low Energy devices so you can note name, identifier, RSSI, and advertised services. Scanning stays on this device and is not uploaded.";
-				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "Beckify scans for nearby Bluetooth Low Energy devices so you can note name, identifier, RSSI, and advertised services. Scanning stays on this device and is not uploaded.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Beckify uses location in the Position tool, Wi-Fi Path (SSID, Apple 0–1 signalStrength, optional GPS coverage sketch), and optionally in the Solar Design Wizard for latitude. Location is not used at launch and is not uploaded.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Beckify scans for nearby Bluetooth Low Energy devices so you can note name, identifier, RSSI, and advertised services, and connects to a Bluetooth LE OBD-II adapter you choose so Drive can show vehicle readings on this phone and in CarPlay. Scanning and vehicle readings stay on this device and are not uploaded.";
+				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "Beckify scans for nearby Bluetooth Low Energy devices so you can note name, identifier, RSSI, and advertised services, and connects to a Bluetooth LE OBD-II adapter you choose so Drive can show vehicle readings on this phone and in CarPlay. Scanning and vehicle readings stay on this device and are not uploaded.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Beckify uses location in the Position tool, Wi-Fi Path (SSID, Apple 0–1 signalStrength, optional GPS coverage sketch), optionally in the Solar Design Wizard for latitude, and in Drive for GPS speed, altitude, heading, grade, the trip, and the G-force plot. Drive weather lookup sends a location rounded to about 1 km to Open-Meteo. Other location readings stay on this device.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Beckify measures TCP round-trip time from the Wi-Fi Path or Cellular Path tool to a host you choose, including a LAN address. This is latency, not RF signal strength. Nothing is uploaded.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Beckify uses the camera to take a picture of a motor nameplate or a panel schedule for on-device text recognition. Nameplate and panel photos stay on this device until you tap Analyze.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Beckify uses the microphone for relative sound level (Noise Meter, Acoustic Imager, RigScope, Stillness) and for Crew Talk speech. Manual Crew Talk modes prefer on-device speech recognition without uploading audio. Auto-detect mode sends a short audio clip to api.beckify.com for transcription and deletes it immediately after. Generated speech can be copied or shared as a temporary audio file. Recognized text may be sent to the Beckify translate API only when you stop recording or tap Translate. In Crew Talk Conversation with two phones, the text you say or type is relayed to the other person through api.beckify.com and is not saved. This is not a calibrated sound level meter.";

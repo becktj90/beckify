@@ -27,6 +27,7 @@ private enum RootTab: Hashable {
     case toolbox
     case favorites
     case jobs
+    case drive
 }
 
 struct RootView: View {
@@ -60,6 +61,11 @@ struct RootView: View {
                     Label("Jobs", systemImage: "note.text")
                 }
                 .tag(RootTab.jobs)
+            DashboardView()
+                .tabItem {
+                    Label("Drive", systemImage: "gauge.with.dots.needle.67percent")
+                }
+                .tag(RootTab.drive)
         }
         .tint(Theme.accent)
         .preferredColorScheme((ToolboxAppearance(rawValue: appearanceRaw) ?? .system).colorScheme)

@@ -333,7 +333,7 @@ A push to `main` starts both Xcode Cloud workflows for that app:
 
 This repository does not submit the build. This checkout did not confirm an App Store Connect or TestFlight upload, and it did not run the app on a device.
 
-Do not point either workflow at scheme **BeckifyDrive** (`com.beckify.drive`). That product keeps its own Archive scheme, bundle ID, and version numbers. Beckify Drive is the CarPlay / OBD dashboard; its entitlement steps are in [`../BeckifyDrive/docs/APP_STORE.md`](../BeckifyDrive/docs/APP_STORE.md). Toolbox `MARKETING_VERSION` is **1.0.7** and `CURRENT_PROJECT_VERSION` is **324** — Drive does not ship inside the Toolbox binary and does not change that version.
+Do not point either workflow at scheme **BeckifyDrive** (`com.beckify.drive`). That product keeps its own Archive scheme, bundle ID, and version numbers. The same CarPlay / OBD dashboard also ships in the Beckify app as the Drive tab; entitlement steps for the standalone Drive app are in [`../BeckifyDrive/docs/APP_STORE.md`](../BeckifyDrive/docs/APP_STORE.md). Toolbox `MARKETING_VERSION` is **1.0.7** and `CURRENT_PROJECT_VERSION` is **324** — this merge does not change those numbers.
 
 Before that archive can land on TestFlight:
 
