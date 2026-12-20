@@ -1,7 +1,7 @@
 /**
  * Voice-engine provider abstraction for `/api/speak`.
  *
- * Default Crew Talk provider is ElevenLabs (eleven_v3, the shipped character voices).
+ * Default Crew Talk provider is ElevenLabs (eleven_v4, the shipped character voices).
  * The free, self-hosted Kokoro engine (voice-engine/) stays in the code but is OFF by
  * default after a listening test (Nov 9, 2026): it did not match ElevenLabs quality.
  * Opt in with CREW_VOICE_PROVIDER=kokoro.
