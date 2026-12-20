@@ -84,8 +84,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let units = DriveUnitPreference.region
         let copy = CarPlayCopySource.current().copy
         let inputs = CarPlayCopySource.tileInputs()
-        let tiles = DriveCarPlayTiles.make(inputs, units: units)
-        let readings = DriveCarPlayReadings.make(inputs, units: units, link: copy.link)
+        let tiles = DriveCarPlayTiles.makePhoneFirst(inputs, units: units)
+        let readings = DriveCarPlayReadings.makePhoneFirst(inputs, units: units, link: copy.link)
         let headline = DriveCarPlayTiles.headline(flow: DashboardModel.shared.flow, link: copy.link)
         guard force || copy != lastCopy || readings != lastReadings || tiles != lastTiles || headline != lastHeadline else { return }
         lastCopy = copy
@@ -479,18 +479,22 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
         guard force || copy != lastCopy else { return }
         lastCopy = copy
         lastPublish = now
-        let charge = CPDashboardButton(
-            titleVariants: [copy.charge],
-            subtitleVariants: ["Charge"],
-            image: Self.symbol("bolt.fill")
+        // Rebuild (Dec 20, 2026): the dashboard shortcuts are the phone-first
+        // pair — GPS speed and the diminishing-return gauge — so they work
+        // in any car, with or without an OBD adapter.
+        let inputs = CarPlayCopySource.tileInputs()
+        let tiles = DriveCarPlayTiles.makePhoneFirst(inputs, units: DriveUnitPreference.region)
+        let speedButton = CPDashboardButton(
+            titleVariants: [tiles.first { $0.kind == .speed }?.spoken ?? copy.speed],
+            subtitleVariants: ["Speed"],
+            image: Self.symbol("speedometer")
         )
-        // Power is an estimate (350 V nominal × measured current); its copy says "est.".
-        let power = CPDashboardButton(
-            titleVariants: [copy.power],
-            subtitleVariants: ["Power"],
-            image: Self.symbol("gauge.with.dots.needle.67percent")
+        let returnButton = CPDashboardButton(
+            titleVariants: [tiles.first { $0.kind == .diminishingReturn }?.spoken ?? "Diminishing return"],
+            subtitleVariants: ["Diminishing return"],
+            image: Self.symbol("hourglass")
         )
-        dashboardController.shortcutButtons = [charge, power]
+        dashboardController.shortcutButtons = [speedButton, returnButton]
     }
 
     private static func symbol(_ name: String) -> UIImage {
@@ -543,9 +547,11 @@ enum CarPlayCopySource {
             ambientC: model.value(.ambientC).value,
             hvCurrentAmps: model.value(.hvCurrentAmps).value,
             torqueNm: model.torqueNm,
-            tripKm: model.trip.startedAt == nil ? nil : model.trip.distanceKilometers,
-            maxSpeedKph: model.trip.maxSpeedKph,
-            avgSpeedKph: model.trip.averageMovingSpeedKph,
+            tripKm: model.trip.startedAt == nil
+                ? (model.insights.gpsTrip.distanceKilometers > 0 ? model.insights.gpsTrip.distanceKilometers : nil)
+                : model.trip.distanceKilometers,
+            maxSpeedKph: model.trip.maxSpeedKph ?? model.insights.gpsTrip.maxSpeedKph,
+            avgSpeedKph: model.trip.averageMovingSpeedKph ?? model.insights.gpsTrip.averageMovingSpeedKph,
             regenKWh: energy.isEmpty ? nil : energy.regenKWh,
             netKWh: energy.isEmpty ? nil : energy.netKWh,
             regenScore: model.insights.regen.score,
@@ -561,7 +567,8 @@ enum CarPlayCopySource {
             gpsSpeedKph: model.gpsSpeed?.value,
             gradePercent: model.insights.grade.gradePercent,
             altitudeMeters: model.sensors.altitudeMeters,
-            headingDegrees: model.sensors.headingDegrees,
+            // Course over ground while moving beats the compass heading.
+            headingDegrees: model.sensors.courseDegrees ?? model.sensors.headingDegrees,
             gForce: model.sensors.gForce.aligned ? model.sensors.gForce.tracker.current?.magnitude : nil,
             peakG: model.sensors.gForce.tracker.peak > 0 ? model.sensors.gForce.tracker.peak : nil,
             pressureKPa: model.sensors.pressureKPa,
@@ -580,7 +587,12 @@ enum CarPlayCopySource {
             remainingLifePercent: model.layout == .ev
                 ? model.value(.hybridRemainingLifeHDPercent).value
                 : model.value(.hybridRemainingLifePercent).value,
-            capacityAh: model.value(.capacityAh).value
+            capacityAh: model.value(.capacityAh).value,
+            // Efficiency provenance on its own (Codex P2 on #552): the
+            // best-range-speed tile calibrates from the Wh/mi whenever the
+            // Wh/mi itself is typed or measured, even when the pack size
+            // still comes from the profile defaults.
+            efficiencyUsesDefaults: model.effectivePlanning.whPerMileUsesDefaults
         )
     }
 }
