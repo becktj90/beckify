@@ -474,11 +474,12 @@ final class DriveCarPlayTileMathTests: XCTestCase {
         XCTAssertEqual(byTitle["G-force"]?.value, "—")
 
         let gas = DriveCarPlayReadings.make(
-            DriveCarPlayTileInputs(layout: .powertrain, speedKph: 50, rpm: 2_000),
+            DriveCarPlayTileInputs(layout: .powertrain, speedKph: 50, rpm: 2_000, throttlePercent: 22),
             units: us, link: "Live · Generic OBD"
         )
         XCTAssertEqual(gas.map(\.header), ["Car", "Pace", "Trip", "Phone", "Outside and link"])
         XCTAssertEqual(gas[0].rows.map(\.title), ["Speed", "RPM", "Coolant", "Fuel", "Engine load", "Throttle", "12 V", "Outside"])
+        XCTAssertEqual(gas[0].rows.first { $0.title == "Throttle" }?.value, "22 %")
     }
 
     func testTilesAreEquatableForChangeDetection() {

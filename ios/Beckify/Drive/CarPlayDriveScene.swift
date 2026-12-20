@@ -576,7 +576,7 @@ enum CarPlayCopySource {
                 )
             },
             engineLoadPercent: model.value(.engineLoadPercent).value,
-            throttlePercent: model.value(.acceleratorPercent).value ?? model.value(.throttlePercent).value,
+            throttlePercent: model.value(.throttlePercent).value,
             remainingLifePercent: model.layout == .ev
                 ? model.value(.hybridRemainingLifeHDPercent).value
                 : model.value(.hybridRemainingLifePercent).value,
