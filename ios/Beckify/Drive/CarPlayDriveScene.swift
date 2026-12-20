@@ -8,11 +8,11 @@ import UIKit
 /// Attaches to the shared dashboard model so the trip, regen, efficiency, and
 /// weather estimators run while only CarPlay is on screen.
 ///
-/// Root: a grid of retro gauge buttons and a separate Readings tab, so
-/// CarPlay lays out the gauges across the available template area.
+/// Root: full-height gauge cards on iOS 26, a grid of retro gauge buttons
+/// before that, and a separate Readings tab.
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, OBDSessionObserving {
     private var interfaceController: CPInterfaceController?
-    /// Grid home before iOS 26, one-card list home on iOS 26+. Only one is set.
+    /// Grid home before iOS 26, scrolling full-height cards on iOS 26+. Only one is set.
     private var rootTemplate: CPGridTemplate?
     private var summaryTemplate: CPListTemplate?
     private var readingsTemplate: CPListTemplate?
@@ -121,8 +121,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     // MARK: Gauges
 
-    /// iOS 26+: one large card with every key reading, the biggest image CarPlay
-    /// allows. Earlier iOS: the grid of small gauge buttons.
+    /// iOS 26+: full-height cards, the biggest images CarPlay allows.
+    /// Earlier iOS: the grid of gauge buttons.
     private func makeHome(
         tiles: [DriveCarPlayTile],
         headline: String,
@@ -156,29 +156,111 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     ) -> [CPListSection] {
         let scale = interfaceController.carTraitCollection.displayScale
         let size = CPListImageRowItemCardElement.maximumFullHeightImageSize
-        let spoken = Self.spokenSummary(tiles)
-        // iOS 26.0–26.3 can't take an accessibility label, so the card gets a
+        // iOS 26.0–26.3 can't take an accessibility label, so each card gets a
         // short visible caption and the artwork leaves room for it.
         let needsCaption = !Self.hasElementAccessibilityLabel
-        let card = CPListImageRowItemCardElement(
-            image: CarPlayTileRenderer.summaryImage(tiles, headline: headline, size: size, scale: scale, reserveCaption: needsCaption),
+        let clusterSpoken = Self.spokenPaceCluster(tiles)
+        let cluster = CPListImageRowItemCardElement(
+            image: CarPlayTileRenderer.paceClusterImage(
+                tiles, headline: headline, size: size, scale: scale, reserveCaption: needsCaption
+            ),
             showsImageFullHeight: true,
-            title: needsCaption ? (tiles.first?.spoken ?? "Gauges") : nil,
+            title: needsCaption ? "Speed and time savings" : nil,
             subtitle: nil,
             tintColor: nil
         )
         if #available(iOS 26.4, *) {
-            card.accessibilityLabel = spoken
+            cluster.accessibilityLabel = clusterSpoken
         }
-        let row = CPListImageRowItem(text: nil, cardElements: [card], allowsMultipleLines: false)
-        let focus = tiles.first?.kind ?? .charge
-        row.listImageRowHandler = { [weak self] _, _, completion in
-            self?.showGauge(focus)
+        let gaugeCards = tiles.map { tile in
+            let card = CPListImageRowItemCardElement(
+                image: CarPlayTileRenderer.clusterImage(tile, size: size, scale: scale),
+                showsImageFullHeight: true,
+                title: needsCaption ? tile.spoken : nil,
+                subtitle: nil,
+                tintColor: nil
+            )
+            if #available(iOS 26.4, *) {
+                card.accessibilityLabel = Self.spokenCard(tile)
+            }
+            return card
+        }
+        let clusterRow = CPListImageRowItem(text: nil, cardElements: [cluster], allowsMultipleLines: false)
+        clusterRow.listImageRowHandler = { [weak self] _, _, completion in
+            self?.showGauge(.speed)
             completion()
         }
-        return [CPListSection(items: [row])]
+        let itemBudget = max(1, Int(CPListTemplate.maximumItemCount))
+        let gaugeRows = gaugeCardRows(
+            cards: Array(zip(gaugeCards, tiles.map(\.kind))),
+            maxRows: max(0, itemBudget - 1)
+        ) { [weak self] kind in
+            self?.showGauge(kind)
+        }
+        return [CPListSection(items: [clusterRow] + gaugeRows)]
+    }
+
+    /// CarPlay keeps only the cards that fit a row, and it drops anything past
+    /// `CPMaximumNumberOfGridImages`. One full-height card per row keeps each
+    /// gauge at the largest size and reachable by scrolling the list. When the
+    /// car's list budget is smaller than the card count, cards share a row,
+    /// still within that runtime limit, and the row may wrap.
+    @available(iOS 26.0, *)
+    private func gaugeCardRows(
+        cards: [(CPListImageRowItemCardElement, DriveCarPlayTile.Kind)],
+        maxRows: Int,
+        onSelect: @escaping (DriveCarPlayTile.Kind) -> Void
+    ) -> [CPListImageRowItem] {
+        let chunks = Self.cardChunks(count: cards.count, maxRows: maxRows)
+        var rows: [CPListImageRowItem] = []
+        var start = 0
+        for chunk in chunks {
+            let slice = Array(cards[start..<(start + chunk)])
+            let row = CPListImageRowItem(
+                text: nil,
+                cardElements: slice.map(\.0),
+                allowsMultipleLines: chunk > 1
+            )
+            let kinds = slice.map(\.1)
+            row.listImageRowHandler = { _, index, completion in
+                if kinds.indices.contains(index) {
+                    onSelect(kinds[index])
+                }
+                completion()
+            }
+            rows.append(row)
+            start += chunk
+        }
+        return rows
+    }
+
+    /// Row sizes that keep every card inside the list budget and the row limit.
+    private static func cardChunks(count: Int, maxRows: Int) -> [Int] {
+        guard count > 0, maxRows > 0 else { return [] }
+        let rowLimit = max(1, Int(CPMaximumNumberOfGridImages))
+        let perRow: Int
+        if count <= maxRows {
+            perRow = 1
+        } else {
+            perRow = min(rowLimit, (count + maxRows - 1) / maxRows)
+        }
+        var remaining = count
+        var chunks: [Int] = []
+        while remaining > 0, chunks.count < maxRows {
+            let take = min(perRow, remaining, rowLimit)
+            chunks.append(take)
+            remaining -= take
+        }
+        return chunks
     }
     #endif
+
+    /// "Speed 60 mph. Next +10 3.2 min. Pace 100.0 min. Charge 65 %."
+    private static func spokenPaceCluster(_ tiles: [DriveCarPlayTile]) -> String {
+        let kinds: [DriveCarPlayTile.Kind] = [.speed, .returns, .pace, .charge, .fuel, .range]
+        let lines = kinds.compactMap { kind in tiles.first { $0.kind == kind }?.spoken }
+        return lines.isEmpty ? spokenSummary(tiles) : lines.joined(separator: ". ")
+    }
 
     /// "Charge 37 %. Power 25 hp est. Speed 40 mph. …"
     private static func spokenSummary(_ tiles: [DriveCarPlayTile]) -> String {
@@ -276,10 +358,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             }
             return card
         }
-        let row = CPListImageRowItem(text: nil, cardElements: cards, allowsMultipleLines: false)
+        // Gauges take the list budget first so every card stays reachable.
+        // Readings fill whatever rows the car still allows.
+        let rows = gaugeCardRows(
+            cards: Array(zip(cards, ordered.map(\.kind))),
+            maxRows: max(1, Int(CPListTemplate.maximumItemCount))
+        ) { _ in }
         // Every other reading under the cards, so the screen is full of data.
-        return [CPListSection(items: [row])]
-            + readingSections(readings, usedItems: 1, usedSections: 1, linkWhenTruncated: true)
+        return [CPListSection(items: rows)]
+            + readingSections(readings, usedItems: rows.count, usedSections: 1, linkWhenTruncated: true)
     }
     #endif
 
@@ -470,7 +557,30 @@ enum CarPlayCopySource {
             driveSkillTier: model.insights.skill.tier?.title,
             harshBrakes: model.insights.skill.harshBrakes,
             harshAccels: model.insights.skill.harshAccels,
-            hardCorners: model.insights.skill.hardCorners
+            hardCorners: model.insights.skill.hardCorners,
+            gpsSpeedKph: model.gpsSpeed?.value,
+            gradePercent: model.insights.grade.gradePercent,
+            altitudeMeters: model.sensors.altitudeMeters,
+            headingDegrees: model.sensors.headingDegrees,
+            gForce: model.sensors.gForce.aligned ? model.sensors.gForce.tracker.current?.magnitude : nil,
+            peakG: model.sensors.gForce.tracker.peak > 0 ? model.sensors.gForce.tracker.peak : nil,
+            pressureKPa: model.sensors.pressureKPa,
+            phoneBattery: model.sensors.batteryLevel,
+            weatherTempC: model.usableWeather?.temperatureC,
+            windSpeedMps: model.usableWeather?.windSpeedMps,
+            headwindMps: model.usableWeather.flatMap {
+                RangeWeatherModel.headwindMps(
+                    windSpeedMps: $0.windSpeedMps,
+                    windFromDegrees: $0.windFromDegrees,
+                    courseDegrees: model.sensors.courseDegrees
+                )
+            },
+            engineLoadPercent: model.value(.engineLoadPercent).value,
+            throttlePercent: model.value(.throttlePercent).value,
+            remainingLifePercent: model.layout == .ev
+                ? model.value(.hybridRemainingLifeHDPercent).value
+                : model.value(.hybridRemainingLifePercent).value,
+            capacityAh: model.value(.capacityAh).value
         )
     }
 }
