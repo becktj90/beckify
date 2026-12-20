@@ -1475,6 +1475,8 @@ final class SpanishTranslatorTests: XCTestCase {
         for bad in ["mardi gras", "bourbon street", "who dat", "where y'at", "yeah you right", "swamp-ass"] {
             XCTAssertFalse(lower.contains(bad), "Rene should not use tourist cliché \(bad): \(line)")
         }
+        let freeLine = CrewDialectRewrite.rewrite(crew: rene, raw: "Bring more tape")
+        XCTAssertTrue(freeLine.lowercased().contains("tape"), freeLine)
     }
 
     func testDarleneGuidryIsAnEnglishOutputHelper() {

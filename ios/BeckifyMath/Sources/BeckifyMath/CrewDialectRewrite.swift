@@ -555,7 +555,7 @@ enum CrewDialectRewrite {
         case .greeting:
             line = "What's happenin', podna? Come on in, we bout to knock this goddamn job out."
         case .free:
-            line = "Handle \(voicedWords(cleaned)), brah — get that goddamn thing done, ya heard me?"
+            line = "Handle \(voicedWords(cleaned)), brah — get that goddamn thing done, ya heard me."
         case nil:
             line = fallback
         }
@@ -563,8 +563,8 @@ enum CrewDialectRewrite {
     }
 
     private static let reneKnown: [String: String] = [
-        "bring more wire": "Look here, brah — bring me some more goddamn wire. This bullshit panel ain't bout to wire itself in this heat, ya heard me?",
-        "we need more wire": "Look here, brah — bring me some more goddamn wire. This bullshit panel ain't bout to wire itself in this heat, ya heard me?",
+        "bring more wire": "Look here, brah — bring me some more goddamn wire. This bullshit panel ain't bout to wire itself in this heat, ya heard me.",
+        "we need more wire": "Look here, brah — bring me some more goddamn wire. This bullshit panel ain't bout to wire itself in this heat, ya heard me.",
     ]
 
     // MARK: - Darlene Guidry
