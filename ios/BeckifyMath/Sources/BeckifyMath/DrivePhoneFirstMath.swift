@@ -213,7 +213,7 @@ public enum GradeMath {
 // MARK: GPS trip accumulation
 
 /// Great-circle distance between two coordinates, km.
-public enum GeoMath {
+public enum DriveGeoMath {
     public static func distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double) -> Double? {
         guard [lat1, lon1, lat2, lon2].allSatisfy(\.isFinite) else { return nil }
         let earthKm = 6_371.0
@@ -253,7 +253,7 @@ public struct GPSTripAccumulator: Equatable, Sendable {
             lastTime = time
         }
         guard let lastLat, let lastLon, let lastTime else { return }
-        guard let legKm = GeoMath.distanceKm(lat1: lastLat, lon1: lastLon, lat2: latitude, lon2: longitude) else { return }
+        guard let legKm = DriveGeoMath.distanceKm(lat1: lastLat, lon1: lastLon, lat2: latitude, lon2: longitude) else { return }
         let dt = time - lastTime
         guard dt > 0, legKm >= 0.005 else { return }
         let legSpeedKph = legKm / (dt / 3_600)
