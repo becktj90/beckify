@@ -87,7 +87,7 @@ final class DrivePhoneFirstMathTests: XCTestCase {
     }
 
     func testGeoDistanceOneDegreeAtEquator() {
-        let km = GeoMath.distanceKm(lat1: 0, lon1: 0, lat2: 0, lon2: 1) ?? -1
+        let km = DriveGeoMath.distanceKm(lat1: 0, lon1: 0, lat2: 0, lon2: 1) ?? -1
         XCTAssertEqual(km, 111.19, accuracy: 0.5)
     }
 
