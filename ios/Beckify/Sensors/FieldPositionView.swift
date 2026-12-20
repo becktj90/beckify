@@ -1104,11 +1104,14 @@ struct GroundSpeedView: View {
             name: jobName,
             toolID: .groundSpeed,
             notes: notes,
+            // Raw stored-field values (same keys as the @StoredInput fields) so
+            // Jobs → Open in tool restores the source, units, and numbers.
             inputs: [
-                "source": source.label,
-                "units": system.displayName,
-                "reference": "\(String(format: "%.0f", referenceSpeed)) \(system.speedLabel)",
-                "trip distance": "\(String(format: "%.0f", tripDistance)) \(system.distanceLabel)",
+                "source": source.rawValue,
+                "units": system.rawValue,
+                "manual": String(manualSpeed),
+                "reference": String(referenceSpeed),
+                "distance": String(tripDistance),
             ],
             outputs: outputs
         ))
