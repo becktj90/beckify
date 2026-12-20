@@ -12,7 +12,7 @@ enum SensorAccess: Equatable {
     case unavailable
 }
 
-struct GeoPoint: Equatable {
+struct DriveGeoPoint: Equatable {
     var latitude: Double
     var longitude: Double
 }
@@ -66,7 +66,7 @@ final class PhoneSensorStore: NSObject, ObservableObject {
     @Published private(set) var altitudeMeters: Double?
     @Published private(set) var lastLocationAt: Date?
     /// Last fix, for the weather lookup (rounded to 0.01° before it leaves the phone).
-    @Published private(set) var coordinate: GeoPoint?
+    @Published private(set) var coordinate: DriveGeoPoint?
     /// GPS course, degrees from true north, while moving fast enough to trust it.
     @Published private(set) var courseDegrees: Double?
     @Published private(set) var headingDegrees: Double?
@@ -304,7 +304,7 @@ extension PhoneSensorStore: CLLocationManagerDelegate {
 
     /// Where to fetch weather: the live fix, else the last saved fix if it is
     /// under two hours old. Weather changes slowly, so a recent point is close enough.
-    func weatherPoint(now: Date) -> GeoPoint? {
+    func weatherPoint(now: Date) -> DriveGeoPoint? {
         guard locationAccess == .allowed else { return nil }
         if let coordinate, let lastLocationAt {
             let age = now.timeIntervalSince(lastLocationAt)
@@ -314,7 +314,7 @@ extension PhoneSensorStore: CLLocationManagerDelegate {
         let savedAt = defaults.double(forKey: LastFixKey.at)
         let age = now.timeIntervalSince1970 - savedAt
         guard savedAt > 0, age >= 0, age < 7_200 else { return nil }
-        return GeoPoint(latitude: defaults.double(forKey: LastFixKey.lat), longitude: defaults.double(forKey: LastFixKey.lon))
+        return DriveGeoPoint(latitude: defaults.double(forKey: LastFixKey.lat), longitude: defaults.double(forKey: LastFixKey.lon))
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
@@ -327,7 +327,7 @@ extension PhoneSensorStore: CLLocationManagerDelegate {
             gpsSpeedKph = nil
         }
         altitudeMeters = location.verticalAccuracy > 0 ? location.altitude : nil
-        coordinate = GeoPoint(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
+        coordinate = DriveGeoPoint(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
         let defaults = UserDefaults.standard
         defaults.set(location.coordinate.latitude, forKey: LastFixKey.lat)
         defaults.set(location.coordinate.longitude, forKey: LastFixKey.lon)
@@ -365,7 +365,7 @@ extension PhoneSensorStore {
         var altitudeMeters: Double?
         var headingDegrees: Double?
         var courseDegrees: Double?
-        var coordinate: GeoPoint? = GeoPoint(latitude: 42.33, longitude: -83.05)
+        var coordinate: DriveGeoPoint? = DriveGeoPoint(latitude: 42.33, longitude: -83.05)
         var pressureKPa: Double?
         var relativeAltitudeMeters: Double?
         var batteryLevel: Double?
