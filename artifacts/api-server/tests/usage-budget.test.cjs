@@ -10,7 +10,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const esbuild = require("esbuild");
 
-async function loadBudget() {
+/** `logged` collects every pino `info` payload so tests can read what would be written. */
+async function loadBudget(logged = [], env = {}) {
   const result = await esbuild.build({
     absWorkingDir: path.join(__dirname, ".."),
     entryPoints: ["src/lib/usageBudget.ts"],
@@ -23,8 +24,16 @@ async function loadBudget() {
     logLevel: "silent",
   });
   const module = { exports: {} };
+  const fakePino = () => ({ info: (payload) => logged.push(payload), warn() {}, error() {}, debug() {} });
+  const fakeRequire = (id) => (id === "pino" ? fakePino : require(id));
+  const saved = {};
+  for (const [k, v] of Object.entries(env)) { saved[k] = process.env[k]; process.env[k] = v; }
   const runner = new Function("require", "module", "exports", result.outputFiles[0].text);
-  runner(require, module, module.exports);
+  try {
+    runner(fakeRequire, module, module.exports);
+  } finally {
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
   return module.exports;
 }
 
@@ -122,6 +131,49 @@ async function main() {
   assert.doesNotMatch(panel, /const rateBuckets/);
   assert.match(speak, /chargeBudget/);
   assert.match(translate, /chargeBudget\("text"/);
+
+  // --- logs never carry the raw client address
+  {
+    const logged = [];
+    const logBudget = await loadBudget(logged);
+    const ipv4 = "203.0.113.9";
+    const ipv6 = clientKeyFromAddress("2001:db8:1:2:3:4:5:6");
+    logBudget.logAIUsage({ route: "/api/translate", kind: "text", outcome: "ok", units: 1, clientKey: ipv4 });
+    logBudget.logAIUsage({ route: "/api/translate", kind: "text", outcome: "ok", units: 1, clientKey: ipv4 });
+    logBudget.logAIUsage({ route: "/api/translate", kind: "text", outcome: "ok", units: 1, clientKey: "198.51.100.7" });
+    logBudget.logAIUsage({ route: "/api/translate", kind: "text", outcome: "ok", units: 1, clientKey: ipv6 });
+    logBudget.logAIUsage({ route: "/api/translate", kind: "text", outcome: "blocked" });
+    assert.equal(logged.length, 5);
+    assert.notEqual(logged[0].clientKey, ipv4, "raw IPv4 must not be logged");
+    assert.match(logged[0].clientKey, /^[0-9a-f]{16}$/);
+    assert.equal(logged[0].clientKey, logged[1].clientKey, "deterministic for the same client");
+    assert.notEqual(logged[0].clientKey, logged[2].clientKey, "different clients differ");
+    assert.notEqual(logged[3].clientKey, ipv6, "raw IPv6 /64 must not be logged");
+    assert.match(logged[3].clientKey, /^[0-9a-f]{16}$/);
+    assert.equal(logged[4].clientKey, "unknown");
+    assert.ok(!JSON.stringify(logged).includes(ipv4));
+    assert.ok(!JSON.stringify(logged).includes("198.51.100.7"));
+    assert.equal(logged[0].route, "/api/translate");
+    assert.equal(logged[0].outcome, "ok");
+    assert.equal(logBudget.hashClientKeyForLog(ipv4), logged[0].clientKey);
+
+    // Budget buckets still use the raw key: two clients, separate allowances.
+    logBudget.resetBudgetsForTests();
+    const limit = logBudget.budgetLimit("vision");
+    for (let i = 0; i < limit; i += 1) assert.equal(logBudget.chargeBudget("vision", ipv4).allowed, true);
+    assert.equal(logBudget.chargeBudget("vision", ipv4).allowed, false);
+    assert.equal(logBudget.chargeBudget("vision", "198.51.100.7").allowed, true);
+
+    // A pinned salt is stable across processes (here: two loads); the default per-process salt is random.
+    const a = await loadBudget([], { AI_USAGE_LOG_SALT: "test-salt-one" });
+    const b = await loadBudget([], { AI_USAGE_LOG_SALT: "test-salt-one" });
+    const c = await loadBudget([], { AI_USAGE_LOG_SALT: "test-salt-two" });
+    assert.equal(a.hashClientKeyForLog(ipv4), b.hashClientKeyForLog(ipv4));
+    assert.notEqual(a.hashClientKeyForLog(ipv4), c.hashClientKeyForLog(ipv4));
+    const d = await loadBudget();
+    const e = await loadBudget();
+    assert.notEqual(d.hashClientKeyForLog(ipv4), e.hashClientKeyForLog(ipv4), "random salt per process");
+  }
 
   console.log("usage-budget.test.cjs: ok");
 }

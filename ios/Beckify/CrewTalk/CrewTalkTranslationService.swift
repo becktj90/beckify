@@ -4,25 +4,74 @@ import Foundation
 /// Network calls for Conversation Mode. Translate and speak reuse the shipped
 /// `/api/translate` and `/api/speak` contracts. Rooms use `/api/rooms`.
 enum CrewTalkTranslationService {
-    /// Translate what the speaker said into the other person's language.
+    /// The listener's line in their own language. `englishPivot` is the middle English for
+    /// Spanish <-> French, which has no direct server direction; nil for single-hop routes.
+    struct Translated {
+        var draft: SpanishTranslationDraft
+        var englishPivot: String?
+    }
+
+    /// Translate what the speaker said into the *listener's* language.
+    /// English on either end is one `/api/translate` call. Spanish <-> French goes through English:
+    /// hop 1 is a plain, clean translation into English; hop 2 is the normal English -> listener call
+    /// with the listener's character, so the dialect and persona match a one-hop line.
     static func translate(
         _ text: String,
         from speaker: CrewTalkConversationLanguage,
+        to listenerLanguage: CrewTalkConversationLanguage,
         listener: CrewTalkMember
-    ) async throws -> SpanishTranslationDraft {
+    ) async throws -> Translated {
         let source = SpanishTranslatorAPI.clampSourceText(text)
         guard !source.isEmpty else {
-            throw CrewTalkConversationError(message: SpanishTranslatorAPI.emptySourceMessage(direction: speaker.speakingDirection))
+            throw CrewTalkConversationError(message: SpanishTranslatorAPI.emptySourceMessage(direction: speaker.speechDirection))
+        }
+        guard let route = speaker.route(to: listenerLanguage) else {
+            throw CrewTalkConversationError(message: "Pick two different languages.")
         }
         guard let url = SpanishTranslatorAPI.translateURL(customEndpoint: "") else {
             throw CrewTalkConversationError(message: "Translate needs the Beckify API.")
         }
-        let direction = speaker.speakingDirection
+        if route.isViaEnglish, route.steps.count == 2 {
+            let first = try await translateHop(source, direction: route.steps[0], crew: nil, voiceMode: .clean, url: url)
+            let pivot = first.translation.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !pivot.isEmpty else { throw CrewTalkConversationError(message: "Translate returned no text.") }
+            let second = try await translateHop(
+                SpanishTranslatorAPI.clampSourceText(pivot),
+                direction: route.steps[1],
+                crew: listener,
+                voiceMode: SpanishTranslatorAPI.translateVoiceMode(requested: .jobsite, crew: listener),
+                url: url
+            )
+            return Translated(draft: second, englishPivot: pivot)
+        }
+        guard let direction = route.steps.first else {
+            throw CrewTalkConversationError(message: "Translate returned no text.")
+        }
+        // An English listener keeps the existing request (no `crew`; the line is rewritten locally).
+        // A Spanish or French listener sends their character so Humberto, Mathieu and Steve get their prompt.
+        let draft = try await translateHop(
+            source,
+            direction: direction,
+            crew: listener.speaksTranslatedLanguage ? listener : nil,
+            voiceMode: SpanishTranslatorAPI.translateVoiceMode(requested: .jobsite, crew: listener),
+            url: url
+        )
+        return Translated(draft: draft, englishPivot: nil)
+    }
+
+    private static func translateHop(
+        _ source: String,
+        direction: SpanishTranslateDirection,
+        crew: CrewTalkMember?,
+        voiceMode: SpanishVoiceMode,
+        url: URL
+    ) async throws -> SpanishTranslationDraft {
         let body = try SpanishTranslatorAPI.requestJSON(
             text: source,
             sourceLanguage: direction.sourceLanguage,
             targetLanguage: direction.targetLanguage,
-            voiceMode: SpanishTranslatorAPI.translateVoiceMode(requested: .jobsite, crew: listener)
+            voiceMode: voiceMode,
+            crew: crew
         )
         do {
             let payload = try await BeckifyAIClient.postJSON(url: url, body: body, bearerToken: "", timeout: 30)

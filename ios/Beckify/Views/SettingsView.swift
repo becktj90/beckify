@@ -205,7 +205,7 @@ private struct ToolboxTipJarSection: View {
     var body: some View {
         Section {
             if store.products.isEmpty {
-                Text("Optional.")
+                Text("Optional tips aren't available right now. Every tool works without them.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } else {

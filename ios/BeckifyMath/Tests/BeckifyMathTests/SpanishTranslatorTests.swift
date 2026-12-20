@@ -1727,20 +1727,26 @@ final class MontrealFrenchCrewTests: XCTestCase {
         XCTAssertTrue(CrewTalkScreenLayout.showsAttentionButton(direction: direction))
     }
 
-    func testConversationModeStaysEnglishSpanishOnly() {
-        for language in CrewTalkConversationLanguage.allCases {
+    func testConversationModeFrenchIsListenerRosterOnly() {
+        // French exists as a Conversation language. Mathieu and Steve are only on the French
+        // listener's roster; the English and Spanish rosters stay untouched.
+        XCTAssertEqual(CrewTalkConversationLanguage.french.roster, [mathieu, steve])
+        XCTAssertEqual(CrewTalkConversationLanguage.french.defaultCrew, mathieu)
+        for language in [CrewTalkConversationLanguage.english, .spanish] {
             XCTAssertFalse(language.roster.contains(mathieu))
             XCTAssertFalse(language.roster.contains(steve))
             XCTAssertNotEqual(language.defaultCrew, steve)
-            XCTAssertNotEqual(language.speakingDirection, .englishToFrench)
             XCTAssertNotEqual(language.defaultCrew, mathieu)
         }
         XCTAssertEqual(CrewTalkConversationLanguage.spanish.resolvedCrew(mathieu), .titoSolano)
         XCTAssertEqual(CrewTalkConversationLanguage.english.resolvedCrew(mathieu), .bodieHale)
         XCTAssertEqual(CrewTalkConversationLanguage.spanish.resolvedCrew(steve), .titoSolano)
         XCTAssertEqual(CrewTalkConversationLanguage.english.resolvedCrew(steve), .bodieHale)
-        XCTAssertNil(CrewTalkConversationLanguage.parse("fr"))
-        XCTAssertNil(CrewTalkConversationLanguage.parse("fr-CA"))
+        XCTAssertEqual(CrewTalkConversationLanguage.french.resolvedCrew(steve), steve)
+        XCTAssertEqual(CrewTalkConversationLanguage.french.resolvedCrew(.pearl), mathieu)
+        XCTAssertEqual(CrewTalkConversationLanguage.parse("fr"), .french)
+        XCTAssertEqual(CrewTalkConversationLanguage.parse("fr-CA"), .french)
+        XCTAssertEqual(CrewTalkConversationLanguage.parse("fr_CA"), .french)
     }
 
     func testTranslateRequestBody() throws {

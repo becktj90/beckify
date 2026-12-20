@@ -89,10 +89,43 @@ actor CrewTalkClipBuilder {
         let key = CrewClipKey.make(crew: crew, line: line, audioFileName: audioURL.lastPathComponent)
         let out = folder.appendingPathComponent("\(crew.firstName)-\(key).mp4")
         if FileManager.default.fileExists(atPath: out.path) {
+            // Touch it so "oldest" means "least recently used", then trim around it.
+            try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: out.path)
+            pruneCache(protecting: out)
             progress(CrewClipProgress(framesDone: 1, totalFrames: 1))
             return out
         }
-        return try await Self.render(crew: crew, line: line, audioURL: audioURL, to: out, progress: progress)
+        let rendered = try await Self.render(crew: crew, line: line, audioURL: audioURL, to: out, progress: progress)
+        pruneCache(protecting: rendered)
+        return rendered
+    }
+
+    // MARK: Cache size
+
+    /// Deletes old clips so `Caches/CrewTalkClips` stays within `CrewTalkClipCachePolicy.standard`
+    /// (150 MB, 40 clips, 14 days unused). Runs after every render and every reuse, oldest first.
+    /// The clip being returned is never deleted, and in-progress `<UUID>.mp4` temp files are skipped.
+    private func pruneCache(protecting keep: URL) {
+        let fm = FileManager.default
+        let dir = folder
+        let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey, .isRegularFileKey]
+        guard let urls = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]) else { return }
+        let entries: [CrewTalkClipCacheEntry] = urls.compactMap { url in
+            guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true else { return nil }
+            return CrewTalkClipCacheEntry(
+                name: url.lastPathComponent,
+                bytes: Int64(values.fileSize ?? 0),
+                modified: values.contentModificationDate ?? Date()
+            )
+        }
+        let doomed = CrewTalkClipCachePolicy.standard.namesToRemove(
+            from: entries,
+            now: Date(),
+            protecting: [keep.lastPathComponent]
+        )
+        for name in doomed {
+            try? fm.removeItem(at: dir.appendingPathComponent(name))
+        }
     }
 
     // MARK: Render
