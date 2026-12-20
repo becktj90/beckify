@@ -140,9 +140,11 @@ Debug builds add a ladybug button. It lists each table signal with its request, 
 ```
 BeckifyDrive/
   BeckifyDriveApp.swift          scenes; phone root is DashboardView
+Beckify/Drive/                   shared with the Beckify app Drive tab
   DriveTheme.swift               adaptive tokens (surface, elevated, accent, regen, warning, critical)
   OBDBluetoothSession.swift      BLE session (unchanged apart from a debug-only raw reply log)
   CarPlayDriveScene.swift        CarPlay templates (unchanged)
+  DriveLaunchFixture.swift       debug-only screenshot launch arguments
   Dashboard/                     DashboardView, DashboardModel, PowerHero, RetroDigits,
                                  InsightCards, DashboardCards, MetricCard, SpeedHero,
                                  EVSections, GForceView, TripCard, AdapterSheet,

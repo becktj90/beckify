@@ -96,7 +96,7 @@ Not in this repository. Capture on a Mac:
 
 Show the disconnected state and a connected state only with real or clearly non-shipping data. Do not ship a screenshot that implies a measured battery-health percentage.
 
-The Xcode previews in `BeckifyDrive/Dashboard/DashboardPreviews.swift` (no adapter, partial data, full Bolt EV, driving, regen, partial replies, Ram 1500, light mode) are fixtures. They are useful for review, but they are not real readings, so do not use them as App Store screenshots.
+The Xcode previews in `Beckify/Drive/Dashboard/DashboardPreviews.swift` (no adapter, partial data, full Bolt EV, driving, regen, partial replies, Ram 1500, light mode) are fixtures. They are useful for review, but they are not real readings, so do not use them as App Store screenshots.
 
 ## Build
 
