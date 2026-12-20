@@ -30,6 +30,7 @@ const {
   normalizeFrenchCrew,
   englishResponseDialect,
   crewPersonaSystemPrompt,
+  frenchCrewSystemPrompt,
   normalizeEnglishCrew,
   resolveTranslateDirection,
   translateFallbackDialect,
@@ -403,7 +404,6 @@ console.log("translate-direction.test.cjs: ok");
 
 // Clean mode for Vernon, Rene, Darlene, Dre, and Steve Gagnon removes profanity requirements while keeping regional voice.
 {
-  const { crewPersonaSystemPrompt, frenchCrewSystemPrompt } = require("../src/prompts/translatePrompt.ts");
   for (const crew of ["vernonCrandall", "reneBoudreaux", "darleneGuidry", "dreLacey"]) {
     const cleanEs = crewPersonaSystemPrompt(crew, "es", "clean");
     const cleanFr = crewPersonaSystemPrompt(crew, "fr", "clean");
