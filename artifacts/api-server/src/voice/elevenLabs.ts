@@ -1,6 +1,6 @@
 /**
  * DEFAULT Crew Talk provider (CREW_VOICE_PROVIDER unset or `elevenlabs`).
- * Same model (eleven_v3), voice ids, Bodie/Junie/generation-helper settings, and Sloane seed.
+ * Same model (eleven_v4), voice ids, Bodie/Junie/generation-helper settings, and Sloane seed.
  * Needs ELEVENLABS_API_KEY.
  */
 

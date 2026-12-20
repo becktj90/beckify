@@ -16,7 +16,7 @@ const speakPrompt = fs.readFileSync(path.join(src, "prompts", "speakPrompt.ts"),
 const elevenProvider = fs.readFileSync(path.join(src, "voice", "elevenLabs.ts"), "utf8");
 const engine = fs.readFileSync(path.join(src, "voice", "engine.ts"), "utf8");
 
-assert.match(speakPrompt, /ELEVENLABS_TTS_MODEL = "eleven_v3"/);
+assert.match(speakPrompt, /ELEVENLABS_TTS_MODEL = "eleven_v4"/);
 assert.match(speakPrompt, /bodieHale: "XVO6RhOYU9ZEKHFXrx6b"/);
 assert.match(speakPrompt, /titoSolano: "goyf4sY4AqSvMIeO1hb5"/);
 assert.match(speakPrompt, /juniePell: "m2X69O7Xomk9219qo0Gy"/);

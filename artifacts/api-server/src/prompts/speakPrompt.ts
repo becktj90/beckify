@@ -134,7 +134,7 @@ export function speakSupportsInstructions(model: string): boolean {
 
 
 /** Crew Talk playback. ElevenLabs voice ids are case-sensitive. */
-export const ELEVENLABS_TTS_MODEL = "eleven_v3";
+export const ELEVENLABS_TTS_MODEL = "eleven_v4";
 
 /** Junie Pell only. Thick, slow delivery on the existing voice id. */
 export const JUNIE_PELL_VOICE_ID = "m2X69O7Xomk9219qo0Gy";
@@ -162,7 +162,7 @@ export const BODIE_ELEVEN_VOICE_SETTINGS = {
 } as const;
 
 /** Kaylee (Gen Z). Light vocal fry and uptalk; natural pitch movement, not a flat read.
- *  eleven_v3 stability is discrete: 0 Creative, 0.5 Natural, 1 Robust.
+ *  Tuned on eleven_v3; eleven_v4 accepts the same settings (stability may be any value 0–1).
  */
 export const GEN_Z_ELEVEN_VOICE_SETTINGS = {
   stability: 0,
@@ -173,7 +173,7 @@ export const GEN_Z_ELEVEN_VOICE_SETTINGS = {
 } as const;
 
 /** Tyler (Millennial). Warm, self-deprecating, slight mid-sentence lift.
- *  eleven_v3 stability is discrete: 0 Creative, 0.5 Natural, 1 Robust.
+ *  Tuned on eleven_v3; eleven_v4 accepts the same settings (stability may be any value 0–1).
  */
 export const MILLENNIAL_ELEVEN_VOICE_SETTINGS = {
   stability: 0.5,
@@ -184,7 +184,7 @@ export const MILLENNIAL_ELEVEN_VOICE_SETTINGS = {
 } as const;
 
 /** Gary (Gen X). Dry, low, deadpan, unhurried.
- *  eleven_v3 stability is discrete: 0 Creative, 0.5 Natural, 1 Robust.
+ *  Tuned on eleven_v3; eleven_v4 accepts the same settings (stability may be any value 0–1).
  */
 export const GEN_X_ELEVEN_VOICE_SETTINGS = {
   stability: 0.5,
@@ -195,7 +195,7 @@ export const GEN_X_ELEVEN_VOICE_SETTINGS = {
 } as const;
 
 /** Jaxon (Gen Alpha). Bright, fast teen energy with lively pitch.
- *  eleven_v3 stability is discrete: 0 Creative, 0.5 Natural, 1 Robust.
+ *  Tuned on eleven_v3; eleven_v4 accepts the same settings (stability may be any value 0–1).
  */
 export const GEN_ALPHA_ELEVEN_VOICE_SETTINGS = {
   stability: 0,
@@ -206,7 +206,7 @@ export const GEN_ALPHA_ELEVEN_VOICE_SETTINGS = {
 } as const;
 
 /** Vernon Crandall. Crisp, weathered, articulate; measured pace for polysyllabic prose.
- *  eleven_v3 stability is discrete: 0 Creative, 0.5 Natural, 1 Robust.
+ *  Tuned on eleven_v3; eleven_v4 accepts the same settings (stability may be any value 0–1).
  */
 export const VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS = {
   stability: 0,
@@ -226,7 +226,7 @@ export const VERNON_CRANDALL_SYNTH_VOICE_ID = "iP95p4xoKVk53GoZ742B";
 
 /**
  * Rene Boudreaux (New Orleans, LA): "Drag Jackson", deep raspy African American Southern male
- * professional voice on eleven_v3 with Creative stability (0) and punchy conversational pace.
+ * professional voice on eleven_v4 with Creative stability (0) and punchy conversational pace.
  */
 export const RENE_BOUDREAUX_ELEVEN_VOICE_SETTINGS = {
   stability: 0,
@@ -239,7 +239,7 @@ export const RENE_BOUDREAUX_ELEVEN_VOICE_SETTINGS = {
 /**
  * Darlene Guidry (New Orleans, LA — St. Claude / Bywater): ElevenLabs Voice Library
  * "Jamicia - Louisiana Southern", an authentic African American Louisiana Southern female
- * voice with New Orleans influence, on eleven_v3 with Creative stability (0) and expressive style.
+ * voice with New Orleans influence, on eleven_v4 with Creative stability (0) and expressive style.
  */
 export const DARLENE_GUIDRY_ELEVEN_VOICE_SETTINGS = {
   stability: 0,
@@ -322,12 +322,12 @@ export function resolveElevenLabsVoiceId(voice: unknown): string | null {
   return trimmed;
 }
 
-/** Any requested model other than eleven_v3 is coerced to eleven_v3. */
+/** Any requested model (shipped builds still send eleven_v3) is coerced to eleven_v4. */
 export function resolveElevenLabsModel(_model: unknown): string {
   return ELEVENLABS_TTS_MODEL;
 }
 
-/** ElevenLabs v3 audio tags ([coughs], [chuckles]...). Performed by eleven_v3; stripped for any other provider. */
+/** ElevenLabs v3 audio tags ([coughs], [chuckles]...). Performed by eleven_v4 (as by eleven_v3); stripped for any other provider. */
 export function stripAudioTags(text: string): string {
   return text.replace(/\[[^\]]{1,24}\]/g, "").replace(/\s+/g, " ").trim();
 }

@@ -206,10 +206,10 @@ async function speakEleven(port, voice, synthVoice = voice) {
   assert.equal(res.status, 200, JSON.stringify(res.json));
   assert.equal(calls.length, before + 1);
   assert.equal(res.headers["x-beckify-tts-cacheable"], "1");
-  assert.equal(res.headers["x-beckify-tts-model"], "eleven_v3");
+  assert.equal(res.headers["x-beckify-tts-model"], "eleven_v4");
   const call = calls[calls.length - 1];
   const payload = JSON.parse(call.init.body);
-  assert.equal(payload.model_id, "eleven_v3");
+  assert.equal(payload.model_id, "eleven_v4");
   assert.equal(payload.text, "Panel is dead.");
   assert.match(call.url, new RegExp(`/text-to-speech/${encodeURIComponent(synthVoice.trim())}\\?`));
   assert.equal(call.init.headers["xi-api-key"], process.env.ELEVENLABS_API_KEY);

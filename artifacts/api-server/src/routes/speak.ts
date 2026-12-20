@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import {
+  ELEVENLABS_TTS_MODEL,
   SPEAK_DEFAULT_MODEL,
   SPEAK_DEFAULT_VOICE,
   SPEAK_DEEP_SOUTH_VOICE,
@@ -278,7 +279,7 @@ function budgetKindFor(plan: SpeakPlan): AIBudgetKind {
 
 function servedHeaders(plan: SpeakPlan): { model: string; voice: string } {
   if (plan.provider === "kokoro") return { model: KOKORO_MODEL_LABEL, voice: plan.label };
-  if (plan.provider === "elevenlabs") return { model: "eleven_v3", voice: plan.voiceId };
+  if (plan.provider === "elevenlabs") return { model: ELEVENLABS_TTS_MODEL, voice: plan.voiceId };
   return { model: plan.model, voice: plan.voice };
 }
 

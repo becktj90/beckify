@@ -302,7 +302,7 @@ async function main() {
     assert.equal(res.status, 200);
     assert.match(calls[0].url, /api\.openai\.com/);
     delete process.env.TRANSLATOR_VOICE_PROVIDER;
-    // Default (no CREW_VOICE_PROVIDER): ElevenLabs eleven_v3 on the shipped voice id; engine untouched.
+    // Default (no CREW_VOICE_PROVIDER): ElevenLabs eleven_v4 on the shipped voice id; engine untouched.
     delete process.env.CREW_VOICE_PROVIDER;
     calls = [];
     res = await post(port, { text: "[coughs] Panel is dead.", voice: LEGACY.titoSolano, model: "eleven_v3", language: "es" });
@@ -310,9 +310,9 @@ async function main() {
     assert.equal(calls.length, 1);
     assert.match(calls[0].url, /^https:\/\/api\.elevenlabs\.io\/v1\/text-to-speech\/goyf4sY4AqSvMIeO1hb5\?output_format=mp3_44100_128$/);
     const elevenBody = JSON.parse(calls[0].init.body);
-    assert.equal(elevenBody.model_id, "eleven_v3");
-    assert.equal(elevenBody.text, "[coughs] Panel is dead.", "eleven_v3 still performs audio tags");
-    assert.equal(res.headers["x-beckify-tts-model"], "eleven_v3");
+    assert.equal(elevenBody.model_id, "eleven_v4");
+    assert.equal(elevenBody.text, "[coughs] Panel is dead.", "eleven_v4 still performs audio tags");
+    assert.equal(res.headers["x-beckify-tts-model"], "eleven_v4");
     assert.equal(res.headers["x-beckify-tts-voice"], LEGACY.titoSolano);
     assert.equal(res.headers["x-beckify-tts-cacheable"], "1");
   } finally {
