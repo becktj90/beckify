@@ -26,14 +26,26 @@ public struct DriveCarPlayTile: Equatable, Sendable, Identifiable {
         case ambient
         /// Driving smoothness score, from phone G, speed and pedal.
         case skill
-        /// Minutes saved per 100 by going +10 faster. Fill is high when more time is still on the table.
-        case returns
+        /// Minutes saved per 100 by going +10 faster. Fill is high when
+        /// more time is still on the table. (Named `returns` in the #550
+        /// salvage; renamed to the rebuild's `diminishingReturn` in the
+        /// #552 rebase so there is one kind for the one gauge.)
+        case diminishingReturn
         /// Minutes to cover 100 distance units at the current speed.
         case pace
         /// Road grade from barometer or GPS altitude.
         case grade
         /// Combined phone G, lined up to the car.
         case gForce
+        /// Phone-first kinds (rebuild, Dec 20, 2026): GPS/IMU-derived, no OBD.
+        /// GPS trip distance with its average and top speed.
+        case trip
+        /// Compass heading from GPS course.
+        case heading
+        /// GPS or barometric altitude.
+        case altitude
+        /// Calculated cruising speed that maximizes range. Always an estimate.
+        case bestRangeSpeed
     }
 
     /// How the tile draws its reading.
@@ -184,7 +196,9 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
     public var gradePercent: Double?
     public var altitudeMeters: Double?
     public var headingDegrees: Double?
-    /// Combined G while the phone is lined up with the car.
+    /// Combined G while the phone is lined up with the car. (The rebuild
+    /// called this `combinedG`; unified on `gForce` in the #552 rebase —
+    /// same signal, one field.)
     public var gForce: Double?
     public var peakG: Double?
     public var pressureKPa: Double?
@@ -331,13 +345,215 @@ public enum DriveCarPlayTiles {
         tiles(input, units: units).map { detailed($0, input, units: units) }
     }
 
+    // MARK: Phone-first builder (rebuild, Dec 20, 2026)
+
+    /// Availability-driven tiles, phone-first. The phone core (GPS speed,
+    /// diminishing return, pace, G, trip, heading, grade, altitude) comes
+    /// first; range tiles follow when an efficiency figure supports them;
+    /// OBD tiles append only when their reading actually exists. A tile
+    /// whose value is missing is dropped, never shown as a dash — this is
+    /// the builder CarPlay and the phone dashboard share after the rebuild,
+    /// and it replaces layout-enum selection for new call sites. `make`
+    /// above stays for the existing layout-driven callers.
+    public static func makePhoneFirst(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> [DriveCarPlayTile] {
+        let signals = DriveSignalSet(
+            gpsSpeedKph: input.speedSource == "GPS" ? input.speedKph : nil,
+            headingDegrees: input.headingDegrees,
+            altitudeMeters: input.altitudeMeters,
+            gradePercent: input.gradePercent,
+            combinedG: input.gForce,
+            tripKm: input.tripKm,
+            averageMovingSpeedKph: input.avgSpeedKph,
+            whPerMile: input.whPerMile,
+            planningUsesDefaults: input.planningUsesDefaults,
+            obdSpeedKph: input.speedSource == "GPS" ? nil : input.speedKph,
+            socPercent: input.socPercent,
+            powerKW: input.powerKW,
+            regenScore: input.regenScore,
+            rangeMiles: input.rangeMiles,
+            weatherRangeMiles: input.weatherRangeMiles,
+            packTempC: input.packTempC,
+            rpm: input.rpm,
+            coolantC: input.coolantC,
+            fuelPercent: input.fuelPercent,
+            moduleVolts: input.moduleVolts,
+            ambientC: input.ambientC,
+            skillScore: input.driveSkillScore
+        )
+        var built: [DriveCarPlayTile] = []
+        for kind in DriveTilePlanner.orderedKinds(for: signals) {
+            let tile: DriveCarPlayTile
+            switch kind {
+            case .speed: tile = speed(input, units: units)
+            case .diminishingReturn: tile = diminishingReturnPhoneFirst(input, units: units)
+            case .pace: tile = pacePhoneFirst(input, units: units)
+            case .gForce: tile = gForcePhoneFirst(input)
+            case .trip: tile = tripTile(input, units: units)
+            case .heading: tile = heading(input)
+            case .grade: tile = gradePhoneFirst(input)
+            case .altitude: tile = altitude(input, units: units)
+            case .bestRangeSpeed: tile = bestRangeSpeed(input, units: units)
+            case .range: tile = range(input, units: units)
+            case .weatherRange: tile = weatherRange(input, units: units)
+            case .efficiency: tile = efficiency(input, units: units)
+            case .charge: tile = charge(input)
+            case .power: tile = power(input, units: units)
+            case .flow: tile = regenRing(input)
+            case .packTemp: tile = packTemp(input, units: units)
+            case .rpm: tile = rpm(input)
+            case .coolant: tile = coolant(input, units: units)
+            case .fuel: tile = fuel(input)
+            case .moduleVolts: tile = moduleVolts(input)
+            case .ambient: tile = ambient(input, units: units)
+            case .skill: tile = skill(input)
+            }
+            // Availability rule: a missing value drops the tile entirely.
+            guard tile.value != missing else { continue }
+            built.append(tile)
+        }
+        return built.map { detailed($0, input, units: units) }
+    }
+
+    /// Minutes saved per 100 units by going +10 faster, in display units.
+    /// Phone-first presentation of the diminishing-return tile; the
+    /// layout-driven `diminishingReturn` below is the "Next +10" card.
+    /// Both compute from GroundSpeedMath (via DiminishingReturnMath).
+    static func diminishingReturnPhoneFirst(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
+        guard let kph = finite(input.speedKph), kph >= 0 else {
+            return notRead(.diminishingReturn, title: "Diminishing return", symbol: "hourglass")
+        }
+        let displaySpeed = units.speed(fromKph: kph)
+        guard let saved = DiminishingReturnMath.minutesSavedPer100(speed: displaySpeed),
+              let fraction = DiminishingReturnMath.gaugeFraction(speed: displaySpeed) else {
+            return notRead(.diminishingReturn, title: "Diminishing return", symbol: "hourglass", note: "Too slow")
+        }
+        return DriveCarPlayTile(
+            kind: .diminishingReturn, title: "Diminishing return",
+            value: String(format: "%.0f", saved), unit: "min",
+            note: "Saved per 100 \(units.distanceLabel) at +10 \(units.speed.label)",
+            gauge: .arc(fraction: fraction), tone: .accent, symbol: "hourglass", isEstimate: false
+        )
+    }
+
+    /// Minutes per 100 units at the current speed (phone-first presentation).
+    static func pacePhoneFirst(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
+        guard let kph = finite(input.speedKph), kph > 0 else {
+            return notRead(.pace, title: "Pace", symbol: "timer")
+        }
+        let displaySpeed = units.speed(fromKph: kph)
+        guard let pace = DiminishingReturnMath.paceMinutesPer100(speed: displaySpeed) else {
+            return notRead(.pace, title: "Pace", symbol: "timer")
+        }
+        return DriveCarPlayTile(
+            kind: .pace, title: "Pace",
+            value: String(format: "%.0f", pace), unit: "min",
+            note: "Per 100 \(units.distanceLabel)",
+            gauge: .symbol, tone: .accent, symbol: "timer", isEstimate: false
+        )
+    }
+
+    /// Combined G from the phone motion feed, as a bipolar-style magnitude
+    /// (phone-first presentation; same `gForceScale` as the layout-driven tile).
+    static func gForcePhoneFirst(_ input: DriveCarPlayTileInputs) -> DriveCarPlayTile {
+        guard let g = finite(input.gForce), g >= 0 else {
+            return notRead(.gForce, title: "G-force", symbol: "circle.circle")
+        }
+        return DriveCarPlayTile(
+            kind: .gForce, title: "G-force",
+            value: String(format: "%.2f", g), unit: "g",
+            note: "Phone motion",
+            gauge: .arc(fraction: clamp(g / gForceScale)), tone: .accent, symbol: "circle.circle", isEstimate: false
+        )
+    }
+
+    /// Trip distance as its own tile (the readings list already has it).
+    static func tripTile(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
+        guard let km = finite(input.tripKm), km > 0 else {
+            return notRead(.trip, title: "Trip", symbol: "point.topleft.down.to.point.bottomright.curvepath")
+        }
+        return DriveCarPlayTile(
+            kind: .trip, title: "Trip",
+            value: String(format: "%.1f", units.distance(fromKilometers: km)), unit: units.distanceLabel,
+            note: "This trip",
+            gauge: .symbol, tone: .accent, symbol: "point.topleft.down.to.point.bottomright.curvepath", isEstimate: false
+        )
+    }
+
+    /// Compass heading from GPS course / phone heading.
+    static func heading(_ input: DriveCarPlayTileInputs) -> DriveCarPlayTile {
+        guard let degrees = finite(input.headingDegrees), let cardinal = CompassMath.cardinal(degrees: degrees) else {
+            return notRead(.heading, title: "Heading", symbol: "location.north.fill")
+        }
+        let wrapped = degrees.truncatingRemainder(dividingBy: 360)
+        let normalized = wrapped < 0 ? wrapped + 360 : wrapped
+        return DriveCarPlayTile(
+            kind: .heading, title: "Heading",
+            value: cardinal, unit: "",
+            note: String(format: "%.0f°", normalized),
+            gauge: .symbol, tone: .accent, symbol: "location.north.fill", isEstimate: false
+        )
+    }
+
+    /// Road grade from the estimator (barometer-preferred, GPS fallback).
+    /// Phone-first presentation; the layout-driven `grade` below is the
+    /// signed bipolar card.
+    static func gradePhoneFirst(_ input: DriveCarPlayTileInputs) -> DriveCarPlayTile {
+        guard let percent = finite(input.gradePercent), let label = GradeMath.gradeLabel(percent: percent) else {
+            return notRead(.grade, title: "Grade", symbol: "arrow.up.forward.and.arrow.down.backward")
+        }
+        return DriveCarPlayTile(
+            kind: .grade, title: "Grade",
+            value: String(format: "%.0f", abs(percent)), unit: "%",
+            note: label,
+            gauge: .bar(fraction: clamp(abs(percent) / 15)), tone: .accent,
+            symbol: "arrow.up.forward.and.arrow.down.backward", isEstimate: true
+        )
+    }
+
+    /// GPS altitude. Unit comes from the altitude preference itself
+    /// (`altitude(fromMeters:)` / `altitudeLabel`, as the readings list
+    /// already does) — not from the temperature system: UK units pair mph
+    /// with Celsius but still read altitude in feet.
+    static func altitude(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
+        guard let meters = finite(input.altitudeMeters) else {
+            return notRead(.altitude, title: "Altitude", symbol: "mountain.2.fill")
+        }
+        return DriveCarPlayTile(
+            kind: .altitude, title: "Altitude",
+            value: String(format: "%.0f", units.altitude(fromMeters: meters)), unit: units.altitudeLabel,
+            note: "GPS",
+            gauge: .symbol, tone: .accent, symbol: "mountain.2.fill", isEstimate: false
+        )
+    }
+
+    /// Spec item 5: the calculated speed that maximizes range. Estimate
+    /// always; absent entirely when no efficiency figure supports it.
+    static func bestRangeSpeed(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
+        let measuredWhPerKm = finite(input.whPerMile).map { $0 / DriveUnitPreference.kmPerMile }
+        let planningWhPerKm = input.planningUsesDefaults ? measuredWhPerKm : nil
+        guard let estimate = BestRangeSpeed.estimate(
+            measuredWhPerKm: input.planningUsesDefaults ? nil : measuredWhPerKm,
+            measuredSpeedKph: input.avgSpeedKph,
+            planningWhPerKm: planningWhPerKm
+        ) else {
+            return notRead(.bestRangeSpeed, title: "Best range speed", symbol: "leaf.fill", estimate: true)
+        }
+        return DriveCarPlayTile(
+            kind: .bestRangeSpeed, title: "Best range speed",
+            value: String(format: "%.0f", units.speed(fromKph: estimate.speedKph)), unit: units.speed.label,
+            note: "est.",
+            gauge: .arc(fraction: clamp(estimate.speedKph / speedScaleKph)), tone: .estimated,
+            symbol: "leaf.fill", isEstimate: true
+        )
+    }
+
     static func tiles(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> [DriveCarPlayTile] {
         switch input.layout {
         case .ev:
             return [
                 charge(input),
                 speed(input, units: units),
-                returns(input, units: units),
+                diminishingReturn(input, units: units),
                 power(input, units: units),
                 range(input, units: units),
                 regenRing(input),
@@ -352,7 +568,7 @@ public enum DriveCarPlayTiles {
         case .evStandard:
             return [
                 speed(input, units: units),
-                returns(input, units: units),
+                diminishingReturn(input, units: units),
                 moduleVolts(input),
                 ambient(input, units: units),
                 skill(input),
@@ -363,7 +579,7 @@ public enum DriveCarPlayTiles {
         case .powertrain:
             return [
                 speed(input, units: units),
-                returns(input, units: units),
+                diminishingReturn(input, units: units),
                 rpm(input),
                 coolant(input, units: units),
                 fuel(input),
@@ -557,15 +773,15 @@ public enum DriveCarPlayTiles {
 
     /// Diminishing-returns gauge: minutes saved per 100 by going +10 faster.
     /// The arc is fullest at the slow end of the road scale, where the next +10 still buys a lot of time.
-    static func returns(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
+    static func diminishingReturn(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
         let step = Int(GroundSpeedMath.defaultStep)
         guard let speed = paceSpeed(input, units: units),
               let saved = GroundSpeedMath.marginalMinutesSaved(speed: speed) else {
-            return notRead(.returns, title: "Next +\(step)", symbol: "hourglass", note: "Need speed")
+            return notRead(.diminishingReturn, title: "Next +\(step)", symbol: "hourglass", note: "Need speed")
         }
         let system = groundSystem(units)
         return DriveCarPlayTile(
-            kind: .returns, title: "Next +\(step)",
+            kind: .diminishingReturn, title: "Next +\(step)",
             value: String(format: "%.1f", saved), unit: "min",
             note: "per 100 \(units.distanceLabel)",
             gauge: .arc(fraction: GroundSpeedMath.marginalGaugeFill(speed: speed, system: system)),
@@ -801,10 +1017,14 @@ public enum DriveCarPlayTiles {
                 R(label: "HARD LAUNCHES", value: input.harshAccels.map(String.init) ?? missing),
                 R(label: "HARD CORNERS", value: input.hardCorners.map(String.init) ?? missing),
             ]
-        case .returns: return [paceRead, lostRead, input.layout == .ev ? hoursRead : speedNow]
+        case .diminishingReturn: return [paceRead, lostRead, input.layout == .ev ? hoursRead : speedNow]
         case .pace: return [savedRead, speedNow, gps]
         case .grade: return [speedNow, gRead, outside]
         case .gForce: return [peakG, gradeRead, speedNow]
+        case .trip: return [avg, top]
+        case .heading: return [speedNow, trip]
+        case .altitude: return [outside, trip]
+        case .bestRangeSpeed: return [efficiency, range, weather]
         }
     }
 
@@ -822,7 +1042,7 @@ public enum DriveCarPlayTiles {
         case .packTemp: return S(low: "COLD", high: "HOT")
         case .moduleVolts: return S(low: "11", high: "15")
         case .skill: return S(low: "RECKLESS", high: "CHAUFFEUR")
-        case .returns:
+        case .diminishingReturn:
             let system = groundSystem(units)
             let top = GroundSpeedMath.marginalMinutesSaved(speed: system.gaugeLowSpeed) ?? 0
             return S(low: "0", high: String(format: "%.0f min", top))
@@ -831,7 +1051,8 @@ public enum DriveCarPlayTiles {
             return S(low: "SLOW", high: String(format: "%.0f", system.gaugeMaxSpeed))
         case .grade: return S(low: "DOWN", high: "UP")
         case .gForce: return S(low: "0", high: "1 g")
-        case .flow, .range, .weatherRange, .efficiency, .coolant, .ambient: return nil
+        case .bestRangeSpeed: return S(low: "0", high: String(format: "%.0f", units.speed(fromKph: speedScaleKph)))
+        case .flow, .range, .weatherRange, .efficiency, .coolant, .ambient, .trip, .heading, .altitude: return nil
         }
     }
 
@@ -1019,7 +1240,7 @@ public enum DriveCarPlayReadings {
             "wind"
         )
         let paceRows = [
-            row(T.returns(input, units: units)),
+            row(T.diminishingReturn(input, units: units)),
             row(T.pace(input, units: units)),
             hours,
         ]
@@ -1064,5 +1285,30 @@ public enum DriveCarPlayReadings {
                 DriveCarPlayReadingSection(header: "Outside and link", rows: weatherRows),
             ]
         }
+    }
+
+    /// Phone-first readings (rebuild): a "Phone" section built from the
+    /// phone tiles that actually have data, ahead of the layout sections.
+    /// Only measured values appear — the phone section never shows a dash.
+    public static func makePhoneFirst(
+        _ input: DriveCarPlayTileInputs,
+        units: DriveUnitPreference,
+        link: String
+    ) -> [DriveCarPlayReadingSection] {
+        let phoneKinds: [DriveCarPlayTile.Kind] = [
+            .speed, .diminishingReturn, .pace, .gForce, .trip, .heading, .grade, .altitude, .bestRangeSpeed,
+        ]
+        let rows = DriveCarPlayTiles.makePhoneFirst(input, units: units)
+            .filter { phoneKinds.contains($0.kind) }
+            .map { tile in
+                DriveCarPlayReading(
+                    title: tile.title,
+                    value: tile.unit.isEmpty ? tile.value : "\(tile.value) \(tile.unit)",
+                    detail: tile.note,
+                    symbol: tile.symbol
+                )
+            }
+        guard !rows.isEmpty else { return make(input, units: units, link: link) }
+        return [DriveCarPlayReadingSection(header: "Phone", rows: rows)] + make(input, units: units, link: link)
     }
 }
