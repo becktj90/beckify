@@ -646,8 +646,7 @@ private extension StatisticsView {
     }
 
     static func finite(_ text: String, name: String) throws -> Double {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let value = Double(trimmed), value.isFinite else {
+        guard let value = NumericParse.parse(text), value.isFinite else {
             throw CalcError.missing(name)
         }
         return value

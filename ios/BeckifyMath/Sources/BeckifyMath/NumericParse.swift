@@ -8,6 +8,37 @@ public enum NumericParse {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
 
+        let decimal = locale.decimalSeparator ?? "."
+        // In comma-decimal locales (e.g. es_ES, de_DE, fr_FR), stored calculator defaults and pasted
+        // engineering values often use a single "." decimal point ("12.5", "0.85", "1.250").
+        // Parse those with POSIX dot-decimal first so "." is never rejected or misread as a
+        // thousands separator, while multi-dot thousands strings ("1.000.000") still fall through
+        // to the locale formatter.
+        if decimal != ".", !trimmed.contains(decimal), trimmed.filter({ $0 == "." }).count == 1 {
+            if let dotValue = parseStrict(trimmed, locale: Locale(identifier: "en_US_POSIX")) {
+                return dotValue
+            }
+        }
+
+        if let value = parseStrict(trimmed, locale: locale) {
+            return value
+        }
+
+        // Also accept a single "," decimal in dot-decimal locales when it is clearly not a
+        // 3-digit thousands group (e.g. "1,5" or "0,75" pasted from a European datasheet).
+        if decimal == ".", !trimmed.contains("."), trimmed.filter({ $0 == "," }).count == 1 {
+            let parts = trimmed.split(separator: ",", omittingEmptySubsequences: false)
+            if parts.count == 2, parts[1].count != 3 {
+                if let commaValue = parseStrict(trimmed, locale: Locale(identifier: "fr_FR")) {
+                    return commaValue
+                }
+            }
+        }
+
+        return nil
+    }
+
+    private static func parseStrict(_ trimmed: String, locale: Locale) -> Double? {
         let formatter = NumberFormatter()
         formatter.locale = locale
         formatter.numberStyle = .decimal
@@ -30,7 +61,7 @@ public enum NumericParse {
         guard trimmed.unicodeScalars.allSatisfy({ allowed.contains($0) }) else {
             return nil
         }
-        guard isSingleNumericToken(trimmed, decimal: decimal, grouping: grouping) else {
+        guard isSingleNumericToken(trimmed, decimal: decimal, grouping: grouping, plus: plus, minus: minus) else {
             return nil
         }
 
@@ -66,19 +97,60 @@ public enum NumericParse {
         return value
     }
 
-    /// Rejects prefix matches that NumberFormatter still accepts (`12.5.6`, `1e2e3`, `1,,2`).
-    private static func isSingleNumericToken(_ raw: String, decimal: String, grouping: String) -> Bool {
+    /// Rejects prefix matches that NumberFormatter still accepts (`12.5.6`, `1e2e3`, `1,,2`, `1-2`, `1e+`).
+    private static func isSingleNumericToken(
+        _ raw: String,
+        decimal: String,
+        grouping: String,
+        plus: String,
+        minus: String
+    ) -> Bool {
         let bidi = CharacterSet(charactersIn: "\u{200E}\u{200F}")
         let cleaned = String(raw.unicodeScalars.filter { !bidi.contains($0) })
+        guard !cleaned.isEmpty else { return false }
         if !grouping.isEmpty, cleaned.contains(grouping + grouping) {
             return false
         }
+
+        let signStrings = Set(["+", "-", "\u{2212}", plus, minus].filter { !$0.isEmpty })
+        func stripLeadingSign(_ s: Substring) -> Substring {
+            for sign in signStrings {
+                if s.hasPrefix(sign) {
+                    return s.dropFirst(sign.count)
+                }
+            }
+            return s
+        }
+        func containsSign(_ s: Substring) -> Bool {
+            for sign in signStrings {
+                if s.contains(sign) { return true }
+            }
+            return false
+        }
+
+        let expSplit = cleaned.split(whereSeparator: { $0 == "e" || $0 == "E" })
+        let expCount = cleaned.unicodeScalars.filter { $0 == "e" || $0 == "E" }.count
+        if expCount > 1 { return false }
+        if expCount == 1 && expSplit.count != 2 { return false }
+
+        let mantissa = stripLeadingSign(expSplit[0])
+        guard !mantissa.isEmpty, !containsSign(mantissa) else { return false }
+        guard mantissa.unicodeScalars.contains(where: { CharacterSet.decimalDigits.contains($0) }) else {
+            return false
+        }
         if !decimal.isEmpty {
-            let parts = cleaned.components(separatedBy: decimal)
+            let parts = String(mantissa).components(separatedBy: decimal)
             if parts.count > 2 { return false }
         }
-        let exponents = cleaned.unicodeScalars.filter { $0 == "e" || $0 == "E" }.count
-        if exponents > 1 { return false }
+
+        if expCount == 1 {
+            let exponent = stripLeadingSign(expSplit[1])
+            guard !exponent.isEmpty, !containsSign(exponent) else { return false }
+            guard exponent.unicodeScalars.allSatisfy({ CharacterSet.decimalDigits.contains($0) }) else {
+                return false
+            }
+        }
+
         return true
     }
 }

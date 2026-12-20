@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 import UIKit
 
 /// Toolkit → Reference: Crew Talk. English ↔ Spanish, English ↔ Canadian French, or Auto-detect, spoken by the person you pick.
-/// Person, line, and Speak. Dialect rewrite is a short helper. Clean/Jobsite is off this screen.
+/// Person, line, and Speak. Dialect rewrite is a short helper. Clean/Jobsite toggle controls profanity across every helper.
 struct SpanishTranslatorView: View {
     @Environment(\.scenePhase) private var scenePhase
 
@@ -190,7 +190,14 @@ struct SpanishTranslatorView: View {
             helperSwitch.reset(crew: engine.crew)
         }
         .onChange(of: voiceModeRaw) { _, raw in
+            let source = heardLine
+            let hasResult = !dockSpeakLine.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || engine.phase == .translating
             engine.applyVoiceMode(SpanishVoiceMode.parse(raw), invalidateInFlight: true)
+            cancelClip(clearNotice: true)
+            if hasResult, !source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                translate(source)
+            }
         }
         .onChange(of: crew) { _, next in
             syncAutoContext()
@@ -609,14 +616,14 @@ struct SpanishTranslatorView: View {
                     ProgressView()
                 }
                 Text(engine.actionFeedbackLabel)
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(.system(.subheadline, design: .rounded, weight: .semibold))
                     .foregroundStyle(statusTone)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("spanishTranslator.phase")
             }
             if let badge = engine.detectedBadge {
                 Text(badge)
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .font(.system(.caption, design: .rounded, weight: .bold))
                     .foregroundStyle(Theme.accent)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -636,14 +643,14 @@ struct SpanishTranslatorView: View {
                     .accessibilityIdentifier("spanishTranslator.heard")
             }
             Text(answer.isEmpty ? "Tap the mic or type a line. The translation shows here." : answer)
-                .font(.system(size: answer.isEmpty ? 16 : 24, weight: .semibold, design: .rounded))
+                .font(.system(answer.isEmpty ? .callout : .title2, design: .rounded, weight: .semibold))
                 .foregroundStyle(answer.isEmpty ? Theme.muted : Theme.foreground)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
                 .accessibilityIdentifier(CrewTalkAccessibilityID.answer)
             if !helper.isEmpty {
                 Text(helper)
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .font(.system(.footnote, design: .rounded, weight: .medium))
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("spanishTranslator.dialectHelper")
@@ -740,7 +747,7 @@ struct SpanishTranslatorView: View {
                         translate(phrase)
                     } label: {
                         Label(SpanishTranslatorAPI.attentionButtonTitle, systemImage: "hand.wave.fill")
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .font(.system(.callout, design: .rounded, weight: .bold))
                             .foregroundStyle(Theme.accent)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .background(
@@ -760,7 +767,7 @@ struct SpanishTranslatorView: View {
                         translate(phrase)
                     } label: {
                         Text(phrase)
-                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .font(.system(.subheadline, design: .rounded, weight: .semibold))
                             .foregroundStyle(Theme.foreground)
                             .multilineTextAlignment(.center)
                             .lineLimit(CrewTalkScreenLayout.quickLineLineLimit(accessibilityTextSize: dynamicTypeSize.isAccessibilitySize))
@@ -842,7 +849,7 @@ struct SpanishTranslatorView: View {
                 .accessibilityIdentifier(CrewTalkAccessibilityID.composer)
             Button(action: primaryTapped) {
                 Image(systemName: primarySymbol)
-                    .font(.system(size: 22, weight: .bold))
+                    .font(.title2.weight(.bold))
                     .foregroundStyle(Theme.background)
                     .frame(width: 52, height: 52)
                     .background(Circle().fill(primaryIsStop ? Theme.warn : Theme.accent))
@@ -880,7 +887,7 @@ struct SpanishTranslatorView: View {
                     CrewTalkConversationView()
                 } label: {
                     Image(systemName: "person.2.wave.2.fill")
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.headline.weight(.semibold))
                         .foregroundStyle(Theme.accent)
                         .frame(width: Theme.touchTarget, height: Theme.touchTarget)
                         .background(Circle().fill(Theme.accent.opacity(0.16)))
@@ -899,13 +906,27 @@ struct SpanishTranslatorView: View {
                     height: crewIsCompact ? 44 : 64
                 )
                 .frame(width: crewIsCompact ? 64 : 92, height: crewIsCompact ? 48 : 70)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(crew.firstName)
-                        .font(.system(size: crewIsCompact ? 18 : 20, weight: .bold, design: .rounded))
-                        .foregroundStyle(Theme.foreground)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .accessibilityIdentifier(CrewTalkAccessibilityID.helperName)
+                VStack(alignment: .leading, spacing: 4) {
+                    if dynamicTypeSize.isAccessibilitySize {
+                        Text(crew.firstName)
+                            .font(.system(crewIsCompact ? .headline : .title3, design: .rounded, weight: .bold))
+                            .foregroundStyle(Theme.foreground)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .accessibilityIdentifier(CrewTalkAccessibilityID.helperName)
+                        voiceModePicker
+                    } else {
+                        HStack(spacing: 8) {
+                            Text(crew.firstName)
+                                .font(.system(crewIsCompact ? .headline : .title3, design: .rounded, weight: .bold))
+                                .foregroundStyle(Theme.foreground)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .accessibilityIdentifier(CrewTalkAccessibilityID.helperName)
+                            Spacer(minLength: 4)
+                            voiceModePicker
+                        }
+                    }
                     if !crewIsCompact {
                         Text(crew.blurb)
                             .font(Theme.TypeRole.help)
@@ -924,7 +945,7 @@ struct SpanishTranslatorView: View {
                                 selectCrew(member)
                             } label: {
                                 Text(member.firstName)
-                                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                                    .font(.system(.callout, design: .rounded, weight: .bold))
                                     .foregroundStyle(member == crew ? Theme.background : Theme.foreground)
                                     .lineLimit(1)
                                     .fixedSize()
@@ -984,10 +1005,24 @@ struct SpanishTranslatorView: View {
 
     /// Auto-detect only: whether English comes out in Spanish or Canadian French.
     /// Hearing Spanish or French moves this to that language on its own.
+    /// Clean vs. Jobsite register toggle applied to every Crew Talk helper.
+    private var voiceModePicker: some View {
+        Picker("Voice register", selection: $voiceModeRaw) {
+            ForEach([SpanishVoiceMode.clean, SpanishVoiceMode.jobsite], id: \.rawValue) { mode in
+                Text(mode.uiLabel).tag(mode.rawValue)
+            }
+        }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 156)
+        .accessibilityLabel("Voice register")
+        .accessibilityHint("Switch between Clean and Jobsite language")
+        .accessibilityIdentifier(CrewTalkAccessibilityID.voiceMode)
+    }
+
     private var partnerLanguageRow: some View {
         HStack(spacing: 8) {
             Text("English →")
-                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .font(.system(.footnote, design: .rounded, weight: .semibold))
                 .foregroundStyle(Theme.muted)
                 .lineLimit(1)
                 .fixedSize()
@@ -2152,6 +2187,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         let endpoint = pendingCustomEndpoint
         let token = pendingToken
         let turn = turnID
+        let partner = partnerLanguage
         let audioBase64 = clip.base64EncodedString()
         autoTranscribeTask?.cancel()
         autoTranscribeTask = Task { [weak self] in
@@ -2165,7 +2201,17 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
             } catch is CancellationError {
                 return
             } catch {
-                guard turn == self.turnID, self.phase == .finishingTranscript else { return }
+                guard !Task.isCancelled, turn == self.turnID, self.phase == .finishingTranscript else { return }
+                // Cloud transcription failed (offline, timeout, or non-2xx): fall back to on-device
+                // SFSpeechRecognizer on the recorded clip, then let translateText handle offline
+                // language detection (NLLanguageRecognizer) and Apple Translation.
+                if let offlineText = await Self.transcribeClipOnDevice(clip: clip, partner: partner),
+                   !Task.isCancelled, turn == self.turnID, self.phase == .finishingTranscript {
+                    self.autoTranscribeTask = nil
+                    self.translateText(offlineText, customEndpoint: endpoint, token: token)
+                    return
+                }
+                guard !Task.isCancelled, turn == self.turnID, self.phase == .finishingTranscript else { return }
                 self.autoTranscribeTask = nil
                 let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 self.phase = .failed
@@ -2198,6 +2244,131 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
                 endpoint: url.absoluteString
             )
             throw VisionHTTPError(status: error.status, message: message)
+        }
+    }
+
+    /// On-device fallback when `/api/translate/transcribe` is unavailable or offline.
+    /// Runs `SFSpeechURLRecognitionRequest` against the recorded clip for English and the
+    /// active partner language, preferring on-device recognition and deleting the temp file right after.
+    @MainActor
+    private static func transcribeClipOnDevice(clip: Data, partner: CrewTalkPartnerLanguage) async -> String? {
+        let status: SFSpeechRecognizerAuthorizationStatus
+        switch SFSpeechRecognizer.authorizationStatus() {
+        case .authorized:
+            status = .authorized
+        case .notDetermined:
+            status = await withCheckedContinuation { continuation in
+                SFSpeechRecognizer.requestAuthorization { result in
+                    continuation.resume(returning: result)
+                }
+            }
+        default:
+            return nil
+        }
+        guard status == .authorized, !Task.isCancelled else { return nil }
+
+        let tempURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("crewtalk-offline-fallback-\(UUID().uuidString).m4a")
+        do {
+            try clip.write(to: tempURL, options: .atomic)
+        } catch {
+            return nil
+        }
+        defer { try? FileManager.default.removeItem(at: tempURL) }
+
+        let available = SFSpeechRecognizer.supportedLocales().map(\.identifier)
+        let partnerDirection: SpanishTranslateDirection = partner == .french ? .frenchToEnglish : .spanishToEnglish
+        let candidateDirections: [SpanishTranslateDirection] = [.englishToSpanish, partnerDirection]
+        var localeIDs: [String] = []
+        for dir in candidateDirections {
+            if let id = SpanishTranslatorAPI.bestSpeechLocale(direction: dir, available: available),
+               !localeIDs.contains(id) {
+                localeIDs.append(id)
+            }
+        }
+
+        var bestText: String?
+        var bestConfidence: Float = -1
+        for id in localeIDs {
+            guard !Task.isCancelled else { return nil }
+            if let candidate = await recognizeFileOnDevice(url: tempURL, localeID: id),
+               !candidate.text.isEmpty {
+                if bestText == nil || candidate.confidence > bestConfidence {
+                    bestText = candidate.text
+                    bestConfidence = candidate.confidence
+                }
+            }
+        }
+        return bestText
+    }
+
+    @MainActor
+    private static func recognizeFileOnDevice(url: URL, localeID: String) async -> (text: String, confidence: Float)? {
+        guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: localeID)),
+              recognizer.isAvailable else {
+            return nil
+        }
+        let request = SFSpeechURLRecognitionRequest(url: url)
+        request.shouldReportPartialResults = false
+        if recognizer.supportsOnDeviceRecognition {
+            request.requiresOnDeviceRecognition = true
+        }
+
+        final class RecognitionBox: @unchecked Sendable {
+            var task: SFSpeechRecognitionTask?
+            var timeoutTask: Task<Void, Never>?
+            var continuation: CheckedContinuation<(text: String, confidence: Float)?, Never>?
+            var finished = false
+
+            @MainActor
+            func finish(_ value: (text: String, confidence: Float)?) {
+                guard !finished else { return }
+                finished = true
+                timeoutTask?.cancel()
+                timeoutTask = nil
+                task?.cancel()
+                task = nil
+                let cont = continuation
+                continuation = nil
+                cont?.resume(returning: value)
+            }
+        }
+        let box = RecognitionBox()
+
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<(text: String, confidence: Float)?, Never>) in
+                box.continuation = continuation
+                if box.finished || Task.isCancelled {
+                    box.finish(nil)
+                    return
+                }
+
+                box.timeoutTask = Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 10_000_000_000)
+                    box.finish(nil)
+                }
+
+                box.task = recognizer.recognitionTask(with: request) { result, error in
+                    let transcript = result?.bestTranscription.formattedString
+                        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    let isFinal = result?.isFinal ?? false
+                    let confidence: Float = {
+                        guard let segments = result?.bestTranscription.segments, !segments.isEmpty else { return 0 }
+                        let total = segments.reduce(Float(0)) { $0 + $1.confidence }
+                        return total / Float(segments.count)
+                    }()
+                    let hasError = error != nil
+                    Task { @MainActor in
+                        if isFinal || hasError {
+                            box.finish(transcript.isEmpty ? nil : (transcript, confidence))
+                        }
+                    }
+                }
+            }
+        } onCancel: {
+            Task { @MainActor in
+                box.finish(nil)
+            }
         }
     }
 
@@ -2774,7 +2945,7 @@ struct CrewActionLabel: View {
                     ProgressView().tint(iconColor)
                 } else {
                     Image(systemName: systemImage)
-                        .font(.system(size: diameter * 0.38, weight: .semibold))
+                        .font(.title3.weight(.semibold))
                         .foregroundStyle(iconColor)
                 }
             }

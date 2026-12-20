@@ -166,7 +166,7 @@ router.post("/translate", async (req, res) => {
         response_format: { type: "json_object" },
         max_tokens: Math.min(TRANSLATE_MAX_OUTPUT_TOKENS, textMaxOutputTokens()),
         messages: [
-          { role: "system", content: personaCrew ? crewPersonaSystemPrompt(personaCrew, direction === "fr-to-en" ? "fr" : "es") : spanishCrew === "humbertoArismendi" ? TRANSLATE_VENEZUELAN_SYSTEM_PROMPT : translateSystemPrompt(voiceMode, direction, frenchCrew) },
+          { role: "system", content: personaCrew ? crewPersonaSystemPrompt(personaCrew, direction === "fr-to-en" ? "fr" : "es", voiceMode) : spanishCrew === "humbertoArismendi" ? TRANSLATE_VENEZUELAN_SYSTEM_PROMPT : translateSystemPrompt(voiceMode, direction, frenchCrew) },
           { role: "user", content: translateUserPrompt(sourceText, sourceTag, voiceMode, direction, frenchCrew) },
         ],
       }),

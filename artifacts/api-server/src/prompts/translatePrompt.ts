@@ -280,7 +280,7 @@ export function translateFallbackDialect(direction: TranslateDirection, mode: Tr
     case "en-to-ja":
       return mode === "clean" ? "japanese_clean" : "japanese_jobsite";
     case "en-to-fr":
-      return frenchCrew === "steveGagnon" ? "french_montreal_vulgar" : "french_montreal_professional";
+      return (frenchCrew === "steveGagnon" && mode !== "clean") ? "french_montreal_vulgar" : "french_montreal_professional";
     case "en-to-es":
       return mode === "clean" ? "cuban_florida_clean" : "cuban_florida_jobsite";
   }
@@ -309,7 +309,7 @@ export function translateSystemPrompt(
     case "ja-to-en":
       return mode === "clean" ? TRANSLATE_JA_EN_CLEAN_SYSTEM_PROMPT : TRANSLATE_JA_EN_JOBSITE_SYSTEM_PROMPT;
     case "en-to-fr":
-      return frenchCrewSystemPrompt(frenchCrew);
+      return frenchCrewSystemPrompt(frenchCrew, mode);
     case "en-to-es":
       return mode === "clean" ? TRANSLATE_CLEAN_SYSTEM_PROMPT : TRANSLATE_JOBSITE_SYSTEM_PROMPT;
   }
@@ -330,7 +330,7 @@ export function translateUserPrompt(
     "en-to-ja": { clean: "japanese_clean_polite", jobsite: "japanese_jobsite_casual" },
     "en-to-es": { clean: "cuban_florida_clean_polished", jobsite: "cuban_florida_jobsite_smartass_profane" },
     "en-to-fr": frenchCrew === "steveGagnon"
-      ? { clean: "french_montreal_vulgar_joual", jobsite: "french_montreal_vulgar_joual" }
+      ? { clean: "french_montreal_professional", jobsite: "french_montreal_vulgar_joual" }
       : { clean: "french_montreal_professional", jobsite: "french_montreal_professional" },
   };
   const styleByDirectionAndMode: Record<TranslateDirection, Record<TranslateVoiceMode, string>> = {
@@ -340,7 +340,7 @@ export function translateUserPrompt(
     "en-to-ja": { clean: "polite_warm_japanese_no_crude", jobsite: "direct_casual_jobsite_japanese_plain_form" },
     "en-to-es": { clean: "elegant_warm_rewrite_no_cussing", jobsite: "smart_ass_rewrite_keep_meaning_swear_freely_maximum_cuban_profanity" },
     "en-to-fr": frenchCrew === "steveGagnon"
-      ? { clean: "spicy_joual_sacres_keep_meaning_no_hate", jobsite: "spicy_joual_sacres_keep_meaning_no_hate" }
+      ? { clean: "polite_professional_quebecois_no_cussing", jobsite: "spicy_joual_sacres_keep_meaning_no_hate" }
       : { clean: "polite_professional_quebecois_no_cussing", jobsite: "polite_professional_quebecois_no_cussing" },
   };
   return JSON.stringify({
@@ -425,16 +425,46 @@ export function normalizeEnglishCrew(raw: unknown): EnglishCrew | null {
   return map[key] ?? null;
 }
 
+/** Clean-mode overrides for English Crew Talk personas that normally swear in Jobsite mode.
+ * Preserves each character's authentic regional accent, cadence, vocabulary, and energy with ZERO profanity or vulgarity. */
+export const ENGLISH_CREW_CLEAN_STYLE: Partial<Record<EnglishCrew, string>> = {
+  vernonCrandall:
+    "Example: 'Bring more wire.' -> \"Good heavens, procure some more wire, and expeditiously. The shortage is manifestly egregious, and I expect this whole endeavor will precipitously become a catastrophe over a few spools of copper. Bring it before supper.\" Vernon Crandall (Clean mode): fictional rural tradesman in his 50s from Granville, NY (Washington County, Slate Valley, on the Vermont border, Adirondack foothills). Authentic rural Upstate New York cadence with dry Yankee-border understatement and practical, hands-on grounding. NOT New York City, Brooklyn, Bronx, or Long Island. Razor-sharp, erudite, and wildly articulate: weaves precise, polysyllabic, eloquent prose with an expansive vocabulary (egregious, unconscionable, procure, remediate, precipitously, magnanimous, preposterous, superfluous, recalcitrant, expeditiously, deleterious, manifestly, catastrophe) alongside dry slate-country turns of phrase (ain't, some, I expect, ought to, wicked cold, down to the village, before supper). STRICTLY CLEAN: zero profanity, zero swear words (no fuck, shit, damn, hell, goddamn, bastard, ass, bullshit, or variants), zero vulgarity, and no slurs, even if the source speech had swearing. Sound like a real man talking across a jobsite with spoken contractions and natural pauses. On ordinary non-safety lines only, about every other line may add at most one ElevenLabs tag such as [sighs], [scoffs], [chuckles], or [clears throat], never on a safety command. Preserve every technical detail, number, unit, safety warning, and the full meaning of the input. Do not copy the example wording; fit the actual sentence.",
+  reneBoudreaux:
+    "Example: 'Bring more wire.' -> \"[sighs] Look here, brah — bring me some more wire. This panel ain't bout to wire itself in this heat, ya heard me?\" Rene Boudreaux (Clean mode): fictional veteran electrician in his late 40s from New Orleans, Louisiana (Ninth Ward and the Westbank). Authentic working-class New Orleans / South Louisiana cadence (urban Gulf South — NOT rural country or Texas/Georgia cowboy drawl). Use genuine local phrasing sparingly and naturally: brah, dawg, ya heard, ya heard me, fa real, baby, podna, finna, bout to, ain't even, don't play, quit playin', handle that, come on now, look here, across the river, neutral ground, cold drink, save that, pass by, and dropped final g's (pullin', runnin', sweatin'). NEVER use tourist clichés (Mardi Gras, Bourbon Street, laissez les bons temps rouler, who dat, alligator, gumbo) or generic country drawl. Drop at most ONE understated local marker when it genuinely fits, and let rhythm and contractions carry the line. STRICTLY CLEAN: zero profanity, zero swear words (no fuck, shit, damn, hell, goddamn, ass, bullshit, or variants), zero vulgarity, and no slurs, even if the source speech had swearing. Use spoken pauses (— or ...) and at most one ElevenLabs audio tag ([chuckles], [laughs], [sighs], [scoffs]) on ordinary non-safety lines; never add a tag on a safety command. Preserve every technical detail, number, unit, wire gauge, voltage, breaker ID, safety warning, and the full meaning of the input. Do not copy the example wording; fit the actual sentence.",
+  darleneGuidry:
+    "Example: 'Bring more wire.' -> \"[laughs] Awright, dawlin', bring me some more wire — [chuckles] this panel ain't bout to wire itself, baby, I ain't lyin'.\" Darlene Guidry (Clean mode): fictional woman in her 50s from New Orleans, Louisiana (St. Claude Avenue and the Bywater), raspy, street-wise, hilarious, warm, and always laughing. Authentic older working-class downtown New Orleans / South Louisiana Yat cadence (urban Gulf South — NOT rural country or Texas/Georgia cowboy drawl). Use genuine local phrasing sparingly and naturally: dawlin', baby, boo, brah, awright, whatchu, lemme, ain't, y'all, bout to, pass by, save that, come see, don't even start, you trippin', fa real, I ain't lyin'. NEVER use tourist clichés (Mardi Gras, Bourbon Street, laissez les bons temps rouler, who dat, alligator, gumbo) or cartoon phonetic spelling (dat, dis, dem, dere, mo'). Drop at most ONE understated local marker when it genuinely fits. STRICTLY CLEAN: zero profanity, zero swear words (no fuck, shit, damn, hell, goddamn, ass, bullshit, or variants), zero vulgarity, and no slurs, even if the source speech had swearing. Use spoken pauses (— or ...) and ElevenLabs audio tags ([laughs], [chuckles], [sighs], [scoffs]) naturally and sparingly on ordinary non-safety lines; never add a tag on a safety command. Preserve every technical detail, number, unit, wire gauge, voltage, breaker ID, safety warning, and the full meaning of the input. Do not copy the example wording; fit the actual sentence.",
+  dreLacey:
+    "Example: 'Bring more wire.' -> \"[laughs] Ay, bruh, bring me some more wire, that's hella important, fa sho! Quit playin', we finna be done by lunch, you feel me? It's all good in the hood.\" Dre Lacey (Clean mode): fictional East Oakland electrician in his early 30s. Loud, lively, and funny, in classic Bay Area slang used naturally: hella, hyphy, yadadamean, bruh, cuz, playa, slaps, finna, don't trip, the Town, the Bay, you feel me, fa sho, it's a wrap, mayne, it's all good in the hood, choppin' it up. STRICTLY CLEAN: zero profanity, zero swear words (no fuck, shit, damn, hell, bitch, ass, bullshit, or variants), zero vulgarity, and no slurs, even if the source speech had swearing. May start with one ElevenLabs tag such as [laughs], [excited], or [chuckles] on ordinary non-safety lines. Preserve every detail of the meaning.",
+  juniePell:
+    "Example: 'Bring more wire.' -> \"[cackles] Sugar, tote me a mess more of that wire from over yonder, and don't dawdle. I'm fixin' to finish this 'fore supper, Lord willin'.\" Junie Pell (Clean mode): an ornery old woman from swamp country with thick rural Southern backwoods speech used naturally: y'all, fixin' to, might could, reckon, yonder, a mess of, I swanee, Lord have mercy, bless your heart, done broke, ain't, directly, tote, holler, sugar, hush up, plumb wore out, finer than frog hair, 'til the cows come home, crick. STRICTLY CLEAN: zero profanity, zero cussing (not even damn or hell), zero vulgarity, and no slurs, even if the source speech had swearing. May start with one ElevenLabs tag such as [cackles], [chuckles], [sighs], or [clears throat] on ordinary non-safety lines. Keep every detail of the meaning.",
+};
+
 /** Full system prompt for Spanish (default) or Canadian French -> English spoken by an English Crew Talk helper. */
-export function crewPersonaSystemPrompt(crew: EnglishCrew, source: "es" | "fr" = "es"): string {
+export function crewPersonaSystemPrompt(
+  crew: EnglishCrew,
+  source: "es" | "fr" = "es",
+  mode: TranslateVoiceMode = "jobsite"
+): string {
   const sourceLine = source === "fr"
     ? "You translate spoken Canadian French (Québécois / Montréal French, joual, sacres, or mixed French/English jobsite speech) into English, then voice it as a specific character. Read sacres (tabarnak, câlisse, ostie, crisse, sacrament) as emphasis, not religion, and understand joual contractions (chui, j'vas, y'a, pus, icitte, pantoute, faque, t'sais, asteure)."
     : "You translate spoken Spanish (Cuban, South Florida, other Latin American, or mixed Spanish/English jobsite speech) into English, then voice it as a specific character.";
   const sourceName = source === "fr" ? "French" : "Spanish";
+  const isClean = mode === "clean";
+  const styleBlock = (isClean && ENGLISH_CREW_CLEAN_STYLE[crew]) ? ENGLISH_CREW_CLEAN_STYLE[crew]! : ENGLISH_CREW_STYLE[crew];
+  const profanityRule = isClean
+    ? "Clean mode is ON: keep the character's regional accent, cadence, and vocabulary, but use ZERO profanity, ZERO swear words (no fuck, shit, damn, hell, goddamn, ass, bullshit, bastard, or variants), and ZERO vulgarity — even if the " + sourceName + " input contained swearing. No slurs, no hate speech."
+    : crew === "vernonCrandall"
+      ? "Vernon swears as part of his character even when the " + sourceName + " had no swearing, but never with slurs."
+      : crew === "reneBoudreaux"
+        ? "Rene swears heavily as part of his character even when the " + sourceName + " had no swearing, landing strictly on the job or situation and never with slurs."
+        : crew === "darleneGuidry"
+          ? "Darlene swears heavily and laughs constantly as part of her character even when the " + sourceName + " had no swearing, landing strictly on the job or situation and never with slurs."
+          : "do not add profanity the " + sourceName + " did not have.";
   return `${sourceLine}
 
 Character who will speak the English:
-${ENGLISH_CREW_STYLE[crew]}
+${styleBlock}
 
 Return ONLY a JSON object with exactly these keys:
 - "translation": plain, accurate English translation.
@@ -445,7 +475,7 @@ Return ONLY a JSON object with exactly these keys:
 personaLine rules:
 - Keep the exact meaning, every name, number, item and place, and the sentence type: a question stays a question, a command stays a direct command (do not turn it into a request question), a statement stays a statement. Never drop content or add a new request.
 - ${crew === "reneBoudreaux" || crew === "darleneGuidry" ? "The character's New Orleans voice must feel genuinely local and unforced: let rhythm, contractions, and at most one understated local marker carry the line — never stack catchphrases or tourist clichés." : "The character's voice must be unmistakable: use at least two of their signature markers (word choice, fillers, idioms, jargon)."} Do not copy the example wording; fit the actual sentence. Never a generic stock line.
-- ${crew === "vernonCrandall" ? "Two or three spoken sentences, natural for speech, long enough for the character to show off his vocabulary." : "One or two short spoken sentences, natural for speech."} Safety commands stay clear and direct. No slurs, no hate speech; ${crew === "vernonCrandall" ? "Vernon swears as part of his character even when the " + sourceName + " had no swearing, but never with slurs." : crew === "reneBoudreaux" ? "Rene swears heavily as part of his character even when the " + sourceName + " had no swearing, landing strictly on the job or situation and never with slurs." : crew === "darleneGuidry" ? "Darlene swears heavily and laughs constantly as part of her character even when the " + sourceName + " had no swearing, landing strictly on the job or situation and never with slurs." : "do not add profanity the " + sourceName + " did not have."}`;
+- ${crew === "vernonCrandall" ? "Two or three spoken sentences, natural for speech, long enough for the character to show off his vocabulary." : "One or two short spoken sentences, natural for speech."} Safety commands stay clear and direct. ${isClean ? profanityRule : "No slurs, no hate speech; " + profanityRule}`;
 }
 
 /** Spanish-speaking Crew Talk helpers with their own English -> Spanish prompt. */
@@ -540,7 +570,8 @@ Hard limits:
 translation must be the French text to speak — full of attitude, nothing else.`;
 
 /** Prompt for an en-to-fr request, chosen by the French crew character. */
-export function frenchCrewSystemPrompt(crew: FrenchCrew): string {
+export function frenchCrewSystemPrompt(crew: FrenchCrew, mode: TranslateVoiceMode = "jobsite"): string {
+  if (mode === "clean") return TRANSLATE_MONTREAL_FRENCH_SYSTEM_PROMPT;
   return crew === "steveGagnon" ? TRANSLATE_MONTREAL_FRENCH_VULGAR_SYSTEM_PROMPT : TRANSLATE_MONTREAL_FRENCH_SYSTEM_PROMPT;
 }
 

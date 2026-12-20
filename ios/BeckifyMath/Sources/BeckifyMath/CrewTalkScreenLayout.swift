@@ -52,6 +52,7 @@ public enum CrewTalkAccessibilityID {
     public static let reverseAttentionHelp = "spanishTranslator.attentionHelp"
     public static let header = "spanishTranslator.header"
     public static let helperName = "spanishTranslator.helperName"
+    public static let voiceMode = "spanishTranslator.voiceMode"
 
     public static func quickPhrase(_ index: Int) -> String {
         "spanishTranslator.quickPhrase.\(index)"

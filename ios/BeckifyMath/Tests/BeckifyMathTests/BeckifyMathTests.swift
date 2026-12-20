@@ -364,12 +364,43 @@ final class NumericParseTests: XCTestCase {
         XCTAssertNil(NumericParse.parse("12.5.6", locale: us))
         XCTAssertNil(NumericParse.parse("1e2e3", locale: us))
         XCTAssertNil(NumericParse.parse("1,,2", locale: us))
+        XCTAssertNil(NumericParse.parse("1-2", locale: us))
+        XCTAssertNil(NumericParse.parse("1+2", locale: us))
+        XCTAssertNil(NumericParse.parse("1e+", locale: us))
+        XCTAssertNil(NumericParse.parse("1e-", locale: us))
+        XCTAssertNil(NumericParse.parse("1e", locale: us))
+        XCTAssertNil(NumericParse.parse("e5", locale: us))
+        XCTAssertNil(NumericParse.parse("1e2.5", locale: us))
+        XCTAssertNil(NumericParse.parse("+-1", locale: us))
+        XCTAssertEqual(NumericParse.parse("1e3", locale: us), 1000)
+        XCTAssertEqual(NumericParse.parse("-3.25E+2", locale: us), -325)
+        XCTAssertEqual(NumericParse.parse("1.5e-2", locale: us) ?? .nan, 0.015, accuracy: 1e-12)
     }
 
     func testLocaleDecimalSeparator() {
         let fr = Locale(identifier: "fr_FR")
+        let es = Locale(identifier: "es_ES")
+        let de = Locale(identifier: "de_DE")
+        let us = Locale(identifier: "en_US")
+
+        // Comma-decimal inputs work across comma locales
         XCTAssertEqual(NumericParse.parse("12,5", locale: fr), 12.5)
+        XCTAssertEqual(NumericParse.parse("1,5", locale: es), 1.5)
+        XCTAssertEqual(NumericParse.parse("0,75", locale: de), 0.75)
         XCTAssertNil(NumericParse.parse("12,5abc", locale: fr))
+
+        // Stored dot-decimal defaults ("12.5", "0.85", "1.250") parse as decimals, not thousands, in comma locales
+        XCTAssertEqual(NumericParse.parse("12.5", locale: es), 12.5)
+        XCTAssertEqual(NumericParse.parse("12.5", locale: de), 12.5)
+        XCTAssertEqual(NumericParse.parse("0.85", locale: de), 0.85)
+        XCTAssertEqual(NumericParse.parse("1.250", locale: de), 1.25)
+        XCTAssertEqual(NumericParse.parse("12.5", locale: fr), 12.5)
+        XCTAssertNil(NumericParse.parse("12.5.6", locale: de))
+
+        // Single-comma decimals ("1,5") also parse in US locale without breaking "1,000" grouping
+        XCTAssertEqual(NumericParse.parse("1,5", locale: us), 1.5)
+        XCTAssertEqual(NumericParse.parse("1,000", locale: us), 1000)
+        XCTAssertNil(NumericParse.parse("1,5abc", locale: us))
     }
 
     func testPersianMinusSignRoundTrip() {

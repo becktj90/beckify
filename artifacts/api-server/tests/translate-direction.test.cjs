@@ -30,6 +30,7 @@ const {
   normalizeFrenchCrew,
   englishResponseDialect,
   crewPersonaSystemPrompt,
+  frenchCrewSystemPrompt,
   normalizeEnglishCrew,
   resolveTranslateDirection,
   translateFallbackDialect,
@@ -145,7 +146,7 @@ assert.equal(translateTargetLanguage("en-to-fr"), "fr");
 assert.equal(translateFallbackDialect("en-to-fr", "jobsite"), "french_montreal_professional");
 assert.equal(translateFallbackDialect("en-to-fr", "clean"), "french_montreal_professional");
 assert.equal(translateFallbackDialect("en-to-fr", "jobsite", "steveGagnon"), "french_montreal_vulgar");
-assert.equal(translateFallbackDialect("en-to-fr", "clean", "steveGagnon"), "french_montreal_vulgar");
+assert.equal(translateFallbackDialect("en-to-fr", "clean", "steveGagnon"), "french_montreal_professional");
 
 // Crew normalization: missing / unknown / non-string is the professional character.
 for (const raw of [undefined, null, "", "nobody", "bodieHale", "humbertoArismendi", 42, {}, "mathieuTremblay", "Mathieu", "mathieu tremblay"]) {
@@ -174,23 +175,27 @@ for (const mode of ["jobsite", "clean"]) {
     assert.doesNotMatch(frPrompt, /every line must include/);
     assert.doesNotMatch(frPrompt, /asere|qué bolá|güey/);
   }
-  // Steve: vulgar joual with sacres, hard limit against slurs, same sentence-type rules.
+  // Steve: vulgar joual with sacres in jobsite mode; clean Montreal French in clean mode.
   const steve = translateSystemPrompt(mode, "en-to-fr", "steveGagnon");
-  assert.equal(steve, TRANSLATE_MONTREAL_FRENCH_VULGAR_SYSTEM_PROMPT);
-  assert.match(steve, /Steve Gagnon/);
-  assert.match(steve, /Montréal/);
-  for (const sacre of SACRES) assert.ok(steve.includes(sacre), `vulgar prompt mentions ${sacre}`);
-  for (const marker of ["en tabarnak", "câlisser", "ostie de", "crisse que", "maudit", "chu", "asteure", "icitte", "pantoute", "faque", "-tu"]) {
-    assert.ok(steve.includes(marker), `vulgar prompt mentions ${marker}`);
+  if (mode === "clean") {
+    assert.equal(steve, TRANSLATE_MONTREAL_FRENCH_SYSTEM_PROMPT);
+  } else {
+    assert.equal(steve, TRANSLATE_MONTREAL_FRENCH_VULGAR_SYSTEM_PROMPT);
+    assert.match(steve, /Steve Gagnon/);
+    assert.match(steve, /Montréal/);
+    for (const sacre of SACRES) assert.ok(steve.includes(sacre), `vulgar prompt mentions ${sacre}`);
+    for (const marker of ["en tabarnak", "câlisser", "ostie de", "crisse que", "maudit", "chu", "asteure", "icitte", "pantoute", "faque", "-tu"]) {
+      assert.ok(steve.includes(marker), `vulgar prompt mentions ${marker}`);
+    }
+    assert.match(steve, /every line must include at least two/);
+    assert.match(steve, /question stays a question/);
+    assert.match(steve, /NOT Spanish/);
+    assert.match(steve, /hate speech or slurs that target protected classes/);
+    assert.match(steve, /never a group|never a slur|Insult the person and his work, never a group/);
+    assert.doesNotMatch(steve, /Mathieu Tremblay/);
+    assert.doesNotMatch(steve, /asere|qué bolá|güey/);
+    assert.notEqual(steve, translateSystemPrompt(mode, "en-to-fr"));
   }
-  assert.match(steve, /every line must include at least two/);
-  assert.match(steve, /question stays a question/);
-  assert.match(steve, /NOT Spanish/);
-  assert.match(steve, /hate speech or slurs that target protected classes/);
-  assert.match(steve, /never a group|never a slur|Insult the person and his work, never a group/);
-  assert.doesNotMatch(steve, /Mathieu Tremblay/);
-  assert.doesNotMatch(steve, /asere|qué bolá|güey/);
-  assert.notEqual(steve, translateSystemPrompt(mode, "en-to-fr"));
 
   const user = JSON.parse(translateUserPrompt("Where's the breaker?", "en", mode, "en-to-fr"));
   assert.equal(user.targetLanguage, "fr");
@@ -199,9 +204,14 @@ for (const mode of ["jobsite", "clean"]) {
   assert.match(user.style, /no_cussing/);
   const userSteve = JSON.parse(translateUserPrompt("Where's the breaker?", "en", mode, "en-to-fr", "steveGagnon"));
   assert.equal(userSteve.targetLanguage, "fr");
-  assert.equal(userSteve.dialectGoal, "french_montreal_vulgar_joual");
-  assert.match(userSteve.style, /sacres/);
-  assert.match(userSteve.style, /no_hate/);
+  if (mode === "clean") {
+    assert.equal(userSteve.dialectGoal, "french_montreal_professional");
+    assert.match(userSteve.style, /no_cussing/);
+  } else {
+    assert.equal(userSteve.dialectGoal, "french_montreal_vulgar_joual");
+    assert.match(userSteve.style, /sacres/);
+    assert.match(userSteve.style, /no_hate/);
+  }
 }
 // The route reads crew on en-to-fr only and defaults to the professional prompt.
 {
@@ -250,7 +260,7 @@ for (const mode of ["jobsite", "clean"]) {
   const tr = require("node:fs").readFileSync(path.join(__dirname, "..", "src", "routes", "translate.ts"), "utf8");
   const tpEn = require("node:fs").readFileSync(path.join(__dirname, "..", "src", "prompts", "translatePrompt.ts"), "utf8");
   assert.match(tpEn, /direction === "es-to-en" \|\| direction === "fr-to-en"\)\s*\? normalizeEnglishCrew/);
-  assert.match(tr, /crewPersonaSystemPrompt\(personaCrew, direction === "fr-to-en" \? "fr" : "es"\)/);
+  assert.match(tr, /crewPersonaSystemPrompt\(personaCrew, direction === "fr-to-en" \? "fr" : "es", voiceMode\)/);
 }
 
 console.log("translate-direction.test.cjs: ok");
@@ -390,4 +400,33 @@ console.log("translate-direction.test.cjs: ok");
   assert.match(tp, /\[chuckles\] That's so random/);
   assert.match(tp, /\[sighs\] As if that wasn't obvious/);
   assert.doesNotMatch(tp, /comedy/i);
+}
+
+// Clean mode for Vernon, Rene, Darlene, Dre, and Steve Gagnon removes profanity requirements while keeping regional voice.
+{
+  for (const crew of ["vernonCrandall", "reneBoudreaux", "darleneGuidry", "dreLacey"]) {
+    const cleanEs = crewPersonaSystemPrompt(crew, "es", "clean");
+    const cleanFr = crewPersonaSystemPrompt(crew, "fr", "clean");
+    assert.match(cleanEs, /Clean mode is ON/);
+    assert.match(cleanEs, /ZERO profanity/);
+    assert.doesNotMatch(cleanEs, /at least one genuine, forceful swear word/i);
+    assert.doesNotMatch(cleanEs, /at least one real swear word/i);
+    assert.doesNotMatch(cleanEs, /swears heavily/i);
+    assert.match(cleanFr, /Clean mode is ON/);
+  }
+  const vernonClean = crewPersonaSystemPrompt("vernonCrandall", "es", "clean");
+  assert.match(vernonClean, /Granville, NY/);
+  assert.match(vernonClean, /expeditiously/);
+  assert.match(crewPersonaSystemPrompt("reneBoudreaux", "es", "clean"), /New Orleans/);
+  assert.match(crewPersonaSystemPrompt("darleneGuidry", "es", "clean"), /New Orleans/);
+  const vernonJobsite = crewPersonaSystemPrompt("vernonCrandall", "es", "jobsite");
+  assert.match(vernonJobsite, /Vernon swears as part of his character/);
+  const reneJobsite = crewPersonaSystemPrompt("reneBoudreaux", "es", "jobsite");
+  assert.match(reneJobsite, /Rene swears heavily/);
+  const darleneJobsite = crewPersonaSystemPrompt("darleneGuidry", "es", "jobsite");
+  assert.match(darleneJobsite, /Darlene swears heavily/);
+  const steveClean = frenchCrewSystemPrompt("steveGagnon", "clean");
+  const steveJobsite = frenchCrewSystemPrompt("steveGagnon", "jobsite");
+  assert.notEqual(steveClean, steveJobsite);
+  assert.match(steveClean, /clean, polite/i);
 }

@@ -1769,7 +1769,9 @@ final class MontrealFrenchCrewTests: XCTestCase {
         )
         XCTAssertEqual(steveBody["crew"] as? String, "steveGagnon")
         XCTAssertEqual(steveBody["targetLanguage"] as? String, "fr")
-        XCTAssertEqual(steveBody["voiceMode"] as? String, "clean", "the prompt, not the Clean/Jobsite toggle, sets his register")
+        XCTAssertEqual(steveBody["voiceMode"] as? String, "jobsite")
+        XCTAssertEqual(SpanishTranslatorAPI.translateVoiceMode(requested: .jobsite, crew: steve), .jobsite)
+        XCTAssertEqual(SpanishTranslatorAPI.translateVoiceMode(requested: .clean, crew: steve), .clean)
         // Other Spanish speakers still send no crew on English → Spanish.
         XCTAssertNil(SpanishTranslatorAPI.requestBody(text: "Hi", crew: .titoSolano)["crew"])
     }
