@@ -25,6 +25,7 @@ struct BeckifyApp: App {
 
 private enum RootTab: Hashable {
     case toolbox
+    case drive
     case favorites
     case jobs
 }
@@ -50,6 +51,11 @@ struct RootView: View {
                     Label("Toolbox", systemImage: "square.grid.2x2.fill")
                 }
                 .tag(RootTab.toolbox)
+            DashboardView()
+                .tabItem {
+                    Label("Drive", systemImage: "car.fill")
+                }
+                .tag(RootTab.drive)
             FavoritesView()
                 .tabItem {
                     Label("Favorites", systemImage: "star.fill")

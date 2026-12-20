@@ -5,7 +5,7 @@ import Foundation
 protocol WeatherProviding: AnyObject {
     var current: OpenMeteoCurrent? { get }
     var status: WeatherStatus { get }
-    func refreshIfNeeded(at point: GeoPoint, now: Date)
+    func refreshIfNeeded(at point: DriveGeoPoint, now: Date)
 }
 
 enum WeatherStatus: Equatable {
@@ -51,7 +51,7 @@ final class WeatherService: ObservableObject, WeatherProviding {
         task?.cancel()
     }
 
-    func refreshIfNeeded(at point: GeoPoint, now: Date) {
+    func refreshIfNeeded(at point: DriveGeoPoint, now: Date) {
         guard let session, task == nil else { return }
         if let current, !current.needsRefresh(now: now, latitude: point.latitude, longitude: point.longitude) { return }
         if let lastAttempt, now.timeIntervalSince(lastAttempt) < Self.retryAfter { return }
