@@ -2,11 +2,13 @@
 
 Native SwiftUI field EE toolbox for iPhone and iPad. Bundle ID `com.beckify.toolbox`, display name **Beckify**, iOS 17+.
 
-One more App Store product lives in the same Xcode project: **Beckify Drive** (`com.beckify.drive`) — a Bluetooth LE OBD-II dashboard with a native CarPlay scene. It is not this toolbox. Kestrel Heavy moved to [becktj90/kestrel-heavy](https://github.com/becktj90/kestrel-heavy) (Unity) and is no longer in this project. See [`BeckifyDrive/README.md`](BeckifyDrive/README.md).
+The standalone **Beckify Drive** app (`com.beckify.drive`, scheme **BeckifyDrive**) remains a separate App Store product in the same Xcode project: a Bluetooth LE OBD-II dashboard with a native CarPlay scene. On this `feature/drive-merge-108` branch the Beckify app (`com.beckify.toolbox`) also hosts Drive as a **Drive** tab plus CarPlay template and dashboard scenes. Drive is a root tab, not a ToolboxCatalog calculator or sensor. Shared Drive sources live in `Beckify/Drive/`. Kestrel Heavy moved to [becktj90/kestrel-heavy](https://github.com/becktj90/kestrel-heavy) (Unity) and is no longer in this project. See [`BeckifyDrive/README.md`](BeckifyDrive/README.md).
 
 > **Archive / Xcode Cloud:** Archive-iOS and any Xcode Cloud Archive workflow for Toolbox **must** use scheme **Beckify** (`com.beckify.toolbox`). Do **not** archive Toolbox with scheme **BeckifyDrive**. That is a separate ASC app with its own Archive scheme. Keep Archive workflows separate. The website `/games/kestrel-heavy` stays.
 
 Home is two areas — **Field** (jobsite, first) and **Toolkit** (basics, bench, references) — not a flat grid of every tool. Search covers both and labels the area. Sensors live under Field → Instruments. Field home (not while searching) shows a **Pinned** strip: Voltage Drop, Wire Size & Ampacity, Motor FLA, Receptacle Selector, Wi-Fi Path, Conduit Fill.
+
+Root tabs on this branch are **Toolbox**, **Drive**, **Favorites**, and **Jobs**. The Drive tab hosts `DashboardView`, the same BLE OBD-II dashboard as the standalone Beckify Drive app. It is not listed in ToolboxCatalog. CarPlay template and dashboard scenes are declared on the Beckify target. This Linux checkout did not run CarPlay on a head unit.
 
 **Settings** (gear on Toolbox, Favorites, and Saved Jobs) stores the electrical code, length units, and appearance on device. Default code is **NEC (US)**. **AS/NZS** is the other selectable code. IEC 60364, CEC, and BS 7671 are named and not selectable. Tools are not duplicated per code. Where AS/NZS tables are not in the app, the tool says **“AS/NZS not available for this tool yet — showing NEC”** and keeps the NEC result labeled as NEC. Appearance defaults to the system (light or dark). It does not force dark mode.
 
@@ -33,7 +35,8 @@ Session state (`ExplicitCalculationState`, `LiveCalculationState`) is pure Swift
 ```text
 ios/
   Beckify.xcodeproj/     Xcode 15+ project — schemes Beckify, BeckifyDrive
-  Beckify/               SwiftUI Toolbox app (Calculators + Sensors)
+  Beckify/               SwiftUI Beckify app (Toolbox calculators + sensors, plus Drive tab)
+  Beckify/Drive/         Shared Drive dashboard, sensors, weather, and CarPlay scenes
   BeckifyDrive/          Standalone Beckify Drive app (`com.beckify.drive`) — OBD dashboard + CarPlay
   BeckifyMath/           Pure-Swift math + NEC tables + XCTest
   docs/APP_STORE.md            Toolbox listing copy and App Store Connect checklist
@@ -187,7 +190,7 @@ Accessibility and field-use verification steps are tracked in [`docs/ACCESSIBILI
 
 1. Install Xcode 15 or later (Xcode 26 or later to upload builds to App Store Connect).
 2. Open `ios/Beckify.xcodeproj`.
-3. Select the **Beckify** scheme (Toolbox) or **BeckifyDrive** (OBD dashboard and CarPlay).
+3. Select the **Beckify** scheme (Toolbox, and on this branch the Drive tab plus CarPlay) or **BeckifyDrive** (standalone OBD dashboard and CarPlay).
 4. Select an iPhone or iPad simulator.
 5. Signing: Debug and Release set `DEVELOPMENT_TEAM` to `9TR6R5LV8M` (Apple’s team prefix at identifier registration). Confirm that Team in Signing & Capabilities on a Mac.
 6. Run.
@@ -205,7 +208,7 @@ xcodebuild \
   build
 ```
 
-Beckify Drive (same project, **BeckifyDrive** scheme — native CarPlay templates, not a web view). Apple granted the CarPlay Driving Task entitlement on 2026-10-13. A signed device build needs **CarPlay Driving Task** enabled on App ID `com.beckify.drive` first. See [`BeckifyDrive/docs/APP_STORE.md`](BeckifyDrive/docs/APP_STORE.md).
+Beckify Drive (same project, **BeckifyDrive** scheme — native CarPlay templates, not a web view). Apple granted the CarPlay Driving Task entitlement on 2026-10-13. A signed standalone device build needs **CarPlay Driving Task** enabled on App ID `com.beckify.drive` first. See [`BeckifyDrive/docs/APP_STORE.md`](BeckifyDrive/docs/APP_STORE.md). On this branch the **Beckify** scheme also compiles the Drive tab and CarPlay scenes for `com.beckify.toolbox`. Archive and signing of that target, and CarPlay on a head unit, still need a human / device pass. CI is the compile check.
 
 **One-command Drive builds (Mac with Xcode, signed in under Settings → Accounts):**
 
@@ -237,7 +240,7 @@ Push to `main`. Xcode Cloud then starts both Toolbox workflows:
 
 **Archive - iOS** is the TestFlight path. It must archive scheme **Beckify** (`com.beckify.toolbox`, App ID `6807908745`). A green archive is what App Store Connect can process for TestFlight. This repo does not submit that build.
 
-Do not point either workflow at **BeckifyDrive** (`com.beckify.drive`). That product keeps its own Archive scheme and bundle ID. Beckify Drive does not change Toolbox marketing **1.0.7** / build **317**.
+Do not point either workflow at **BeckifyDrive** (`com.beckify.drive`). That standalone product keeps its own Archive scheme and bundle ID. On this branch the Beckify app also includes the Drive tab and CarPlay scenes; archive scheme **Beckify** for that binary. Project marketing version and build number were not changed on this branch.
 
 Repo tip is **1.0.7** / build **318** (`MARKETING_VERSION` **1.0.7**, `CURRENT_PROJECT_VERSION` **318**). Create Connect version **1.0.7** if needed before upload (Connect may still show an older version Trevor created; **1.0** and **1.0.1** are closed — Connect rejected **1.0.1 (160)** with ITMS-90186 / ITMS-90062). If TestFlight already has build **≥318**, bump `CURRENT_PROJECT_VERSION` first. **1.0.2** hit **ITMS-90382** on build **230** (~2026-10-01). Xcode Cloud Build and Archive on **174** failed to compile `PhasorImpedanceView.swift` and `PlotChrome.swift` and did not upload. Xcode Cloud Build - iOS on **164** failed to compile `SpectrumPlot.swift` (`showsRelativeDBFSScale` captured by a closure before initialization) and did not upload. Build **163** failed earlier on `BreathFluteView.swift` (`supportedPolarPatterns` is optional). Archive of **158** and **159** compiled and failed while preparing the App Store Connect upload. Archives of build **310** on #351/#352/#353 failed at *Preparing build for App Store Connect* because #350 had already uploaded **310**; every Toolbox commit that should archive needs a new `CURRENT_PROJECT_VERSION`. Build **312** was the last **1.0.6** archive number, so **1.0.7** starts at **313**. Next Archive binary is **1.0.7 (318)** (must be **>230**). A higher build on **1.0.1** will not upload.
 
