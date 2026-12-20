@@ -1471,6 +1471,12 @@ final class SpanishTranslatorTests: XCTestCase {
         XCTAssertEqual(body["crew"] as? String, "reneBoudreaux")
         let line = CrewDialectRewrite.rewrite(crew: rene, raw: "Bring more wire")
         XCTAssertTrue(line.contains("wire"), line)
+        let lower = line.lowercased()
+        for bad in ["mardi gras", "bourbon street", "who dat", "where y'at", "yeah you right", "swamp-ass"] {
+            XCTAssertFalse(lower.contains(bad), "Rene should not use tourist cliché \(bad): \(line)")
+        }
+        let freeLine = CrewDialectRewrite.rewrite(crew: rene, raw: "Bring more tape")
+        XCTAssertTrue(freeLine.lowercased().contains("tape"), freeLine)
     }
 
     func testDarleneGuidryIsAnEnglishOutputHelper() {
@@ -1478,7 +1484,7 @@ final class SpanishTranslatorTests: XCTestCase {
         XCTAssertEqual(darlene.displayName, "Darlene Guidry")
         XCTAssertEqual(darlene.firstName, "Darlene")
         XCTAssertEqual(darlene.rawValue, "darleneGuidry")
-        XCTAssertEqual(darlene.voiceID, "lRGgBdmdfHYNiqPVpbiS")
+        XCTAssertEqual(darlene.voiceID, "gKryUNZzRDpaLbPZPsQp")
         XCTAssertNotEqual(darlene.voiceID, "yvh7AEPIKjR3FJta17EZ")
         XCTAssertEqual(darlene.speakLanguage, "en")
         XCTAssertEqual(darlene.portraitAssetName, "crewDarleneGuidry")
@@ -1502,6 +1508,10 @@ final class SpanishTranslatorTests: XCTestCase {
         XCTAssertEqual(body["crew"] as? String, "darleneGuidry")
         let line = CrewDialectRewrite.rewrite(crew: darlene, raw: "Bring more wire")
         XCTAssertTrue(line.contains("wire"), line)
+        let lower = line.lowercased()
+        for bad in ["mardi gras", "bourbon street", "who dat", "where y'at", "yeah you right", "swamp-ass"] {
+            XCTAssertFalse(lower.contains(bad), "Darlene should not use tourist cliché \(bad): \(line)")
+        }
     }
 
     func testGenerationHelpersAreSpanishToEnglishHelpers() {

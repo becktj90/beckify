@@ -22,7 +22,7 @@ const CREW = {
   mathieuTremblay: "cCYjmrGZaI86GUJ7F2Nn",
   vernonCrandall: "pqHfZKP75CvOlQylNhV4",
   reneBoudreaux: "SHiZvifpX6NOyojATxRy",
-  darleneGuidry: "lRGgBdmdfHYNiqPVpbiS",
+  darleneGuidry: "gKryUNZzRDpaLbPZPsQp",
   steveGagnon: "HKFOb9iktHA85uKXydRT",
   genZ: "cgSgspJ2msm6clMCkdW9",
   millennial: "bIHbv24MWmeRgasZH58o",
@@ -83,15 +83,15 @@ const VERNON_SETTINGS = {
 const RENE_SETTINGS = {
   stability: 0,
   similarity_boost: 0.78,
-  style: 0.55,
-  speed: 0.96,
+  style: 0.62,
+  speed: 0.99,
   use_speaker_boost: true,
 };
 const DARLENE_SETTINGS = {
   stability: 0,
   similarity_boost: 0.78,
-  style: 0.62,
-  speed: 0.98,
+  style: 0.68,
+  speed: 0.99,
   use_speaker_boost: true,
 };
 
@@ -369,8 +369,9 @@ async function main() {
     assert.deepEqual(darlene.voice_settings, DARLENE_SETTINGS);
     assert.equal(darlene.seed, undefined);
     const darleneUrl = calls[calls.length - 1].url;
-    assert.match(darleneUrl, /\/text-to-speech\/lRGgBdmdfHYNiqPVpbiS\?/);
+    assert.match(darleneUrl, /\/text-to-speech\/gKryUNZzRDpaLbPZPsQp\?/);
     assert.equal(darleneUrl.includes("yvh7AEPIKjR3FJta17EZ"), false);
+
 
     const longRetiredBefore = calls.length;
     const longRetired = await postJson(port, {
@@ -433,6 +434,21 @@ async function main() {
     assert.equal("voice_settings" in openaiPayload, false);
   } finally {
     await new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+  }
+
+  // TestFlight build 322 still sends Jarin's legacy id; verify server remaps to Jamicia on a fresh router.
+  const app2 = express();
+  app2.use(express.json());
+  app2.use(await loadSpeakRouter());
+  const server2 = await listen(app2);
+  try {
+    const port2 = server2.address().port;
+    const darleneLegacy = await speakEleven(port2, "lRGgBdmdfHYNiqPVpbiS", "gKryUNZzRDpaLbPZPsQp");
+    assert.deepEqual(darleneLegacy.voice_settings, DARLENE_SETTINGS);
+    assert.match(calls[calls.length - 1].url, /\/text-to-speech\/gKryUNZzRDpaLbPZPsQp\?/);
+    assert.doesNotMatch(calls[calls.length - 1].url, /lRGgBdmdfHYNiqPVpbiS/);
+  } finally {
+    await new Promise((resolve, reject) => server2.close((err) => (err ? reject(err) : resolve())));
   }
 
   console.log("speak-allowlist.test.cjs: ok");

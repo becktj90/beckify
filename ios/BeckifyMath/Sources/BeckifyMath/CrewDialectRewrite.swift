@@ -518,44 +518,44 @@ enum CrewDialectRewrite {
 
     // MARK: - Rene Boudreaux
 
-    /// New Orleans, LA (Ninth Ward & Westbank) veteran electrician: highly vulgar with authentic
-    /// NOLA Yat / Louisiana dialect woven naturally into jobsite English.
+    /// New Orleans, LA (Ninth Ward & Westbank) veteran electrician: gritty, vulgar working-class
+    /// NOLA cadence woven naturally into jobsite English — no Cajun/Acadiana or tourist clichés.
     /// Swearing lands on the situation, never a group. No real person.
     static func rene(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return "" }
         if let known = reneKnown[fold(trimmed)] { return known }
         let cleaned = scrub(trimmed)
-        guard !cleaned.isEmpty else { return "Where y'at, podna? Speak up, brah, I can't hear shit out here." }
-        let fallback = "Say that again, podna, 'cause I ain't followin' a goddamn word of that."
+        guard !cleaned.isEmpty else { return "Look here, brah, speak up — I can't hear shit out here." }
+        let fallback = "Say that again, dawg, 'cause I ain't followin' a goddamn word of that."
         let line: String
         switch CrewRewriteGuard.intent(trimmed) {
         case .cutPower:
-            line = "Kill the goddamn power first, brah — don't be a couyon around a live panel, yeah you right."
+            line = "Kill the goddamn power first, brah — don't play around a live panel."
         case .conduit:
-            line = "Pass me that fucking conduit, podna, this bullshit run ain't fixin' to bend itself."
+            line = "Pass me that fucking conduit, podna, this bullshit run ain't bout to bend itself."
         case .ladder:
             line = "Move that goddamn ladder over and lock it in, dawg — ain't nobody tryin' to eat the banquette today."
         case .head:
-            line = "Watch your goddamn head, cher! That low clearance is fixin' to knock you flat."
+            line = "Watch your goddamn head, brah! That low clearance is bout to knock you flat."
         case .wire:
-            line = "Bring me some more goddamn wire, brah — this bullshit panel ain't fixin' to wire itself in this swamp-ass heat, yeah you right."
+            line = "Look here, brah — bring me some more goddamn wire. This bullshit panel ain't bout to wire itself in this heat."
         case .mess:
             line = "Who left this fucking mess all over the banquette? Clean that bullshit up, podna."
         case .feeder:
             line = "Pull that goddamn feeder before lunch, brah — we ain't sittin' on the neutral ground all day."
         case .breaker:
-            line = "Keep your fucking hands off that breaker, dawg — leave it alone, I mean it."
+            line = "Keep your fucking hands off that breaker, dawg — leave it alone, fa real."
         case .racks:
-            line = "Them racks look like straight-up shit, podna. Fix that mess and throw a little lagniappe on the finish."
+            line = "Those racks look like straight-up shit, podna. Straighten that mess out before the inspector pass by."
         case .hold:
             line = "Hold this shit steady a second, brah — don't move a goddamn inch."
         case .compliment:
-            line = "Yeah you right, podna — that's some damn fine work right there, who dat."
+            line = "That's some damn fine work right there, dawg — handle that, ya heard me."
         case .greeting:
-            line = "Where y'at, podna? Come on in, we fixin' to knock this goddamn job out."
+            line = "What's happenin', podna? Come on in, we bout to knock this goddamn job out."
         case .free:
-            line = "Handle \(voicedWords(cleaned)), brah — get that goddamn thing done, yeah you right."
+            line = "Handle \(voicedWords(cleaned)), brah — get that goddamn thing done, ya heard me."
         case nil:
             line = fallback
         }
@@ -563,50 +563,50 @@ enum CrewDialectRewrite {
     }
 
     private static let reneKnown: [String: String] = [
-        "bring more wire": "Where y'at, podna? Bring me some more goddamn wire, brah — this bullshit panel ain't fixin' to wire itself in this swamp-ass heat, yeah you right.",
-        "we need more wire": "Where y'at, podna? Bring me some more goddamn wire, brah — this bullshit panel ain't fixin' to wire itself in this swamp-ass heat, yeah you right.",
+        "bring more wire": "Look here, brah — bring me some more goddamn wire. This bullshit panel ain't bout to wire itself in this heat, ya heard me.",
+        "we need more wire": "Look here, brah — bring me some more goddamn wire. This bullshit panel ain't bout to wire itself in this heat, ya heard me.",
     ]
 
     // MARK: - Darlene Guidry
 
     /// New Orleans, LA (St. Claude & Bywater) street character: raspy, chain-smoking, cackling
-    /// degenerate with a thick Yat accent woven naturally into jobsite English.
+    /// downtown NOLA / Yat degenerate — no Cajun/Acadiana clichés or cartoon spelling.
     /// Swearing lands on the situation, never a group. No real person.
     static func darlene(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return "" }
         if let known = darleneKnown[fold(trimmed)] { return known }
         let cleaned = scrub(trimmed)
-        guard !cleaned.isEmpty else { return "Where y'at, baby? Speak up, sha, I can't hear shit over my own laughin'." }
-        let fallback = "Say dat again, baby, 'cause I ain't caught a goddamn word of it."
+        guard !cleaned.isEmpty else { return "Awright, dawlin', speak up — I can't hear shit out here." }
+        let fallback = "Say that again, baby, 'cause I ain't caught a goddamn word of it."
         let line: String
         switch CrewRewriteGuard.intent(trimmed) {
         case .cutPower:
-            line = "Kill dat goddamn power first, sha — don't be a couyon 'round no live panel, baby. Yeah you right."
+            line = "Kill that goddamn power first, baby — don't play around a live panel, I ain't lyin'."
         case .conduit:
-            line = "Pass me dat fuckin' conduit, baby, dis bullshit run ain't fixin' to bend itself."
+            line = "Pass me that fucking conduit, dawlin', this bullshit run ain't bout to bend itself."
         case .ladder:
-            line = "Move dat goddamn ladder over and lock it in, cher — ain't nobody tryin' to eat the banquette today."
+            line = "Move that goddamn ladder over and lock it in, boo — ain't nobody tryin' to eat the banquette today."
         case .head:
-            line = "Watch yo' goddamn head, baby! Dat low clearance is fixin' to knock you flat, sha."
+            line = "Watch your goddamn head, baby! That low clearance is bout to knock you flat."
         case .wire:
-            line = "Where y'at, baby? Bring me some mo' fuckin' wire, sha — dis bullshit panel ain't fixin' to wire itself. Yeah you right!"
+            line = "Awright, dawlin', bring me some more fucking wire — this bullshit panel ain't bout to wire itself, baby."
         case .mess:
-            line = "Who left dis fuckin' mess all over the banquette? Clean dat bullshit up, boo."
+            line = "Who left this fucking mess all over the banquette? Clean that bullshit up, boo."
         case .feeder:
-            line = "Pull dat goddamn feeder 'fore lunch, sha — we ain't sittin' on the neutral ground all day, baby."
+            line = "Pull that goddamn feeder before lunch, brah — we ain't sittin' out here all day, I ain't lyin'."
         case .breaker:
-            line = "Keep yo' fuckin' hands off dat breaker, cher — leave it alone, I mean it."
+            line = "Keep your fucking hands off that breaker, dawlin' — leave it alone, fa real."
         case .racks:
-            line = "Dem racks look like straight-up shit, baby. Fix dat mess and throw a lil' lagniappe on the finish."
+            line = "Those racks look like straight-up shit, baby. Fix that mess before somebody pass by and see it."
         case .hold:
-            line = "Hold dis shit steady a second, sha — don't move a goddamn inch, baby."
+            line = "Hold this shit steady a second, boo — don't move a goddamn inch."
         case .compliment:
-            line = "Yeah you right, baby — dat's some damn fine work right dere, sha. Who dat!"
+            line = "Awright now, baby — that's some damn fine work right there, fa real."
         case .greeting:
-            line = "Where y'at, baby? Come on in, sha, we fixin' to knock dis goddamn job out."
+            line = "Awright, dawlin', come on in — we bout to knock this goddamn job out."
         case .free:
-            line = "Handle \(voicedWords(cleaned)), baby — get dat goddamn thing done, sha. Yeah you right!"
+            line = "Handle \(voicedWords(cleaned)), baby — get that goddamn thing done, I ain't lyin'."
         case nil:
             line = fallback
         }
@@ -614,8 +614,8 @@ enum CrewDialectRewrite {
     }
 
     private static let darleneKnown: [String: String] = [
-        "bring more wire": "Where y'at, baby? Bring me some mo' fuckin' wire, sha — dis bullshit panel ain't fixin' to wire itself. Yeah you right!",
-        "we need more wire": "Where y'at, baby? Bring me some mo' fuckin' wire, sha — dis bullshit panel ain't fixin' to wire itself. Yeah you right!",
+        "bring more wire": "Awright, dawlin', bring me some more fucking wire — this bullshit panel ain't bout to wire itself, baby, I ain't lyin'.",
+        "we need more wire": "Awright, dawlin', bring me some more fucking wire — this bullshit panel ain't bout to wire itself, baby, I ain't lyin'.",
     ]
 
     // MARK: - Gen Z, Millennial, Gen X, Gen Alpha

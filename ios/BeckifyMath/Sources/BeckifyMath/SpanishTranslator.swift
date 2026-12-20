@@ -107,7 +107,7 @@ public enum CrewTalkMember: String, CaseIterable, Codable, Sendable {
         // ElevenLabs professional voice "Drag Jackson" (deep raspy Southern male).
         case .reneBoudreaux: return "SHiZvifpX6NOyojATxRy"
         // ElevenLabs Voice Library "Jarin - Sarcastic and Raspy" (raspy middle-aged American female).
-        case .darleneGuidry: return "lRGgBdmdfHYNiqPVpbiS"
+        case .darleneGuidry: return "gKryUNZzRDpaLbPZPsQp"
         // ElevenLabs premade voices: Jessica, Will, Roger.
         case .genZ: return "cgSgspJ2msm6clMCkdW9"
         case .millennial: return "bIHbv24MWmeRgasZH58o"
