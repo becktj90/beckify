@@ -3,7 +3,7 @@ import BeckifyMath
 import Foundation
 import Speech
 
-/// Conversation Mode. Two people, two languages, one translator each.
+/// Conversation Mode. Two people, two languages (English, Spanish, or French), one translator each.
 ///
 /// Local: one phone, the turn passes after each line.
 /// Linked: each person has a phone. The sender posts the words, and the receiving
@@ -115,10 +115,16 @@ final class CrewTalkConversationModel: ObservableObject {
 
     // MARK: Setup
 
-    func startLocal(englishCrew: CrewTalkMember, spanishCrew: CrewTalkMember) {
+    /// Start a one-phone conversation with the seats as picked on the setup screen.
+    func startLocal() {
         resetConversation()
-        localTalk = CrewTalkLocalConversation(englishCrew: englishCrew, spanishCrew: spanishCrew)
         stage = .local
+    }
+
+    /// Give a seat a language. If the other seat already has it, the seats swap, so they never share one.
+    func setLocalLanguage(_ language: CrewTalkConversationLanguage, seat: Int) {
+        var next = localTalk
+        if next.setLanguage(language, forSeat: seat) { localTalk = next }
     }
 
     func setLocalCrew(_ crew: CrewTalkMember, seat: Int) {
@@ -197,10 +203,8 @@ final class CrewTalkConversationModel: ObservableObject {
         incoming = []
         seenMessageIDs = []
         errorMessage = nil
-        localTalk = CrewTalkLocalConversation(
-            englishCrew: localTalk.seats[0].crew,
-            spanishCrew: localTalk.seats[1].crew
-        )
+        // Keep the picked languages and characters; the turn goes back to seat 0.
+        localTalk = localTalk.restarted
     }
 
     // MARK: Talking
@@ -278,6 +282,7 @@ final class CrewTalkConversationModel: ObservableObject {
             let delivered = await deliver(
                 text: text,
                 from: speaker.language,
+                to: listener.language,
                 crew: listener.crew,
                 side: localTalk.speakerIndex
             )
@@ -304,6 +309,7 @@ final class CrewTalkConversationModel: ObservableObject {
     private func deliver(
         text: String,
         from language: CrewTalkConversationLanguage,
+        to listenerLanguage: CrewTalkConversationLanguage,
         crew: CrewTalkMember,
         side: Int
     ) async -> Bool {
@@ -312,12 +318,19 @@ final class CrewTalkConversationModel: ObservableObject {
         phase = .translating
         errorMessage = nil
         do {
-            let draft = try await CrewTalkTranslationService.translate(text, from: language, listener: crew)
+            let translated = try await CrewTalkTranslationService.translate(
+                text,
+                from: language,
+                to: listenerLanguage,
+                listener: crew
+            )
             guard token == turn else { return false }
             let lines = CrewTalkConversation.lines(
                 sourceText: text,
-                translation: draft.translation,
+                translation: translated.draft.translation,
+                englishPivot: translated.englishPivot,
                 from: language,
+                to: listenerLanguage,
                 listenerCrew: crew
             )
             entries.append(Entry(side: side, text: lines.display, original: text))
@@ -412,7 +425,14 @@ final class CrewTalkConversationModel: ObservableObject {
         defer { isDraining = false }
         while stage == .linked, phase == .idle || phase == .failed, !incoming.isEmpty {
             let next = incoming.removeFirst()
-            await deliver(text: next.text, from: next.language, crew: linkCrew, side: 1)
+            // I hear in my own language, whatever language the partner spoke.
+            await deliver(
+                text: next.text,
+                from: next.language,
+                to: session?.language ?? linkLanguage,
+                crew: linkCrew,
+                side: 1
+            )
         }
     }
 }

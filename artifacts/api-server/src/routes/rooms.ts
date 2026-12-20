@@ -57,7 +57,7 @@ function tooMany(res: Response, message: string) {
 
 router.post("/rooms", (req, res) => {
   const language = normalizeRoomLanguage(bodyOf(req)["language"]);
-  if (!language) return res.status(400).json({ error: "`language` must be en or es." });
+  if (!language) return res.status(400).json({ error: "`language` must be en, es, or fr." });
   if (!bumpAttempts(getClientKey(req), "creates", MAX_CREATES_PER_WINDOW)) {
     return tooMany(res, "Too many rooms created. Please try again later.");
   }
@@ -68,7 +68,7 @@ router.post("/rooms", (req, res) => {
 
 router.post("/rooms/:code/join", (req, res) => {
   const language = normalizeRoomLanguage(bodyOf(req)["language"]);
-  if (!language) return res.status(400).json({ error: "`language` must be en or es." });
+  if (!language) return res.status(400).json({ error: "`language` must be en, es, or fr." });
   if (!bumpAttempts(getClientKey(req), "joins", MAX_JOIN_ATTEMPTS_PER_WINDOW)) {
     return tooMany(res, "Too many join attempts. Please try again later.");
   }

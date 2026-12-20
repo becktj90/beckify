@@ -8,7 +8,7 @@ import { randomBytes, randomInt } from "node:crypto";
  * (see README → Crew Talk rooms). The pid is the participant's secret.
  */
 
-export type RoomLanguage = "en" | "es";
+export type RoomLanguage = "en" | "es" | "fr";
 
 export type RoomEvent =
   | { t: "ready"; partnerLanguage: RoomLanguage | null; partnerOnline: boolean }
@@ -47,7 +47,8 @@ const MAX_PENDING = 20;
 export function normalizeRoomLanguage(raw: unknown): RoomLanguage | null {
   if (typeof raw !== "string") return null;
   const primary = raw.trim().toLowerCase().replace(/_/g, "-").split("-")[0];
-  return primary === "en" || primary === "es" ? primary : null;
+  // `fr-CA` / `fr_CA` fold to `fr`: Crew Talk French is Canadian French.
+  return primary === "en" || primary === "es" || primary === "fr" ? primary : null;
 }
 
 export function normalizeRoomCode(raw: unknown): string {

@@ -26,7 +26,7 @@ final class CrewTalkSpeechCapture {
 
     func start(language: CrewTalkConversationLanguage) throws {
         cancel()
-        let direction = language.speakingDirection
+        let direction = language.speechDirection
         let available = SFSpeechRecognizer.supportedLocales().map(\.identifier)
         guard let localeID = SpanishTranslatorAPI.bestSpeechLocale(direction: direction, available: available),
               let recognizer = SFSpeechRecognizer(locale: Locale(identifier: localeID)),

@@ -90,9 +90,34 @@ function openStream(port, urlPath) {
   // --- normalization
   assert.equal(normalizeRoomLanguage("en-US"), "en");
   assert.equal(normalizeRoomLanguage("ES_mx"), "es");
+  assert.equal(normalizeRoomLanguage("fr"), "fr");
+  assert.equal(normalizeRoomLanguage("fr-CA"), "fr");
+  assert.equal(normalizeRoomLanguage("FR_ca"), "fr");
   assert.equal(normalizeRoomLanguage("ja"), null);
+  assert.equal(normalizeRoomLanguage("de"), null);
   assert.equal(normalizeRoomLanguage(5), null);
   assert.equal(normalizeRoomCode(" ab-c 123 "), "ABC123");
+
+  // --- French in the store
+  {
+    const store = new RoomStore(() => 1_000);
+    const fr = store.create("fr");
+    assert.ok(fr.ok);
+    assert.equal(store.join(fr.code, "fr").status, 409, "fr + fr rejected");
+    const en = store.join(fr.code, "en");
+    assert.ok(en.ok);
+    assert.equal(en.partnerLanguage, "fr");
+    const got = [];
+    assert.ok(store.subscribe(fr.code, en.pid, (e) => got.push(e)).ok);
+    assert.equal(got[0].partnerLanguage, "fr");
+    assert.ok(store.post(fr.code, fr.pid, "Salut").ok);
+    assert.equal(got.find((e) => e.t === "message").language, "fr");
+
+    const esHost = store.create("es");
+    const frGuest = store.join(esHost.code, "fr");
+    assert.ok(frGuest.ok);
+    assert.equal(frGuest.partnerLanguage, "es");
+  }
 
   // --- store rules
   {
@@ -184,7 +209,30 @@ function openStream(port, urlPath) {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const port = server.address().port;
   try {
-    assert.equal((await request(port, "POST", "/api/rooms", { language: "fr" })).status, 400);
+    assert.equal((await request(port, "POST", "/api/rooms", { language: "ja" })).status, 400);
+    assert.equal((await request(port, "POST", "/api/rooms", {})).status, 400);
+
+    // French rooms: fr-CA folds to fr and passes through create / join / events.
+    {
+      const frRoom = await request(port, "POST", "/api/rooms", { language: "fr-CA" });
+      assert.equal(frRoom.status, 201);
+      const frCode = frRoom.json.code;
+      assert.equal((await request(port, "POST", `/api/rooms/${frCode}/join`, { language: "fr_CA" })).status, 409, "fr + fr rejected");
+      const enGuest = await request(port, "POST", `/api/rooms/${frCode}/join`, { language: "en" });
+      assert.equal(enGuest.status, 200);
+      assert.equal(enGuest.json.partnerLanguage, "fr");
+      const frHost = openStream(port, `/api/rooms/${frCode}/events?pid=${frRoom.json.pid}`);
+      await frHost.ready;
+      await frHost.next((e) => e.t === "ready" && e.partnerLanguage === "en");
+      const sent = await request(port, "POST", `/api/rooms/${frCode}/messages`, { pid: frRoom.json.pid, text: "Où est le disjoncteur?" });
+      assert.equal(sent.status, 202);
+      frHost.close();
+
+      const esRoom = await request(port, "POST", "/api/rooms", { language: "es" });
+      const frJoin = await request(port, "POST", `/api/rooms/${esRoom.json.code}/join`, { language: "fr" });
+      assert.equal(frJoin.status, 200);
+      assert.equal(frJoin.json.partnerLanguage, "es");
+    }
 
     const created = await request(port, "POST", "/api/rooms", { language: "en" });
     assert.equal(created.status, 201);

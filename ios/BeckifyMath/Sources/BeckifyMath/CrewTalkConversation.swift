@@ -3,49 +3,98 @@ import Foundation
 /// Conversation Mode and device linking. Two people, two languages, one translator each.
 ///
 /// Each person picks a character who speaks *their own* language, so they hear the
-/// other person's words in a familiar voice: Spanish listeners get Tito or Lupita,
-/// English listeners get Bodie, Junie, Pearl, or Sloane. Pure logic only, so it runs
-/// under `swift test` on Linux.
+/// other person's words in a familiar voice: Spanish listeners get Tito, Lupita or Humberto,
+/// French listeners get Mathieu or Steve, English listeners get Bodie, Junie, Pearl, Sloane
+/// and the rest. Pure logic only, so it runs under `swift test` on Linux.
+///
+/// Three languages means the translation direction depends on *both* people: use
+/// `direction(from:to:)` / `route(from:to:)`, never a one-language lookup.
 public enum CrewTalkConversationLanguage: String, CaseIterable, Codable, Sendable {
     case english = "en"
     case spanish = "es"
-
-    public var other: CrewTalkConversationLanguage {
-        self == .english ? .spanish : .english
-    }
+    /// Canadian French (Québécois / Montréal).
+    case french = "fr"
 
     /// Label shown on the person's side of the screen.
     public var label: String {
         switch self {
         case .english: return "English"
         case .spanish: return "Español"
+        case .french: return "Français"
         }
     }
 
-    /// Direction when this person is the one speaking.
-    public var speakingDirection: SpanishTranslateDirection {
+    /// Direction used for *this person's own speech*: the Speech locale and the
+    /// "nothing to translate" / "speech unavailable" messages. It depends only on the
+    /// language being spoken (English reuses `.englishToSpanish`; its source is English).
+    /// Never use it to pick the translate request; that needs the listener too.
+    public var speechDirection: SpanishTranslateDirection {
         switch self {
         case .english: return .englishToSpanish
         case .spanish: return .spanishToEnglish
+        case .french: return .frenchToEnglish
         }
+    }
+
+    /// The single `/api/translate` direction when this person speaks and `listener` hears,
+    /// or nil when there is no direct server route: same language, or Spanish <-> French.
+    /// Use `route(to:)` to get the two-hop path for Spanish <-> French.
+    public func direction(to listener: CrewTalkConversationLanguage) -> SpanishTranslateDirection? {
+        switch (self, listener) {
+        case (.english, .spanish): return .englishToSpanish
+        case (.spanish, .english): return .spanishToEnglish
+        case (.english, .french): return .englishToFrench
+        case (.french, .english): return .frenchToEnglish
+        default: return nil
+        }
+    }
+
+    /// Pair-aware direction: `CrewTalkConversationLanguage.direction(from:to:)`.
+    public static func direction(
+        from speaker: CrewTalkConversationLanguage,
+        to listener: CrewTalkConversationLanguage
+    ) -> SpanishTranslateDirection? {
+        speaker.direction(to: listener)
+    }
+
+    /// The translate calls needed to carry this person's words to `listener`.
+    /// One call when English is on either end; two calls through English for Spanish <-> French
+    /// (the server has no direct es <-> fr direction). Nil when both speak the same language.
+    public func route(to listener: CrewTalkConversationLanguage) -> CrewTalkTranslationRoute? {
+        guard self != listener else { return nil }
+        if let direct = direction(to: listener) { return CrewTalkTranslationRoute(steps: [direct]) }
+        guard let toEnglish = direction(to: .english), let fromEnglish = CrewTalkConversationLanguage.english.direction(to: listener) else {
+            return nil
+        }
+        return CrewTalkTranslationRoute(steps: [toEnglish, fromEnglish])
+    }
+
+    public static func route(
+        from speaker: CrewTalkConversationLanguage,
+        to listener: CrewTalkConversationLanguage
+    ) -> CrewTalkTranslationRoute? {
+        speaker.route(to: listener)
     }
 
     /// Characters who speak this language, for the person who *listens* in it.
     public var roster: [CrewTalkMember] {
-        switch self {
-        case .english: return CrewTalkMember.roster(for: .spanishToEnglish)
-        case .spanish: return CrewTalkMember.roster(for: .englishToSpanish)
-        }
+        CrewTalkMember.roster(for: listenerRosterDirection)
     }
 
     public var defaultCrew: CrewTalkMember {
+        CrewTalkMember.defaultMember(for: listenerRosterDirection)
+    }
+
+    /// The direction whose output language is this one (a person hears in their own language).
+    private var listenerRosterDirection: SpanishTranslateDirection {
         switch self {
-        case .english: return CrewTalkMember.defaultMember(for: .spanishToEnglish)
-        case .spanish: return CrewTalkMember.defaultMember(for: .englishToSpanish)
+        case .english: return .spanishToEnglish
+        case .spanish: return .englishToSpanish
+        case .french: return .englishToFrench
         }
     }
 
-    /// `en`, `en-US`, `es_MX`, and so on. Anything else is nil.
+    /// `en`, `en-US`, `es_MX`, `fr-CA`, and so on. Anything else is nil.
     public static func parse(_ raw: String?) -> CrewTalkConversationLanguage? {
         let folded = (raw ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -60,6 +109,18 @@ public enum CrewTalkConversationLanguage: String, CaseIterable, Codable, Sendabl
         if let crew, roster.contains(crew) { return crew }
         return defaultCrew
     }
+}
+
+/// The `/api/translate` calls that carry one person's words to the other. `steps` run in order;
+/// each step's output is the next step's input. Two steps always pivot through English.
+public struct CrewTalkTranslationRoute: Equatable, Sendable {
+    public var steps: [SpanishTranslateDirection]
+
+    public init(steps: [SpanishTranslateDirection]) {
+        self.steps = steps
+    }
+
+    public var isViaEnglish: Bool { steps.count > 1 }
 }
 
 /// What the listener sees and hears for one translated line.
@@ -78,31 +139,53 @@ public struct CrewTalkConversationLines: Equatable, Sendable {
 public enum CrewTalkConversation {
     /// Build the listener's line from the speaker's words and the API translation.
     /// The listener's character does the dialect rewrite, exactly as on the main Crew Talk screen.
+    ///
+    /// `translation` is already in the listener's language. For Spanish <-> French the translation
+    /// went through English; pass that middle English as `englishPivot` so the listener's character
+    /// can still rewrite from English (Tito's templates, Mathieu / Steve have none).
     public static func lines(
         sourceText: String,
         translation: String,
+        englishPivot: String? = nil,
         from speakerLanguage: CrewTalkConversationLanguage,
+        to listenerLanguage: CrewTalkConversationLanguage,
         listenerCrew: CrewTalkMember
     ) -> CrewTalkConversationLines {
         let source = sourceText.trimmingCharacters(in: .whitespacesAndNewlines)
         let translated = translation.trimmingCharacters(in: .whitespacesAndNewlines)
-        let crew = speakerLanguage.other.resolvedCrew(listenerCrew)
-        let direction = speakerLanguage.speakingDirection
-        let english = speakerLanguage == .english ? source : translated
-        let spanish = speakerLanguage == .english ? translated : source
+        let crew = listenerLanguage.resolvedCrew(listenerCrew)
+
+        let direction: SpanishTranslateDirection
+        let english: String
+        let other: String
+        switch listenerLanguage {
+        case .english:
+            // The helpers' "spanish" slot is the non-English line, whichever language it is.
+            direction = speakerLanguage == .french ? .frenchToEnglish : .spanishToEnglish
+            english = translated
+            other = source
+        case .spanish, .french:
+            direction = listenerLanguage == .french ? .englishToFrench : .englishToSpanish
+            if speakerLanguage == .english {
+                english = source
+            } else {
+                english = (englishPivot ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            other = translated
+        }
 
         let shown = SpanishTranslatorAPI.spokenAnswerForDock(
             crew: crew,
             direction: direction,
             english: english,
-            spanish: spanish,
+            spanish: other,
             fallback: translated
         )
         let spoken = SpanishTranslatorAPI.lineToSpeak(
             crew: crew,
             direction: direction,
             english: english,
-            spanish: spanish,
+            spanish: other,
             fallback: translated
         )
         let display = SpanishTranslatorAPI.displayText(shown)
@@ -125,7 +208,8 @@ public struct CrewTalkSeat: Equatable, Sendable {
     }
 }
 
-/// Two people sharing one phone. Seat 0 speaks English, seat 1 speaks Spanish.
+/// Two people sharing one phone. Each seat picks its own language; the two seats never share one.
+/// By default seat 0 speaks English and seat 1 speaks Spanish.
 /// The listener's character voices each line, then the turn passes.
 public struct CrewTalkLocalConversation: Equatable, Sendable {
     public private(set) var seats: [CrewTalkSeat]
@@ -139,8 +223,24 @@ public struct CrewTalkLocalConversation: Equatable, Sendable {
         self.speakerIndex = 0
     }
 
+    /// Explicit seats. If both ask for the same language, seat 1 moves to the first other language.
+    public init(first: CrewTalkSeat, second: CrewTalkSeat) {
+        var second = second
+        if second.language == first.language {
+            let alternative = CrewTalkConversationLanguage.allCases.first { $0 != first.language } ?? .spanish
+            second = CrewTalkSeat(language: alternative, crew: nil)
+        }
+        self.seats = [first, second]
+        self.speakerIndex = 0
+    }
+
     public var speaker: CrewTalkSeat { seats[speakerIndex] }
     public var listener: CrewTalkSeat { seats[1 - speakerIndex] }
+
+    /// The same two seats with the turn back on seat 0.
+    public var restarted: CrewTalkLocalConversation {
+        CrewTalkLocalConversation(first: seats[0], second: seats[1])
+    }
 
     /// Returns false when the character does not speak that seat's language.
     @discardableResult
@@ -149,6 +249,22 @@ public struct CrewTalkLocalConversation: Equatable, Sendable {
             return false
         }
         seats[index].crew = crew
+        return true
+    }
+
+    /// Give a seat a language. If the other seat already has it, the other seat takes this seat's
+    /// old language (a swap), so the seats never share a language. Characters that do not speak
+    /// the new language snap to that language's default. Returns false for a bad seat index.
+    @discardableResult
+    public mutating func setLanguage(_ language: CrewTalkConversationLanguage, forSeat index: Int) -> Bool {
+        guard seats.indices.contains(index) else { return false }
+        let previous = seats[index].language
+        guard previous != language else { return true }
+        let otherIndex = 1 - index
+        if seats[otherIndex].language == language {
+            seats[otherIndex] = CrewTalkSeat(language: previous, crew: seats[otherIndex].crew)
+        }
+        seats[index] = CrewTalkSeat(language: language, crew: seats[index].crew)
         return true
     }
 

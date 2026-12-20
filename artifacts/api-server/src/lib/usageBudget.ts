@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from "node:crypto";
 import { logger } from "./logger.js";
 
 /** Rolling window for every AI meter. Not a login. Keyed by client address. */
@@ -145,6 +146,25 @@ export function assertNotTruncated(reason: string | null | undefined): void {
   if (reason === "length" || reason === "max_tokens") throw new OutputTruncatedError();
 }
 
+/**
+ * Keyed so a log line cannot be reversed by hashing the small IPv4 space.
+ * `AI_USAGE_LOG_SALT` pins the key across restarts and instances (log correlation);
+ * otherwise a random per-process key is used, so hashes only match within one process.
+ * Never hardcode a secret here.
+ */
+const LOG_KEY_SALT: string = process.env.AI_USAGE_LOG_SALT?.trim() || randomBytes(32).toString("hex");
+
+/**
+ * What goes in the logs instead of a client address: 16 hex chars of HMAC-SHA256.
+ * Stable for one input, so one client's requests still correlate. Budget buckets
+ * (`windowKey`) keep using the raw key; this is only for log output.
+ */
+export function hashClientKeyForLog(clientKey: string | undefined): string {
+  const key = (clientKey ?? "").trim();
+  if (!key || key === "unknown") return "unknown";
+  return createHmac("sha256", LOG_KEY_SALT).update(key).digest("hex").slice(0, 16);
+}
+
 export function logAIUsage(fields: {
   route: string;
   kind: AIBudgetKind | "speak" | "translate" | "review";
@@ -160,7 +180,7 @@ export function logAIUsage(fields: {
     kind: fields.kind,
     outcome: fields.outcome,
     units: fields.units ?? 0,
-    clientKey: fields.clientKey ?? "unknown",
+    clientKey: hashClientKeyForLog(fields.clientKey),
     model: fields.model,
     status: fields.status,
   });

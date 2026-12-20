@@ -72,13 +72,10 @@ private struct CrewTalkConversationSetup: View {
                 Text("Pass it back and forth. The translator reads each line out loud, then it's the other person's turn.")
                     .font(Theme.TypeRole.help)
                     .foregroundStyle(Theme.muted)
-                seatPicker(title: "English speaker hears", language: .english, seat: 0)
-                seatPicker(title: "Español: escucha a", language: .spanish, seat: 1)
+                seatPicker(title: "Person 1 speaks", seat: 0)
+                seatPicker(title: "Person 2 speaks", seat: 1)
                 Button {
-                    model.startLocal(
-                        englishCrew: model.localTalk.seats[0].crew,
-                        spanishCrew: model.localTalk.seats[1].crew
-                    )
+                    model.startLocal()
                 } label: {
                     Label("Start", systemImage: "person.2.wave.2.fill")
                         .font(.system(.headline, design: .rounded, weight: .semibold))
@@ -91,9 +88,24 @@ private struct CrewTalkConversationSetup: View {
         }
     }
 
-    private func seatPicker(title: String, language: CrewTalkConversationLanguage, seat: Int) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+    /// Each seat picks its own language, then the translator it hears. The seats never share a language.
+    private func seatPicker(title: String, seat: Int) -> some View {
+        let language = model.localTalk.seats[seat].language
+        return VStack(alignment: .leading, spacing: 6) {
             Text(title)
+                .font(Theme.TypeRole.fieldLabel)
+                .foregroundStyle(Theme.muted)
+            Picker(title, selection: Binding(
+                get: { model.localTalk.seats[seat].language },
+                set: { model.setLocalLanguage($0, seat: seat) }
+            )) {
+                ForEach(CrewTalkConversationLanguage.allCases, id: \.rawValue) { option in
+                    Text(option.label).tag(option)
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("crewTalk.conversation.seat\(seat)Language")
+            Text("Hears (\(language.label))")
                 .font(Theme.TypeRole.fieldLabel)
                 .foregroundStyle(Theme.muted)
             CrewTalkCrewChips(
