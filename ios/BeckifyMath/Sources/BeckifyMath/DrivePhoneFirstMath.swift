@@ -16,6 +16,12 @@ import Foundation
 
 /// Time-cost of speed over a fixed 100-unit leg, the math behind Beckify's
 /// Ground Speed feature, finished here as Drive's diminishing-return gauge.
+///
+/// The formulas themselves are `GroundSpeedMath`'s — one implementation for
+/// the whole app (the #550 salvage put the same math in the tile layer;
+/// the #552 rebase unified on delegating here rather than keeping a second
+/// copy). What this type adds is Drive's presentation policy: the minimum
+/// speed the gauge shows at all, and the gauge's full-scale anchor.
 public enum DiminishingReturnMath {
     /// Below this speed (display units per hour) the gauge is blank: the
     /// saving is enormous and meaningless in a parking lot.
@@ -24,18 +30,16 @@ public enum DiminishingReturnMath {
     /// Minutes to cover 100 units at `speed` (units per hour).
     /// 100 km at 50 km/h is 120 minutes; 100 mi at 50 mph is 120 minutes.
     public static func paceMinutesPer100(speed: Double) -> Double? {
-        guard speed.isFinite, speed > 0 else { return nil }
-        return 100.0 / speed * 60.0
+        GroundSpeedMath.minutesPer100(speed: speed)
     }
 
     /// Minutes saved over the next 100 units by going `step` faster.
     /// Falls steeply as speed rises — that fall is the whole point.
     public static func minutesSavedPer100(speed: Double, step: Double = 10) -> Double? {
-        guard speed.isFinite, step.isFinite, step > 0, speed >= minimumSpeed else { return nil }
-        guard let now = paceMinutesPer100(speed: speed),
-              let faster = paceMinutesPer100(speed: speed + step) else { return nil }
-        let saved = now - faster
-        return saved > 0 ? saved : nil
+        guard speed.isFinite, speed >= minimumSpeed else { return nil }
+        guard let saved = GroundSpeedMath.marginalMinutesSaved(speed: speed, step: step),
+              saved > 0 else { return nil }
+        return saved
     }
 
     /// Fraction of the gauge to light, against a cited scale: the saving at
@@ -65,13 +69,30 @@ public enum DiminishingReturnMath {
 /// A is calibrated from a measured efficiency when one exists (OBD trip
 /// Wh/mi at a known speed); otherwise the cited defaults are used and the
 /// result rests on defaults. The answer is always an estimate.
+///
+/// Calibration history (Dec 20, 2026, from the #552 CI screenshots): the
+/// first calibration read "Best range speed 11 mph" on the Bolt fixture.
+/// Two inputs were wrong for a driven car. The fixed load was a bare-awake
+/// draw (0.5 kW), which drags the optimum toward parking-lot speeds; a car
+/// being driven with HVAC running draws roughly 2 kW before it moves. And
+/// the calibrated aero coefficient took a *trip average* efficiency —
+/// which includes stops, launches, and drivetrain losses — and attributed
+/// everything above rolling + fixed to drag, implying a drag area no
+/// production car has. The calibrated coefficient is now clamped to the
+/// range real car shapes produce (below), so a trip average can move the
+/// answer within the plausible band but not out of it.
 public enum BestRangeSpeed {
-    /// Fixed electrical load with the car awake and HVAC on low, kW.
-    public static let defaultAccessoryKW = 0.5
+    /// Fixed electrical load of a driven car: awake systems plus HVAC
+    /// actually running (heat or AC), pumps, fans and lights, kW.
+    public static let defaultAccessoryKW = 2.0
     /// Rolling-resistance energy, Wh/km, typical compact EV / small car.
     public static let defaultRollingWhPerKm = 55.0
-    /// Aero coefficient in Wh/km per (km/h)², typical compact car shape.
-    public static let defaultAeroWhPerKmPerKph2 = 0.012
+    /// Aero coefficient in Wh/km per (km/h)², typical compact car shape
+    /// (CdA ≈ 0.68 m²: A = ½·ρ·CdA / 3.6³ ≈ 0.0131 · CdA).
+    public static let defaultAeroWhPerKmPerKph2 = 0.009
+    /// Plausible aero band for production cars, Wh/km per (km/h)²:
+    /// CdA from ≈0.45 m² (sleek sedan) to ≈1.05 m² (large SUV).
+    public static let aeroCoefficientRange = 0.006...0.014
 
     /// Plausible road band for the answer, km/h. Outside it the model is
     /// extrapolating past anything the inputs can support.
@@ -87,9 +108,13 @@ public enum BestRangeSpeed {
         }
     }
 
-    /// Aero coefficient implied by a measured efficiency at a known speed.
-    /// Nil when the measurement cannot support one (too slow, or the fixed
-    /// and rolling terms already meet/exceed the measured total).
+    /// Aero coefficient implied by a measured efficiency at a known speed,
+    /// clamped to `aeroCoefficientRange`: a trip average overstates steady
+    /// drag (stops, launches, drivetrain losses are in it too), so the raw
+    /// residual is evidence about where in the plausible band the car sits,
+    /// not a drag measurement. Nil when the measurement cannot support one
+    /// (too slow, or the fixed and rolling terms already meet/exceed the
+    /// measured total).
     public static func calibratedAeroCoefficient(
         measuredWhPerKm: Double,
         measuredSpeedKph: Double,
@@ -101,7 +126,8 @@ public enum BestRangeSpeed {
         let fixed = 1_000 * accessoryKW / measuredSpeedKph
         let aero = measuredWhPerKm - rollingWhPerKm - fixed
         guard aero > 0 else { return nil }
-        return aero / (measuredSpeedKph * measuredSpeedKph)
+        let raw = aero / (measuredSpeedKph * measuredSpeedKph)
+        return min(max(raw, aeroCoefficientRange.lowerBound), aeroCoefficientRange.upperBound)
     }
 
     /// The range-maximizing speed, or nil when there is no efficiency
@@ -149,12 +175,21 @@ public enum BestRangeSpeed {
 
 /// Exponential smoothing for GPS speed with outlier rejection: a fix that
 /// would need more than `maxAccelMps2` of acceleration from the last
-/// accepted value is treated as GPS noise and dropped, so the hero needle
-/// never jumps 0 → 180 on a bad fix.
+/// accepted *raw* value is treated as GPS noise and dropped, so the hero
+/// needle never jumps 0 → 180 on a bad fix.
+///
+/// The outlier check must compare against the last raw accepted sample,
+/// not the smoothed value (Codex P2 on #552): the filter's lag otherwise
+/// counts as apparent acceleration, so under sustained real acceleration
+/// (0, 4, 8, 12 m/s at 1 s spacing — a constant 4 m/s²) later valid
+/// samples get rejected for "accelerating" away from the lagging average.
 public struct GPSSpeedSmoother: Equatable, Sendable {
     public let alpha: Double
     public let maxAccelMps2: Double
     public private(set) var smoothedMps: Double?
+    /// Last raw sample that passed the outlier check; the reference for
+    /// the next sample's apparent acceleration.
+    private var lastAcceptedRawMps: Double?
     private var lastAcceptedAt: TimeInterval?
 
     public init(alpha: Double = 0.35, maxAccelMps2: Double = 8) {
@@ -167,22 +202,25 @@ public struct GPSSpeedSmoother: Equatable, Sendable {
     @discardableResult
     public mutating func add(speedMps: Double, at time: TimeInterval) -> Double? {
         guard speedMps.isFinite, speedMps >= 0, time.isFinite else { return nil }
-        guard let current = smoothedMps, let lastAt = lastAcceptedAt else {
+        guard let current = smoothedMps, let lastRaw = lastAcceptedRawMps, let lastAt = lastAcceptedAt else {
             smoothedMps = speedMps
+            lastAcceptedRawMps = speedMps
             lastAcceptedAt = time
             return smoothedMps
         }
         let dt = time - lastAt
         guard dt > 0 else { return nil }
-        let accel = abs(speedMps - current) / dt
+        let accel = abs(speedMps - lastRaw) / dt
         guard accel <= maxAccelMps2 else { return nil }
         smoothedMps = current + alpha * (speedMps - current)
+        lastAcceptedRawMps = speedMps
         lastAcceptedAt = time
         return smoothedMps
     }
 
     public mutating func reset() {
         smoothedMps = nil
+        lastAcceptedRawMps = nil
         lastAcceptedAt = nil
     }
 }
@@ -226,9 +264,17 @@ public enum DriveGeoMath {
 }
 
 /// Trip computer fed by GPS fixes: distance by haversine, moving time,
-/// average moving speed, and top speed. Fixes closer than the GPS noise
-/// floor (5 m) or implying impossible speed (> 400 km/h) are ignored, so
-/// a parked car does not accumulate wander distance.
+/// average moving speed, and top speed.
+///
+/// The accumulation anchor only advances when a leg is counted (or when a
+/// fix teleports, below). Fixes closer than the GPS noise floor (5 m) do
+/// NOT move the anchor (Codex P2 on #552): advancing it unconditionally
+/// discarded every leg of a slow trip — at 14.4 km/h with 1 Hz fixes,
+/// each 4 m leg fell under the floor and a minute of driving recorded
+/// zero distance. With the anchor held, displacement accumulates until
+/// it clears the floor and the whole leg counts, time included. Parked
+/// wander still records nothing: drift legs that eventually clear 5 m
+/// imply under 2 km/h and are re-anchored without counting.
 public struct GPSTripAccumulator: Equatable, Sendable {
     public private(set) var distanceKm = 0.0
     public private(set) var movingSeconds = 0.0
@@ -247,23 +293,35 @@ public struct GPSTripAccumulator: Equatable, Sendable {
     /// Feed one fix. `speedKph` is the fix's own speed when the receiver
     /// reports one; pass nil to derive it from position and time.
     public mutating func add(latitude: Double, longitude: Double, speedKph: Double?, at time: TimeInterval) {
-        defer {
+        guard let anchorLat = lastLat, let anchorLon = lastLon, let anchorTime = lastTime else {
             lastLat = latitude
             lastLon = longitude
             lastTime = time
+            return
         }
-        guard let lastLat, let lastLon, let lastTime else { return }
-        guard let legKm = DriveGeoMath.distanceKm(lat1: lastLat, lon1: lastLon, lat2: latitude, lon2: longitude) else { return }
-        let dt = time - lastTime
-        guard dt > 0, legKm >= 0.005 else { return }
+        guard let legKm = DriveGeoMath.distanceKm(lat1: anchorLat, lon1: anchorLon, lat2: latitude, lon2: longitude) else { return }
+        let dt = time - anchorTime
+        guard dt > 0 else { return }
+        // Sub-threshold displacement: hold the anchor and let it build.
+        guard legKm >= 0.005 else { return }
         let legSpeedKph = legKm / (dt / 3_600)
-        guard legSpeedKph <= 400 else { return }
+        guard legSpeedKph <= 400, legSpeedKph >= 2 else {
+            // A teleport (> 400 km/h) or parked drift (< 2 km/h): this fix
+            // becomes the new anchor, but nothing is counted for the leg.
+            lastLat = latitude
+            lastLon = longitude
+            lastTime = time
+            return
+        }
         distanceKm += legKm
         let speed = speedKph.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil } ?? legSpeedKph
         if speed >= 2 {
             movingSeconds += dt
             maxSpeedKph = max(maxSpeedKph ?? 0, speed)
         }
+        lastLat = latitude
+        lastLon = longitude
+        lastTime = time
     }
 
     public mutating func reset() {

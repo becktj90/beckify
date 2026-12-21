@@ -782,7 +782,7 @@ struct CarPlayTilesPreview: View {
         ("PHONE ONLY · Live · Any car", DriveCarPlayTileInputs(
             layout: .evStandard, speedKph: 96.6, speedSource: "GPS",
             tripKm: 23.4, maxSpeedKph: 112, avgSpeedKph: 54,
-            headingDegrees: 128, altitudeMeters: 312, gradePercent: 2.4, combinedG: 0.18
+            gradePercent: 2.4, altitudeMeters: 312, headingDegrees: 128, gForce: 0.18
         )),
     ]
 

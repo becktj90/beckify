@@ -25,9 +25,9 @@ final class DriveCarPlayTileMathTests: XCTestCase {
         let tiles = DriveCarPlayTiles.make(boltDriving(), units: us)
         XCTAssertEqual(
             tiles.map(\.kind),
-            [.charge, .speed, .returns, .power, .range, .flow, .efficiency, .packTemp, .weatherRange, .skill, .pace, .grade, .gForce]
+            [.charge, .speed, .diminishingReturn, .power, .range, .flow, .efficiency, .packTemp, .weatherRange, .skill, .pace, .grade, .gForce]
         )
-        XCTAssertEqual(Array(tiles.prefix(8).map(\.kind)), [.charge, .speed, .returns, .power, .range, .flow, .efficiency, .packTemp])
+        XCTAssertEqual(Array(tiles.prefix(8).map(\.kind)), [.charge, .speed, .diminishingReturn, .power, .range, .flow, .efficiency, .packTemp])
     }
 
     func testRegenRingUsesRegenScore() {
@@ -161,7 +161,7 @@ final class DriveCarPlayTileMathTests: XCTestCase {
         let range = tiles.first { $0.kind == .range }
         XCTAssertEqual(range?.note, "Set pack and Wh/mi")
         XCTAssertEqual(tiles.first { $0.kind == .speed }?.spoken, "Speed, not read")
-        XCTAssertEqual(tiles.first { $0.kind == .returns }?.note, "Need speed")
+        XCTAssertEqual(tiles.first { $0.kind == .diminishingReturn }?.note, "Need speed")
     }
 
     func testNonFiniteReadingsAreTreatedAsMissing() {
@@ -202,7 +202,7 @@ final class DriveCarPlayTileMathTests: XCTestCase {
             coolantC: 91, fuelPercent: 63, moduleVolts: 14.3, ambientC: 9
         )
         let tiles = DriveCarPlayTiles.make(input, units: us)
-        XCTAssertEqual(tiles.map(\.kind), [.speed, .returns, .rpm, .coolant, .fuel, .moduleVolts, .ambient, .skill, .pace, .grade, .gForce])
+        XCTAssertEqual(tiles.map(\.kind), [.speed, .diminishingReturn, .rpm, .coolant, .fuel, .moduleVolts, .ambient, .skill, .pace, .grade, .gForce])
         XCTAssertEqual(tiles[0].note, "GPS")
         XCTAssertEqual(tiles[2].value, "2430")
         XCTAssertEqual(tiles[2].gauge, .arc(fraction: 2_430.0 / 8_000.0))
@@ -218,7 +218,7 @@ final class DriveCarPlayTileMathTests: XCTestCase {
     func testStandardEVLayout() {
         let input = DriveCarPlayTileInputs(layout: .evStandard, speedKph: 50, moduleVolts: 11.8, ambientC: 9)
         let tiles = DriveCarPlayTiles.make(input, units: us)
-        XCTAssertEqual(tiles.map(\.kind), [.speed, .returns, .moduleVolts, .ambient, .skill, .pace, .grade, .gForce])
+        XCTAssertEqual(tiles.map(\.kind), [.speed, .diminishingReturn, .moduleVolts, .ambient, .skill, .pace, .grade, .gForce])
         XCTAssertEqual(tiles[2].tone, .critical)
         if case let .bar(fraction)? = tiles[2].gauge {
             XCTAssertEqual(fraction, 0.2, accuracy: 1e-9)
@@ -242,11 +242,11 @@ final class DriveCarPlayTileMathTests: XCTestCase {
         let tiles = Dictionary(uniqueKeysWithValues: DriveCarPlayTiles.make(boltDriving(), units: us).map { ($0.kind, $0) })
         let speed = us.speed(fromKph: 96.56)
         let saved = GroundSpeedMath.marginalMinutesSaved(speed: speed) ?? 0
-        XCTAssertEqual(tiles[.returns]?.value, String(format: "%.1f", saved))
-        XCTAssertEqual(tiles[.returns]?.unit, "min")
-        XCTAssertEqual(tiles[.returns]?.title, "Next +10")
+        XCTAssertEqual(tiles[.diminishingReturn]?.value, String(format: "%.1f", saved))
+        XCTAssertEqual(tiles[.diminishingReturn]?.unit, "min")
+        XCTAssertEqual(tiles[.diminishingReturn]?.title, "Next +10")
         XCTAssertEqual(
-            tiles[.returns]?.gauge,
+            tiles[.diminishingReturn]?.gauge,
             .arc(fraction: GroundSpeedMath.marginalGaugeFill(speed: speed, system: .us))
         )
         let per100 = GroundSpeedMath.minutesPer100(speed: speed) ?? 0
@@ -256,22 +256,22 @@ final class DriveCarPlayTileMathTests: XCTestCase {
         var faster = boltDriving()
         faster.speedKph = 128.75
         let fastFill: Double
-        if case let .arc(fraction)? = DriveCarPlayTiles.returns(faster, units: us).gauge {
+        if case let .arc(fraction)? = DriveCarPlayTiles.diminishingReturn(faster, units: us).gauge {
             fastFill = fraction
         } else {
-            return XCTFail("returns gauge should be an arc")
+            return XCTFail("diminishing-return gauge should be an arc")
         }
-        if case let .arc(slowFill)? = tiles[.returns]?.gauge {
+        if case let .arc(slowFill)? = tiles[.diminishingReturn]?.gauge {
             XCTAssertLessThan(fastFill, slowFill)
         }
-        XCTAssertEqual(DriveCarPlayTiles.readouts(.returns, boltDriving(), units: us).map(\.label), ["PACE", "−10 COSTS", "RANGE HRS"])
+        XCTAssertEqual(DriveCarPlayTiles.readouts(.diminishingReturn, boltDriving(), units: us).map(\.label), ["PACE", "−10 COSTS", "RANGE HRS"])
     }
 
     func testReturnsStayBlankBelowEstimableSpeed() {
         var input = boltDriving()
         input.speedKph = 2
-        XCTAssertNil(DriveCarPlayTiles.returns(input, units: us).gauge)
-        XCTAssertEqual(DriveCarPlayTiles.returns(input, units: us).note, "Need speed")
+        XCTAssertNil(DriveCarPlayTiles.diminishingReturn(input, units: us).gauge)
+        XCTAssertEqual(DriveCarPlayTiles.diminishingReturn(input, units: us).note, "Need speed")
         XCTAssertNil(DriveCarPlayTiles.pace(input, units: us).gauge)
     }
 

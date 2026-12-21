@@ -38,9 +38,13 @@ final class DrivePhoneFirstMathTests: XCTestCase {
     // MARK: Best range speed
 
     func testBestRangeSpeedFromDefaults() {
+        // Recalibrated Dec 20, 2026: with a driven car's fixed load (2 kW)
+        // and a compact-car aero term, the defaults optimum is a usable
+        // road speed — (1000·2 / (2·0.009))^(1/3) ≈ 48 km/h — not the
+        // 27.5 km/h the bare-awake 0.5 kW load produced.
         let estimate = BestRangeSpeed.estimate(planningWhPerKm: 180)
         XCTAssertNotNil(estimate)
-        XCTAssertEqual(estimate?.speedKph ?? -1, 27.5, accuracy: 1.5)
+        XCTAssertEqual(estimate?.speedKph ?? -1, 48.1, accuracy: 2.0)
         XCTAssertEqual(estimate?.usesDefaults, true)
     }
 
@@ -50,7 +54,23 @@ final class DrivePhoneFirstMathTests: XCTestCase {
         let estimate = BestRangeSpeed.estimate(measuredWhPerKm: 180, measuredSpeedKph: 96.6)
         XCTAssertNotNil(estimate)
         XCTAssertEqual(estimate?.usesDefaults, false)
-        XCTAssertEqual(estimate?.speedKph ?? -1, 26.9, accuracy: 2.0)
+        XCTAssertEqual(estimate?.speedKph ?? -1, 44.7, accuracy: 2.0)
+    }
+
+    func testBestRangeSpeedCalibrationClampsImplausibleAero() {
+        // The Bolt fixture that read 11 mph in the #552 CI screenshots:
+        // 290 Wh/mi (180 Wh/km) as a trip average at 54 km/h implies a raw
+        // aero coefficient of 0.030 — a drag area no production car has.
+        // Clamped to the plausible band, the optimum is ≈ 41.5 km/h.
+        let estimate = BestRangeSpeed.estimate(measuredWhPerKm: 290 / DriveUnitPreference.kmPerMile, measuredSpeedKph: 54)
+        XCTAssertNotNil(estimate)
+        XCTAssertEqual(estimate?.usesDefaults, false)
+        XCTAssertEqual(estimate?.speedKph ?? -1, 41.5, accuracy: 2.0)
+        XCTAssertEqual(
+            BestRangeSpeed.calibratedAeroCoefficient(measuredWhPerKm: 290 / DriveUnitPreference.kmPerMile, measuredSpeedKph: 54) ?? -1,
+            BestRangeSpeed.aeroCoefficientRange.upperBound,
+            accuracy: 0.0001
+        )
     }
 
     func testBestRangeSpeedNeedsSomeEfficiencyFigure() {
@@ -76,6 +96,17 @@ final class DrivePhoneFirstMathTests: XCTestCase {
         let next = smoother.add(speedMps: 14, at: 3)
         XCTAssertNotNil(next)
         XCTAssertTrue((next ?? 0) > 10 && (next ?? 99) < 14)
+    }
+
+    func testGPSSmootherAcceptsSustainedAcceleration() {
+        // Codex P2 on #552: constant 4 m/s^2 (0, 4, 8, 12 m/s at 1 s
+        // spacing) must not trip the outlier check. Against the lagging
+        // smoothed value the 12 m/s sample looked like 8.3 m/s^2 and was
+        // rejected; against the last raw accepted sample it is 4 m/s^2.
+        var smoother = GPSSpeedSmoother()
+        for (index, raw) in [0.0, 4.0, 8.0, 12.0].enumerated() {
+            XCTAssertNotNil(smoother.add(speedMps: raw, at: TimeInterval(index)), "sample \(raw) m/s rejected")
+        }
     }
 
     func testGradeMath() {
@@ -109,6 +140,25 @@ final class DrivePhoneFirstMathTests: XCTestCase {
         trip.add(latitude: 28.00001, longitude: -80.60001, speedKph: 0, at: 10)
         XCTAssertEqual(trip.distanceKm, 0, accuracy: 0.0001)
         XCTAssertNil(trip.averageMovingSpeedKph)
+    }
+
+    func testTripAccumulatorCountsSlowMovement() {
+        // Codex P2 on #552: 1 Hz fixes 4 m apart at 14.4 km/h. Each leg is
+        // under the 5 m noise floor, but with the anchor held the
+        // displacement accumulates: 60 s of it is a 240 m trip, not zero.
+        var trip = GPSTripAccumulator()
+        let metersPerDegreeLon = 111_320.0
+        for second in 0...60 {
+            trip.add(
+                latitude: 0,
+                longitude: Double(second) * 4.0 / metersPerDegreeLon,
+                speedKph: nil,
+                at: TimeInterval(second)
+            )
+        }
+        XCTAssertEqual(trip.distanceKm, 0.240, accuracy: 0.01)
+        XCTAssertEqual(trip.averageMovingSpeedKph ?? -1, 14.4, accuracy: 1.0)
+        XCTAssertEqual(trip.maxSpeedKph ?? -1, 14.4, accuracy: 1.0)
     }
 
     // MARK: Tile planner
@@ -148,7 +198,7 @@ final class DrivePhoneFirstMathTests: XCTestCase {
             layout: .evStandard,
             speedKph: 96.6, speedSource: "GPS",
             tripKm: 23.4, maxSpeedKph: 112, avgSpeedKph: 54,
-            headingDegrees: 128, altitudeMeters: 312, gradePercent: 2.4, combinedG: 0.18
+            gradePercent: 2.4, altitudeMeters: 312, headingDegrees: 128, gForce: 0.18
         )
     }
 
@@ -183,13 +233,39 @@ final class DrivePhoneFirstMathTests: XCTestCase {
     func testPhoneFirstBestRangeSpeedTileIsEstimate() {
         var input = phoneOnlyInput()
         input.whPerMile = 290
-        input.planningUsesDefaults = true
+        input.efficiencyUsesDefaults = true
         let tiles = DriveCarPlayTiles.makePhoneFirst(input, units: us)
         let tile = tiles.first { $0.kind == .bestRangeSpeed }
         XCTAssertNotNil(tile)
         XCTAssertEqual(tile?.isEstimate, true)
-        // Defaults optimum is about 27.5 km/h, about 17 mph.
-        XCTAssertEqual(tile?.value, "17")
+        // Recalibrated defaults optimum is about 48 km/h, about 30 mph.
+        XCTAssertEqual(tile?.value, "30")
+    }
+
+    func testBestRangeSpeedTileCalibratesFromMeasuredEfficiencyDespiteDefaultPack() {
+        // Codex P2 on #552: the pack size still coming from the profile
+        // defaults (planningUsesDefaults) must not discard a measured
+        // Wh/mi. 290 Wh/mi measured at a 54 km/h trip average calibrates
+        // (aero clamped to the plausible band) to about 41.5 km/h, 26 mph —
+        // not the defaults answer and not the old 11 mph.
+        var input = phoneOnlyInput()
+        input.whPerMile = 290
+        input.planningUsesDefaults = true
+        input.efficiencyUsesDefaults = false
+        let tiles = DriveCarPlayTiles.makePhoneFirst(input, units: us)
+        let tile = tiles.first { $0.kind == .bestRangeSpeed }
+        XCTAssertNotNil(tile)
+        XCTAssertEqual(tile?.value, "26")
+    }
+
+    func testPhoneFirstAltitudeUsesAltitudePreferenceNotTemperature() {
+        // Codex P2 on #552: UK units pair mph with Celsius. Altitude
+        // follows the speed unit (feet with mph), so 312 m reads 1024 ft —
+        // the temperature-derived code read 312 m.
+        let uk = DriveUnitPreference.systemDefault(measurementSystem: "uk")
+        let tiles = DriveCarPlayTiles.makePhoneFirst(phoneOnlyInput(), units: uk)
+        XCTAssertEqual(tiles.first { $0.kind == .altitude }?.value, "1024")
+        XCTAssertEqual(tiles.first { $0.kind == .altitude }?.unit, "ft")
     }
 
     func testPhoneFirstReadingsLeadWithPhoneSection() {

@@ -182,6 +182,12 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
     public var motorTempC: Double?
     /// True when range uses the profile's published pack size or Wh/mi.
     public var planningUsesDefaults: Bool
+    /// True when the Wh/mi itself is the profile's published figure rather
+    /// than typed or measured this trip. Tracked separately from
+    /// `planningUsesDefaults` (which also fires for a defaulted pack size)
+    /// so best-range-speed calibration can use a measured efficiency even
+    /// when the pack size is still a default (Codex P2 on #552).
+    public var efficiencyUsesDefaults: Bool
     /// Range band ends, miles: planning efficiency vs. this trip's measured one.
     public var rangeLowMiles: Double?
     public var rangeHighMiles: Double?
@@ -240,6 +246,7 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
         regenScore: Double? = nil,
         motorTempC: Double? = nil,
         planningUsesDefaults: Bool = false,
+        efficiencyUsesDefaults: Bool = false,
         rangeLowMiles: Double? = nil,
         rangeHighMiles: Double? = nil,
         driveSkillScore: Double? = nil,
@@ -289,6 +296,7 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
         self.regenScore = regenScore
         self.motorTempC = motorTempC
         self.planningUsesDefaults = planningUsesDefaults
+        self.efficiencyUsesDefaults = efficiencyUsesDefaults
         self.rangeLowMiles = rangeLowMiles
         self.rangeHighMiles = rangeHighMiles
         self.driveSkillScore = driveSkillScore
@@ -528,13 +536,15 @@ public enum DriveCarPlayTiles {
 
     /// Spec item 5: the calculated speed that maximizes range. Estimate
     /// always; absent entirely when no efficiency figure supports it.
+    /// Calibration keys on the efficiency's own provenance
+    /// (`efficiencyUsesDefaults`), not the aggregate planning flag: a
+    /// defaulted pack size must not throw away a measured Wh/mi.
     static func bestRangeSpeed(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
-        let measuredWhPerKm = finite(input.whPerMile).map { $0 / DriveUnitPreference.kmPerMile }
-        let planningWhPerKm = input.planningUsesDefaults ? measuredWhPerKm : nil
+        let whPerKm = finite(input.whPerMile).map { $0 / DriveUnitPreference.kmPerMile }
         guard let estimate = BestRangeSpeed.estimate(
-            measuredWhPerKm: input.planningUsesDefaults ? nil : measuredWhPerKm,
+            measuredWhPerKm: input.efficiencyUsesDefaults ? nil : whPerKm,
             measuredSpeedKph: input.avgSpeedKph,
-            planningWhPerKm: planningWhPerKm
+            planningWhPerKm: input.efficiencyUsesDefaults ? whPerKm : nil
         ) else {
             return notRead(.bestRangeSpeed, title: "Best range speed", symbol: "leaf.fill", estimate: true)
         }
