@@ -367,6 +367,23 @@ xcodebuild \
 
 `ExportOptions.plist` is not in this repo. Create one on the Mac only if you export with `xcodebuild -exportArchive` instead of Organizer. This Linux environment did not run that archive or install the result on a device.
 
+## CarPlay entitlement gate (1.0.8, Drive merge)
+
+The Beckify target signs with `CODE_SIGN_STYLE = Automatic` and, on this branch, carries the `com.apple.developer.carplay-driving-task` entitlement (`Beckify/Beckify.entitlements`). Automatic signing has a silent failure mode here: if the App Store provisioning profile that Xcode or Xcode Cloud (re)generates for `com.beckify.toolbox` does not itself include the CarPlay Driving Task capability, the archive still signs, uploads, and can pass review — but the app never appears in CarPlay. Nothing errors. The App ID capability being enabled in the portal (verified enabled for `com.beckify.toolbox` on 2026-12-20) is necessary but not sufficient; the entitlement has to survive into the shipped profile and binary.
+
+Before archiving **1.0.8**:
+
+- [ ] In the [developer portal](https://developer.apple.com/account/resources/profiles/list), regenerate the App Store provisioning profile for `com.beckify.toolbox` (edit the profile and save it, or create a fresh App Store profile) so it picks up the CarPlay Driving Task capability now enabled on the App ID. If the previous profile predates the capability, automatic signing can keep reusing or regenerating an equivalent profile without the entitlement.
+- [ ] Archive scheme **Beckify** as usual (Xcode Cloud Archive workflow or the Mac fallback above). Do not change `CODE_SIGN_STYLE` or any signing settings for this.
+- [ ] **Verification gate — run before uploading or submitting:** on the Mac, run `ios/scripts/verify_carplay_entitlement.sh` against the archive (it also accepts the exported `.ipa` or the `.app` inside the archive):
+
+  ```bash
+  ios/scripts/verify_carplay_entitlement.sh build/Beckify.xcarchive
+  ```
+
+  The script decodes `embedded.mobileprovision` and reads the entitlements signed into the binary, and exits non-zero unless **both** include `com.apple.developer.carplay-driving-task`. If it fails, do not upload: regenerate the profile per the first step, re-archive, and re-run. A green CI build does not cover this — CI simulator builds are not signed with the App Store profile.
+- [ ] After the gate passes, confirm on a real CarPlay head unit (or the CarPlay simulator with the archived build) that Beckify appears in the CarPlay app list. The entitlement check proves the binary is eligible; only a head unit proves the scenes activate.
+
 ## Remaining steps (Mac + App Store Connect)
 
 **Next binary / App Store upload:** Toolbox `MARKETING_VERSION` (`CFBundleShortVersionString`) is **1.0.7**. `CURRENT_PROJECT_VERSION` (CFBundleVersion) is **324**. Create Connect version **1.0.7** if needed before upload (Connect may still show an older version Trevor created). If TestFlight already has build **≥324**, bump `CURRENT_PROJECT_VERSION` first. **1.0.2** hit **ITMS-90382** on build **230** (~2026-10-01); repo was **1.0.2** / **216**. **1.0 is approved** — that train is closed (**ITMS-90186** / **ITMS-90062**). Transporter rejected **1.0 (121)** for that reason. **1.0.1 is also closed:** App Store Connect rejected **1.0.1 (160)** with **ITMS-90186** (train version '1.0.1' is closed for new build submissions) and **ITMS-90062** (`CFBundleShortVersionString` [1.0.1] must be higher than previously approved [1.0.1]). Bumping the build number alone will not fix that. TestFlight already had **1.0.1 (149)** as of ~2026-09-17/18 (Trevor; this repo did not query App Store Connect). The next Connect upload must be **1.0.7** with build **324**. Archive of **158** and **159** reached “Preparing build for App Store Connect” and failed there. Archives of build **310** on #351/#352/#353 failed at **Preparing build for App Store Connect** because #350 had already uploaded **310**; every Toolbox commit that should archive needs a new `CURRENT_PROJECT_VERSION`. Build **312** was the last **1.0.6** archive number, so **1.0.7** starts at **313**. Xcode Cloud Build and Archive on **174** failed to compile `PhasorImpedanceView.swift` and `PlotChrome.swift` and did not upload. Xcode Cloud Build - iOS on **164** failed to compile `SpectrumPlot.swift` and did not upload. Do not re-upload **1.0.2** builds **≤230** after ITMS-90382, or **160**, **149**, or the stale repo floor **126**. Use **1.0.7 (324)**. Archive the **Beckify** scheme, not BeckifyDrive. Wait **one day** between upload storms (**ITMS-90382**). This repo has no `ci_scripts` / `.xcode-cloud` start-number file.
