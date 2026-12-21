@@ -883,7 +883,7 @@
 				BECFC700000000000000000E /* CrewTalkOnDeviceTranslator.swift in Sources */,
 				BECFC7000000000000000010 /* CrewTalkSubviews.swift in Sources */,
 				BED100000000000000000001 /* DashboardView.swift in Sources */,
-		BED100000000000000000029 /* PhoneFirstDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000058 /* PhoneFirstDashboard.swift */; };
+				BED100000000000000000029 /* PhoneFirstDashboard.swift in Sources */,
 				BED100000000000000000002 /* DashboardModel.swift in Sources */,
 				BED100000000000000000003 /* DashboardLayoutStore.swift in Sources */,
 				BED100000000000000000004 /* DashboardCards.swift in Sources */,
