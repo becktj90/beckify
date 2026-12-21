@@ -84,8 +84,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let units = DriveUnitPreference.region
         let copy = CarPlayCopySource.current().copy
         let inputs = CarPlayCopySource.tileInputs()
-        let tiles = DriveCarPlayTiles.make(inputs, units: units)
-        let readings = DriveCarPlayReadings.make(inputs, units: units, link: copy.link)
+        let tiles = DriveCarPlayTiles.makePhoneFirst(inputs, units: units)
+        let readings = DriveCarPlayReadings.makePhoneFirst(inputs, units: units, link: copy.link)
         let headline = DriveCarPlayTiles.headline(flow: DashboardModel.shared.flow, link: copy.link)
         guard force || copy != lastCopy || readings != lastReadings || tiles != lastTiles || headline != lastHeadline else { return }
         lastCopy = copy
@@ -257,7 +257,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     /// "Speed 60 mph. Next +10 3.2 min. Pace 100.0 min. Charge 65 %."
     private static func spokenPaceCluster(_ tiles: [DriveCarPlayTile]) -> String {
-        let kinds: [DriveCarPlayTile.Kind] = [.speed, .returns, .pace, .charge, .fuel, .range]
+        let kinds: [DriveCarPlayTile.Kind] = [.speed, .diminishingReturn, .pace, .charge, .fuel, .range]
         let lines = kinds.compactMap { kind in tiles.first { $0.kind == kind }?.spoken }
         return lines.isEmpty ? spokenSummary(tiles) : lines.joined(separator: ". ")
     }
@@ -442,6 +442,16 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
     private var dashboardController: CPDashboardController?
     private var lastPublish: Date?
     private var lastCopy: DriveCarPlayCopy?
+    /// The button titles as last published. The change check compares
+    /// these — the phone-derived values actually on the buttons — and not
+    /// only the OBD-derived copy (Codex P2 on #552): on a GPS-only drive
+    /// the copy never changes, so comparing it alone left the shortcuts
+    /// frozen at their first values.
+    private var lastShown: [String]?
+    /// GPS speed and the phone estimators change without an OBD callback,
+    /// so a slow tick republishes too (still gated to 10 s), mirroring
+    /// the main scene's refresh timer.
+    private var refreshTimer: Timer?
 
     func templateApplicationDashboardScene(
         _ templateApplicationDashboardScene: CPTemplateApplicationDashboardScene,
@@ -453,6 +463,7 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
         OBDBluetoothSession.shared.activate()
         DashboardModel.shared.attach(.carPlay)
         publish(force: true)
+        startRefresh()
     }
 
     func templateApplicationDashboardScene(
@@ -460,15 +471,28 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
         didDisconnect dashboardController: CPDashboardController,
         from window: UIWindow
     ) {
+        refreshTimer?.invalidate()
+        refreshTimer = nil
         OBDBluetoothSession.shared.removeObserver(self)
         DashboardModel.shared.detach(.carPlay)
         self.dashboardController = nil
         lastPublish = nil
         lastCopy = nil
+        lastShown = nil
     }
 
     func obdSessionDidUpdate() {
         publish(force: false)
+    }
+
+    private func startRefresh() {
+        guard refreshTimer == nil else { return }
+        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
+            self?.publish(force: false)
+        }
+        timer.tolerance = 0.5
+        RunLoop.main.add(timer, forMode: .common)
+        refreshTimer = timer
     }
 
     private func publish(force: Bool) {
@@ -476,21 +500,29 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
         let now = Date()
         guard force || CarPlayPublishPolicy.shouldPublish(since: lastPublish, now: now) else { return }
         let copy = CarPlayCopySource.current().copy
-        guard force || copy != lastCopy else { return }
+        // Rebuild (Dec 20, 2026): the dashboard shortcuts are the phone-first
+        // pair — GPS speed and the diminishing-return gauge — so they work
+        // in any car, with or without an OBD adapter.
+        let inputs = CarPlayCopySource.tileInputs()
+        let tiles = DriveCarPlayTiles.makePhoneFirst(inputs, units: DriveUnitPreference.region)
+        let speedTitle = tiles.first { $0.kind == .speed }?.spoken ?? copy.speed
+        let returnTitle = tiles.first { $0.kind == .diminishingReturn }?.spoken ?? "Diminishing return"
+        let shown = [speedTitle, returnTitle]
+        guard force || copy != lastCopy || shown != lastShown else { return }
         lastCopy = copy
+        lastShown = shown
         lastPublish = now
-        let charge = CPDashboardButton(
-            titleVariants: [copy.charge],
-            subtitleVariants: ["Charge"],
-            image: Self.symbol("bolt.fill")
+        let speedButton = CPDashboardButton(
+            titleVariants: [speedTitle],
+            subtitleVariants: ["Speed"],
+            image: Self.symbol("speedometer")
         )
-        // Power is an estimate (350 V nominal × measured current); its copy says "est.".
-        let power = CPDashboardButton(
-            titleVariants: [copy.power],
-            subtitleVariants: ["Power"],
-            image: Self.symbol("gauge.with.dots.needle.67percent")
+        let returnButton = CPDashboardButton(
+            titleVariants: [returnTitle],
+            subtitleVariants: ["Diminishing return"],
+            image: Self.symbol("hourglass")
         )
-        dashboardController.shortcutButtons = [charge, power]
+        dashboardController.shortcutButtons = [speedButton, returnButton]
     }
 
     private static func symbol(_ name: String) -> UIImage {
@@ -520,7 +552,13 @@ enum CarPlayCopySource {
 
     /// Numbers behind the CarPlay gauge tiles, from the shared dashboard model.
     static func tileInputs() -> DriveCarPlayTileInputs {
-        let model = DashboardModel.shared
+        tileInputs(from: DashboardModel.shared)
+    }
+
+    /// Same inputs from a specific model — the phone dashboard builds its
+    /// phone-first tiles from its own model rather than the shared one
+    /// (they differ in previews and fixtures).
+    static func tileInputs(from model: DashboardModel) -> DriveCarPlayTileInputs {
         let speed = model.heroSpeed
         let energy = model.insights.energy
         return DriveCarPlayTileInputs(
@@ -543,14 +581,21 @@ enum CarPlayCopySource {
             ambientC: model.value(.ambientC).value,
             hvCurrentAmps: model.value(.hvCurrentAmps).value,
             torqueNm: model.torqueNm,
-            tripKm: model.trip.startedAt == nil ? nil : model.trip.distanceKilometers,
-            maxSpeedKph: model.trip.maxSpeedKph,
-            avgSpeedKph: model.trip.averageMovingSpeedKph,
+            tripKm: model.trip.startedAt == nil
+                ? (model.insights.gpsTrip.distanceKilometers > 0 ? model.insights.gpsTrip.distanceKilometers : nil)
+                : model.trip.distanceKilometers,
+            maxSpeedKph: model.trip.maxSpeedKph ?? model.insights.gpsTrip.maxSpeedKph,
+            avgSpeedKph: model.trip.averageMovingSpeedKph ?? model.insights.gpsTrip.averageMovingSpeedKph,
             regenKWh: energy.isEmpty ? nil : energy.regenKWh,
             netKWh: energy.isEmpty ? nil : energy.netKWh,
             regenScore: model.insights.regen.score,
             motorTempC: model.value(.motorTempC).value,
             planningUsesDefaults: model.planningRangeMiles != nil && model.effectivePlanning.usesDefaults,
+            // Efficiency provenance on its own (Codex P2 on #552): the
+            // best-range-speed tile calibrates from the Wh/mi whenever the
+            // Wh/mi itself is typed or measured, even when the pack size
+            // still comes from the profile defaults.
+            efficiencyUsesDefaults: model.effectivePlanning.whPerMileUsesDefaults,
             rangeLowMiles: model.rangeBandMiles?.low,
             rangeHighMiles: model.rangeBandMiles?.high,
             driveSkillScore: model.insights.skill.score,
@@ -561,7 +606,8 @@ enum CarPlayCopySource {
             gpsSpeedKph: model.gpsSpeed?.value,
             gradePercent: model.insights.grade.gradePercent,
             altitudeMeters: model.sensors.altitudeMeters,
-            headingDegrees: model.sensors.headingDegrees,
+            // Course over ground while moving beats the compass heading.
+            headingDegrees: model.sensors.courseDegrees ?? model.sensors.headingDegrees,
             gForce: model.sensors.gForce.aligned ? model.sensors.gForce.tracker.current?.magnitude : nil,
             peakG: model.sensors.gForce.tracker.peak > 0 ? model.sensors.gForce.tracker.peak : nil,
             pressureKPa: model.sensors.pressureKPa,

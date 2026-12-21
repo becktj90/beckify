@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		BED100000000000000000001 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000030 /* DashboardView.swift */; };
+		BED100000000000000000029 /* PhoneFirstDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000058 /* PhoneFirstDashboard.swift */; };
 		BED100000000000000000002 /* DashboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000031 /* DashboardModel.swift */; };
 		BED100000000000000000003 /* DashboardLayoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000032 /* DashboardLayoutStore.swift */; };
 		BED100000000000000000004 /* DashboardCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000033 /* DashboardCards.swift */; };
@@ -138,6 +139,7 @@
 		BECF0000000000000000009C /* BeckifyVisionClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECF0000000000000000009B /* BeckifyVisionClient.swift */; };
 		BDCF0000000000000000000A /* BeckifyDriveApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000001 /* BeckifyDriveApp.swift */; };
 		BDCF00000000000000000020 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000030 /* DashboardView.swift */; };
+		BDCF00000000000000000048 /* PhoneFirstDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000058 /* PhoneFirstDashboard.swift */; };
 		BDCF00000000000000000021 /* DashboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000031 /* DashboardModel.swift */; };
 		BDCF00000000000000000022 /* DashboardLayoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000032 /* DashboardLayoutStore.swift */; };
 		BDCF00000000000000000023 /* DashboardCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000033 /* DashboardCards.swift */; };
@@ -301,6 +303,7 @@
 		BECF0000000000000000009B /* BeckifyVisionClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeckifyVisionClient.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000001 /* BeckifyDriveApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeckifyDriveApp.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000030 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		BDCF00000000000000000058 /* PhoneFirstDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneFirstDashboard.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000031 /* DashboardModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardModel.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000032 /* DashboardLayoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardLayoutStore.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000033 /* DashboardCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardCards.swift; sourceTree = "<group>"; };
@@ -390,6 +393,7 @@
 			isa = PBXGroup;
 			children = (
 				BDCF00000000000000000030 /* DashboardView.swift */,
+				BDCF00000000000000000058 /* PhoneFirstDashboard.swift */,
 				BDCF00000000000000000031 /* DashboardModel.swift */,
 				BDCF00000000000000000032 /* DashboardLayoutStore.swift */,
 				BDCF00000000000000000033 /* DashboardCards.swift */,
@@ -879,6 +883,7 @@
 				BECFC700000000000000000E /* CrewTalkOnDeviceTranslator.swift in Sources */,
 				BECFC7000000000000000010 /* CrewTalkSubviews.swift in Sources */,
 				BED100000000000000000001 /* DashboardView.swift in Sources */,
+		BED100000000000000000029 /* PhoneFirstDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000058 /* PhoneFirstDashboard.swift */; };
 				BED100000000000000000002 /* DashboardModel.swift in Sources */,
 				BED100000000000000000003 /* DashboardLayoutStore.swift in Sources */,
 				BED100000000000000000004 /* DashboardCards.swift in Sources */,
@@ -916,6 +921,7 @@
 				BDCF000000000000000000A1 /* CarPlayGaugeTiles.swift in Sources */,
 				BED100000000000000000025 /* DriveLaunchFixture.swift in Sources */,
 				BDCF00000000000000000020 /* DashboardView.swift in Sources */,
+				BDCF00000000000000000048 /* PhoneFirstDashboard.swift in Sources */,
 				BDCF00000000000000000021 /* DashboardModel.swift in Sources */,
 				BDCF00000000000000000022 /* DashboardLayoutStore.swift in Sources */,
 				BDCF00000000000000000023 /* DashboardCards.swift in Sources */,

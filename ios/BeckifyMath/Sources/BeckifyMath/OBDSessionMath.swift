@@ -418,6 +418,12 @@ public enum DrivePlanning {
         public let inputs: PlanningInputs
         /// True when the pack size or Wh/mi came from `defaults(for:)`.
         public let usesDefaults: Bool
+        /// True when the Wh/mi itself came from `defaults(for:)` — the
+        /// efficiency-specific half of `usesDefaults`. Consumers that
+        /// calibrate from the efficiency (best range speed) must use this,
+        /// not the aggregate: a defaulted pack size says nothing about
+        /// whether the Wh/mi was measured (Codex P2 on #552).
+        public let whPerMileUsesDefaults: Bool
     }
 
     /// Typed values win; then this trip's measured Wh/mi; then the profile defaults.
@@ -432,7 +438,11 @@ public enum DrivePlanning {
         let wh = typedWh ?? measured ?? fallback?.whPerMile
         let defaultedPack = typedKWh == nil && fallback != nil
         let defaultedWh = typedWh == nil && measured == nil && fallback != nil
-        return Effective(inputs: PlanningInputs(usableKWh: usable, whPerMile: wh), usesDefaults: defaultedPack || defaultedWh)
+        return Effective(
+            inputs: PlanningInputs(usableKWh: usable, whPerMile: wh),
+            usesDefaults: defaultedPack || defaultedWh,
+            whPerMileUsesDefaults: defaultedWh
+        )
     }
 
     /// Reserved for a future measured volt × amp integral. Returns nil until

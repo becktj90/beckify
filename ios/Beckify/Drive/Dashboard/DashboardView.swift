@@ -53,10 +53,14 @@ private struct DashboardContent: View {
                                 .padding(.vertical, 8)
                                 ScrollView {
                                     VStack(alignment: .leading, spacing: 14) {
-                                        if model.layout == .ev {
-                                            PowerHero(model: model, units: preferences.units)
+                                        if model.isLive {
+                                            if model.layout == .ev {
+                                                PowerHero(model: model, units: preferences.units)
+                                            }
+                                            sections
+                                        } else {
+                                            PhoneFirstDashboardView(model: model, sensors: sensors, units: preferences.units)
                                         }
-                                        sections
                                     }
                                     .padding(.bottom, 24)
                                 }
@@ -66,8 +70,15 @@ private struct DashboardContent: View {
                             ScrollView {
                                 VStack(alignment: .leading, spacing: 14) {
                                     linkPill
-                                    heroes
-                                    sections
+                                    if model.isLive {
+                                        heroes
+                                        sections
+                                    } else {
+                                        // No adapter live: the phone-first
+                                        // tile set replaces the OBD heroes
+                                        // and cards (rebuild follow-up #1).
+                                        PhoneFirstDashboardView(model: model, sensors: sensors, units: preferences.units)
+                                    }
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.top, 4)
