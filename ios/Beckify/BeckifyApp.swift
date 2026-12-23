@@ -33,6 +33,7 @@ private enum RootTab: Hashable {
 struct RootView: View {
     @EnvironmentObject private var jobs: JobStore
     @State private var tab: RootTab = .toolbox
+    @ObservedObject private var shortcuts = ShortcutRouter.shared
     @State private var toolboxArea: ToolHomeArea = .field
     // Keep history above the launcher whose Recent / Pinned contents can change
     // while a tool is visible. Native back navigation removes one entry at a time.
@@ -80,6 +81,7 @@ struct RootView: View {
                 .tag(RootTab.jobs)
         }
         .tint(Theme.accent)
+        .onChange(of: shortcuts.sequence) { _, _ in tab = .toolbox }
         .preferredColorScheme((ToolboxAppearance(rawValue: appearanceRaw) ?? .system).colorScheme)
         // Frosted tab chrome — reads as a floating bar over the ambient wash.
         .toolbarBackground(.ultraThinMaterial, for: .tabBar)
