@@ -6,6 +6,9 @@ struct FavoritesView: View {
     @EnvironmentObject private var favorites: FavoritesStore
     @Environment(\.browseFieldHome) private var browseFieldHome
 
+    @State private var path: [ToolID] = []
+    @State private var adding = false
+
     private var tools: [ToolDefinition] {
         favorites.orderedIDs.compactMap { id in
             ToolboxCatalog.tools.first { $0.id == id }
@@ -13,7 +16,7 @@ struct FavoritesView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if tools.isEmpty {
                     ContentUnavailableView {
@@ -21,6 +24,8 @@ struct FavoritesView: View {
                     } description: {
                         Text("Pin tools from a shelf or search — including Crew Talk — for one-tap access here and on home.")
                     } actions: {
+                        Button("Add tools") { adding = true }
+                            .buttonStyle(.borderedProminent)
                         Button("Browse Field") {
                             browseFieldHome()
                         }
@@ -29,9 +34,7 @@ struct FavoritesView: View {
                 } else {
                     List {
                         ForEach(tools) { tool in
-                            NavigationLink {
-                                CalculatorHostView(toolID: tool.id)
-                            } label: {
+                            NavigationLink(value: tool.id) {
                                 FavoriteRowLabel(tool: tool)
                             }
                             .listRowBackground(FavoriteRowBackground(toolID: tool.id))
@@ -48,9 +51,19 @@ struct FavoritesView: View {
                 }
             }
             .navigationTitle("Favorites")
+            // Related-tool buttons inside a calculator push onto this stack.
+            .navigationDestination(for: ToolID.self) { id in
+                CalculatorHostView(toolID: id).onAppear { RecentToolsStore.shared.record(id) }
+            }
+            .sheet(isPresented: $adding) { FavoritePicker() }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     SettingsToolbarButton()
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { adding = true } label: { Image(systemName: "plus") }
+                        .accessibilityLabel("Add favorite tools")
+                        .accessibilityIdentifier("addFavorite")
                 }
                 if !tools.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -70,6 +83,32 @@ struct FavoritesView: View {
                         .accessibilityHidden(true)
                 }
             }
+        }
+        .environment(\.openRelatedTool) { path.append($0) }
+    }
+}
+
+private struct FavoritePicker: View {
+    @EnvironmentObject private var favorites: FavoritesStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var search = ""
+
+    var body: some View {
+        NavigationStack {
+            List(ToolboxCatalog.matching(search)) { tool in
+                HStack(spacing: 12) {
+                    IconWell(toolID: tool.id, size: 36).accessibilityHidden(true)
+                    Text(L(tool.title))
+                    Spacer()
+                    FavoriteToggleButton(isOn: favorites.isFavorite(tool.id), name: L(tool.title)) {
+                        favorites.toggle(tool.id)
+                    }
+                }
+            }
+            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search tools")
+            .navigationTitle("Add favorites")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
         }
     }
 }

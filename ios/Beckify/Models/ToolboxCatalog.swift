@@ -1196,9 +1196,14 @@ enum ToolboxCatalog {
     private static var allTools: [ToolDefinition] { tools + hiddenTools }
 
     static func matching(_ query: String) -> [ToolDefinition] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if q.isEmpty { return tools }
-        return tools.filter { $0.searchBlob.contains(q) }
+        let search = WorkspaceSearch(query)
+        guard !search.isEmpty else { return tools }
+        return tools.compactMap { tool -> (ToolDefinition, Int)? in
+            let shelf = Self.shelf(of: tool.id)
+            let extra = [tool.searchBlob, L(tool.subtitle), L(shelf.title), shelf.title].joined(separator: " ")
+            guard let rank = search.score(title: L(tool.title), details: extra) else { return nil }
+            return (tool, rank)
+        }.sorted { $0.1 > $1.1 }.map(\.0)
     }
 
     static func tool(_ id: ToolID) -> ToolDefinition {

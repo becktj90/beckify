@@ -15,6 +15,10 @@ struct ToolGridView: View {
     @ObservedObject private var recents = RecentToolsStore.shared
     @Binding var homeArea: ToolHomeArea
     @State private var query = ""
+    @StateObject private var kits = ToolKits()
+    @EnvironmentObject private var jobs: JobStore
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var showingRecent = false
     @Binding var path: NavigationPath
     @State private var appeared = false
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -30,12 +34,9 @@ struct ToolGridView: View {
     /// fit on iPhone without a mid-word ellipsis. Compact phones land on
     /// two columns; iPad still uses an adaptive grid.
     private var columns: [GridItem] {
-        ToolShelfGridLayout.columns(sizeClass: sizeClass)
+        typeSize.isAccessibilitySize ? [GridItem(.flexible())] : ToolShelfGridLayout.columns(sizeClass: sizeClass)
     }
 
-    private var searchResults: [ToolDefinition] {
-        ToolboxCatalog.matching(query)
-    }
 
     private var isSearching: Bool {
         !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -53,24 +54,8 @@ struct ToolGridView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.md) {
                     if !isSearching {
-                        homeHeader
-                            .opacity(appeared || reduceMotion ? 1 : 0)
-                            .offset(y: appeared || reduceMotion ? 0 : 10)
-                        crewTalkFeaturedCard
-                        // Cold start: hide Recents entirely. Do not seed fake
-                        // tools or leave an empty strip for App Store shots.
-                        if !recents.tools.isEmpty {
-                            avatarStrip(title: "Recent", tools: Array(recents.tools.prefix(5)))
-                        }
-                        if !pinnedTools.isEmpty {
-                            avatarStrip(
-                                title: "Pinned",
-                                tools: pinnedTools,
-                                accessibilityNamePrefix: "Pinned",
-                                pinContextMenu: true
-                            )
-                            .accessibilityIdentifier("homePinnedStrip")
-                        }
+                        quickAccess
+                        KitsHome(kits: kits, area: homeArea) { path.append($0) }
                         homeShelfCards
                     } else {
                         searchResultSections
@@ -96,7 +81,8 @@ struct ToolGridView: View {
             }
             .navigationTitle("Beckify")
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, prompt: "Search tools…")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search tools, kits and jobs")
+            .autocorrectionDisabled()
             .safeAreaInset(edge: .top, spacing: 0) {
                 if !isSearching {
                     stickyAreaPicker
@@ -107,10 +93,9 @@ struct ToolGridView: View {
                     SettingsToolbarButton()
                 }
             }
-            .overlay {
-                if isSearching && searchResults.isEmpty {
-                    ContentUnavailableView.search(text: query)
-                }
+            .navigationDestination(for: KitRoute.self) { KitDetail(kits: kits, route: $0) }
+            .navigationDestination(for: UUID.self) { id in
+                if let job = jobs.jobs.first(where: { $0.id == id }) { JobDetailView(job: job) }
             }
             // Register shelves and tools separately on the stable root, outside
             // the lazy grids. Each push remains its own native back-stack entry.
@@ -166,88 +151,98 @@ struct ToolGridView: View {
         .accessibilityIdentifier("homeAreaPicker")
     }
 
-    // MARK: - Header
-
-    private var homeHeader: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Text(L(homeArea.headline))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.white)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
-            Text(L(homeArea.blurb))
-                .font(.caption2)
-                .foregroundStyle(Color.white.opacity(0.72))
-                .fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(.trailing)
-        }
-        .padding(.horizontal, Theme.Space.sm)
-        .padding(.vertical, Theme.Space.xxs + 2)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
-                .fill(Theme.instrumentPanel)
-                .overlay(
-                    RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
-                        .stroke(Color.white.opacity(0.12), lineWidth: Theme.Stroke.hairline)
-                )
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(L(homeArea.headline)). \(L(homeArea.blurb))")
-        .accessibilityIdentifier("homeHeader")
-    }
-
-    // MARK: - Featured: Crew Talk
-
-    /// One-tap Crew Talk entry near the top of home, in both areas.
-    @ViewBuilder
-    private var crewTalkFeaturedCard: some View {
-        if let tool = ToolboxCatalog.tools.first(where: { $0.id == .spanishTranslator }) {
-            NavigationLink(value: tool.id) {
-                HStack(spacing: Theme.Space.sm) {
-                    IconWell(toolID: tool.id, size: 52, circular: true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("FEATURED")
-                            .font(Theme.TypeRole.sectionLabel)
-                            .tracking(1.0)
-                            .foregroundStyle(Theme.muted)
-                        Text(L(tool.title))
-                            .font(.headline)
-                            .foregroundStyle(Theme.foreground)
-                        Text("Translate English ↔ Spanish on the job.")
-                            .font(.footnote)
-                            .foregroundStyle(Theme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
+    @ViewBuilder private var quickAccess: some View {
+        if !pinnedTools.isEmpty || !recents.tools.isEmpty {
+            let recent = pinnedTools.isEmpty || (showingRecent && !recents.tools.isEmpty)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 16) {
+                    if !pinnedTools.isEmpty {
+                        quickTab("Pinned", selected: !recent) { showingRecent = false }
                     }
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Theme.muted)
-                        .accessibilityHidden(true)
+                    if !recents.tools.isEmpty {
+                        quickTab("Recent", selected: recent) { showingRecent = true }
+                    }
+                    Spacer()
+                    NavigationLink(value: ToolID.spanishTranslator) {
+                        Label("Crew Talk", systemImage: "waveform")
+                            .font(.subheadline.weight(.semibold))
+                    }.accessibilityIdentifier("homeFeaturedCrewTalk")
                 }
-                .padding(Theme.Space.sm)
-                .frame(maxWidth: .infinity, minHeight: Theme.touchTarget, alignment: .leading)
-                .glassCard()
+                avatarStrip(tools: recent ? recents.tools : pinnedTools,
+                            accessibilityNamePrefix: recent ? "Recent" : "Pinned", pinContextMenu: true)
+                    .id(recent)
             }
-            .buttonStyle(ToolTileButtonStyle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Featured: \(L(tool.title))"))
-            .accessibilityHint("Opens Crew Talk to translate English and Spanish.")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityIdentifier("homeFeaturedCrewTalk")
-            .opacity(appeared || reduceMotion ? 1 : 0)
-            .offset(y: appeared || reduceMotion ? 0 : 10)
         }
     }
 
-    // MARK: - Strips & sections
+    private func quickTab(_ title: LocalizedStringKey, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.headline).foregroundStyle(selected ? Theme.foreground : Theme.muted)
+                .frame(minHeight: 44)
+                .overlay(alignment: .bottom) {
+                    Capsule().fill(selected ? Theme.accent : .clear).frame(height: 3)
+                }
+        }.accessibilityAddTraits(selected ? .isSelected : [])
+    }
 
-    /// Search hits grouped by home area. Split out of `body` so the type checker
-    /// does not have to solve the filter + ForEach in one expression.
-    @ViewBuilder
-    private var searchResultSections: some View {
-        ForEach(ToolHomeArea.allCases, id: \.self) { area in
-            searchAreaBlock(area: area)
+    @ViewBuilder private var searchResultSections: some View {
+        let search = WorkspaceSearch(query)
+        let tools = ToolboxCatalog.matching(query)
+        let notes = jobs.jobs.filter { $0.matches(search) }
+        let groups = kits.saved.filter { search.score(title: $0.name, details: "") != nil }
+        let entry = QuickEntry.parse(query).flatMap(QuickStart.init)
+        if tools.isEmpty && notes.isEmpty && groups.isEmpty && entry == nil {
+            ContentUnavailableView.search(text: query)
+        } else {
+            LazyVStack(alignment: .leading, spacing: 10) {
+                if let entry {
+                    QuickStartCard(start: entry) {
+                        entry.apply()
+                        path.append(entry.tool)
+                    }
+                }
+                if !groups.isEmpty {
+                    Text("Tool kits").font(.headline)
+                    ForEach(groups) { kit in
+                        NavigationLink(value: KitRoute(id: kit.id)) {
+                            Label(kit.name, systemImage: "checklist").frame(minHeight: 44)
+                        }
+                    }
+                }
+                if !notes.isEmpty {
+                    Text("Jobs").font(.headline)
+                    ForEach(notes) { job in
+                        NavigationLink(value: job.id) {
+                            Label(job.name, systemImage: "note.text").frame(minHeight: 44)
+                        }
+                    }
+                }
+                if !tools.isEmpty {
+                    Text("Tools").font(.headline)
+                    ForEach(tools) { tool in
+                        HStack(spacing: 10) {
+                            NavigationLink(value: tool.id) {
+                                HStack(spacing: 12) {
+                                    IconWell(toolID: tool.id, size: 44)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(L(tool.title)).font(.headline)
+                                        Text(L(ToolboxCatalog.shelf(of: tool.id).title))
+                                            .font(.caption.weight(.medium)).foregroundStyle(Theme.accent)
+                                        Text(L(tool.subtitle)).font(.caption).foregroundStyle(Theme.muted)
+                                    }
+                                    Spacer(minLength: 0)
+                                }.contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("search." + tool.id.rawValue)
+                            FavoriteToggleButton(isOn: favorites.isFavorite(tool.id), name: L(tool.title)) {
+                                favorites.toggle(tool.id)
+                            }
+                        }
+                        .padding(12).glassCard()
+                    }
+                }
+            }
         }
     }
 
@@ -259,10 +254,9 @@ struct ToolGridView: View {
                 Capsule(style: .continuous)
                     .fill(Theme.accent.opacity(0.85))
                     .frame(width: 3, height: 12)
-                Text("SHELVES")
-                    .font(Theme.TypeRole.sectionLabel)
-                    .tracking(1.0)
-                    .foregroundStyle(Theme.muted)
+                Text("Browse").font(.headline)
+                Spacer()
+                Text("\(ToolboxCatalog.tools(in: homeArea).count) tools").font(.caption).foregroundStyle(Theme.muted)
             }
             .padding(.top, 2)
 
@@ -284,30 +278,12 @@ struct ToolGridView: View {
     }
 
     @ViewBuilder
-    private func searchAreaBlock(area: ToolHomeArea) -> some View {
-        let tools = searchResults.filter { ToolboxCatalog.area(of: $0.id) == area }
-        if !tools.isEmpty {
-            ToolCategoryGrid(
-                title: L(area.title),
-                tools: tools,
-                columns: columns,
-                showAreaBadge: true
-            )
-        }
-    }
-
-    @ViewBuilder
     private func avatarStrip(
-        title: String,
         tools: [ToolDefinition],
         accessibilityNamePrefix: String? = nil,
         pinContextMenu: Bool = false
     ) -> some View {
         let strip = VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-            Text(L(title).uppercased())
-                .font(Theme.TypeRole.sectionLabel)
-                .tracking(1.0)
-                .foregroundStyle(Theme.muted)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Theme.Space.sm) {
                     ForEach(tools) { tool in
@@ -386,11 +362,16 @@ struct ToolGridView: View {
 
 /// Dedicated grid for one shelf. Keeps home scroll short and identity-stable.
 struct ToolShelfScreen: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var filter = ""
     let shelf: ToolShelfKind
     let columns: [GridItem]
 
     private var tools: [ToolDefinition] {
-        ToolboxCatalog.tools(on: shelf)
+        let all = ToolboxCatalog.tools(on: shelf)
+        guard !filter.isEmpty else { return all }
+        let hits = Set(ToolboxCatalog.matching(filter).map(\.id))
+        return all.filter { hits.contains($0.id) }
     }
 
     var body: some View {
@@ -398,7 +379,7 @@ struct ToolShelfScreen: View {
             ToolCategoryGrid(
                 title: L(shelf.title),
                 tools: tools,
-                columns: columns,
+                columns: typeSize.isAccessibilitySize ? [GridItem(.flexible())] : columns,
                 showAreaBadge: false,
                 showsSectionChrome: false
             )
@@ -412,6 +393,8 @@ struct ToolShelfScreen: View {
                 AmbientGlowOrbs()
             }
         }
+        .searchable(text: $filter, prompt: "Search this shelf")
+        .overlay { if tools.isEmpty { ContentUnavailableView.search(text: filter) } }
         .navigationTitle(L(shelf.title))
         .supportLegacyBackSwipe()
         .navigationBarTitleDisplayMode(.inline)
@@ -484,20 +467,6 @@ struct ToolCategoryGrid: View {
 
 // MARK: - Shelf card
 
-/// Four 40pt preview wells in a light fan. Spacing of -6 is 15% overlap.
-/// The slot is that fan's natural width (142pt) so a short frame cannot
-/// squeeze the wells tighter than the spacing says.
-private enum ShelfPreviewFan {
-    static let well: CGFloat = 40
-    static let spacing: CGFloat = -6
-    static let count = 4
-
-    static var slotWidth: CGFloat {
-        let n = CGFloat(count)
-        return well * n + spacing * (n - 1)
-    }
-}
-
 /// Compact home entry for one shelf — preview wells, no tool-count capsule.
 private struct ShelfCard: View {
     let shelf: ToolShelfKind
@@ -509,28 +478,17 @@ private struct ShelfCard: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            HStack(spacing: ShelfPreviewFan.spacing) {
-                ForEach(previewTools) { tool in
-                    IconWell(toolID: tool.id, size: ShelfPreviewFan.well, circular: true)
-                        .overlay {
-                            Circle()
-                                .stroke(Theme.surface.opacity(0.95), lineWidth: 2)
-                        }
-                }
-                if previewTools.isEmpty {
-                    IconWell(toolID: .ohmsLaw, size: ShelfPreviewFan.well, circular: true)
-                        .opacity(0.35)
-                        .accessibilityHidden(true)
-                }
+            if let first = previewTools.first {
+                IconWell(toolID: first.id, size: 44)
+                    .accessibilityHidden(true)
             }
-            .frame(width: ShelfPreviewFan.slotWidth, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(L(shelf.title))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.foreground)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(shelfHomeHint)
+                Text(L(shelfHomeHint))
                     .font(.caption2)
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)

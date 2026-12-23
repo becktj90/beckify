@@ -13,6 +13,14 @@ struct SavedJob: Identifiable, Codable, Equatable {
     var createdAt: Date
     var updatedAt: Date
 
+    func matches(_ search: WorkspaceSearch) -> Bool {
+        guard !search.isEmpty else { return true }
+        let tool = ToolboxCatalog.tool(toolID)
+        let fields = [name, notes, calculationBasis ?? "", tool.title, L(tool.title), L(ToolboxCatalog.shelf(of: toolID).title)]
+            + inputs.map { $0.key + " " + $0.value } + outputs.map { $0.key + " " + $0.value }
+        return search.score(title: name, details: fields.joined(separator: " ")) != nil
+    }
+
     init(
         id: UUID = UUID(),
         name: String,

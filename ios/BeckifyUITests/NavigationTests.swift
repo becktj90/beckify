@@ -220,3 +220,48 @@ final class DriveTripTests: XCTestCase {
         capture("Saved trip")
     }
 }
+
+final class WorkspaceTests: XCTestCase {
+    private let app = XCUIApplication()
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app.launchArguments = ["-skipLaunchSplash", "-BeckifyDriveFixture", "noAdapter"]
+        app.launch()
+    }
+    private func shot(_ name: String) {
+        let image = XCTAttachment(screenshot: app.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
+    }
+    func testTypedJobFillsTool() {
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("voltage drop 20a 120v 150ft 1ph")
+        let card = app.buttons["quickStart"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        shot("Quick entry")
+        card.tap()
+        XCTAssertTrue(app.buttons["howItWorksToolbar.voltageDrop"].firstMatch.waitForExistence(timeout: 5))
+        shot("Quick entry result")
+    }
+
+    func testFavoritesCanAddTools() {
+        app.tabBars.buttons["Favorites"].tap()
+        app.buttons["addFavorite"].tap()
+        XCTAssertTrue(app.navigationBars["Add favorites"].waitForExistence(timeout: 5))
+        shot("Add favorites")
+    }
+
+    func testMainSurfaces() {
+        XCTAssertTrue(app.tabBars.buttons["Toolbox"].waitForExistence(timeout: 10))
+        shot("Home")
+        for tab in ["Favorites", "Jobs"] {
+            app.tabBars.buttons[tab].tap()
+            shot(tab)
+        }
+        app.buttons["settingsButton"].tap()
+        shot("Settings")
+    }
+}

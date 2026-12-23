@@ -11,63 +11,55 @@ struct JobsView: View {
     @State private var transferMessage: String?
     @State private var presentsTransferAlert = false
 
-    private var fieldJobs: [SavedJob] {
-        jobs.jobs
-            .filter { ToolboxCatalog.area(of: $0.toolID) == .field }
-            .sorted { $0.updatedAt > $1.updatedAt }
-    }
+    @State private var query = ""
+    @State private var path = NavigationPath()
+    @State private var pendingDeletion: [SavedJob] = []
 
-    private var toolkitJobs: [SavedJob] {
-        jobs.jobs
-            .filter { ToolboxCatalog.area(of: $0.toolID) != .field }
-            .sorted { $0.updatedAt > $1.updatedAt }
+    private var matches: [SavedJob] {
+        let search = WorkspaceSearch(query)
+        return jobs.jobs.filter { $0.matches(search) }.sorted { $0.updatedAt > $1.updatedAt }
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
+            let results = matches
             Group {
                 if jobs.jobs.isEmpty {
                     ContentUnavailableView {
-                        Label("No field notes yet", systemImage: "note.text")
+                        Label("No saved jobs", systemImage: "note.text")
                     } description: {
-                        Text("Run a Field calc, save an on-device note, or import notes from a Beckify archive. Exported files stay wherever you choose to save them.")
+                        Text("Save a result from a tool or import a Beckify archive. You can reopen inputs and compare results here.")
                     } actions: {
                         Button("Browse Field") {
                             browseFieldHome()
                         }
                         .accessibilityIdentifier("browseFieldFromJobsButton")
+                        Button("Import notes") { presentsImporter = true }
                     }
                 } else {
                     List {
-                        if !fieldJobs.isEmpty {
-                            Section {
-                                ForEach(fieldJobs) { job in
-                                    SavedJobRow(job: job)
-                                }
-                                .onDelete { offsets in
-                                    delete(jobs: fieldJobs, at: offsets)
-                                }
-                            } header: {
-                                Text(ToolHomeArea.field.title)
-                            }
-                        }
-                        if !toolkitJobs.isEmpty {
-                            Section {
-                                ForEach(toolkitJobs) { job in
-                                    SavedJobRow(job: job)
-                                }
-                                .onDelete { offsets in
-                                    delete(jobs: toolkitJobs, at: offsets)
-                                }
-                            } header: {
-                                Text(ToolHomeArea.toolkit.title)
-                            }
-                        }
+                        ForEach(results) { job in SavedJobRow(job: job) }
+                            .onDelete { offsets in pendingDeletion = offsets.map { results[$0] } }
                     }
                     .scrollContentBackground(.hidden)
+                    .overlay {
+                        if results.isEmpty { ContentUnavailableView.search(text: query) }
+                    }
+                    .searchable(text: $query, prompt: "Search jobs, tools, inputs and results")
                 }
             }
             .navigationTitle("Jobs")
+            .navigationDestination(for: UUID.self) { id in
+                if let job = jobs.jobs.first(where: { $0.id == id }) { JobDetailView(job: job) }
+            }
+            .navigationDestination(for: ToolID.self) { id in
+                CalculatorHostView(toolID: id).onAppear { RecentToolsStore.shared.record(id) }
+            }
+            .confirmationDialog("Delete selected jobs?", isPresented: Binding(
+                get: { !pendingDeletion.isEmpty }, set: { if !$0 { pendingDeletion = [] } }
+            ), titleVisibility: .visible, presenting: pendingDeletion) { selection in
+                Button("Delete", role: .destructive) { for job in selection { jobs.delete(job) } }
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     SettingsToolbarButton()
@@ -113,6 +105,7 @@ struct JobsView: View {
                 Text(transferMessage ?? "")
             }
         }
+        .environment(\.openRelatedTool) { path.append($0) }
     }
 
     private func export() {
@@ -172,11 +165,7 @@ struct JobsView: View {
         presentsTransferAlert = true
     }
 
-    private func delete(jobs list: [SavedJob], at offsets: IndexSet) {
-        for index in offsets {
-            self.jobs.delete(list[index])
-        }
-    }
+
 }
 
 private struct SavedJobsDocument: FileDocument {
@@ -206,20 +195,21 @@ private struct SavedJobRow: View {
     private var area: ToolHomeArea { ToolboxCatalog.area(of: job.toolID) }
 
     var body: some View {
-        NavigationLink {
-            JobDetailView(job: job)
-        } label: {
-            VStack(alignment: .leading, spacing: 4) {
+        NavigationLink(value: job.id) {
+            HStack(spacing: 12) {
+                IconWell(toolID: job.toolID, size: 44)
+                VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Text(job.name).font(.headline)
                     HomeAreaBadge(area: area)
                 }
-                Text(ToolboxCatalog.tool(job.toolID).title)
+                Text(L(ToolboxCatalog.tool(job.toolID).title))
                     .font(.caption)
                     .foregroundStyle(Theme.accent)
                 Text(job.updatedAt.formatted(date: .abbreviated, time: .shortened))
                     .font(.caption2)
                     .foregroundStyle(Theme.muted)
+                }
             }
         }
         .accessibilityLabel("Saved note \(job.name), \(ToolboxCatalog.tool(job.toolID).title), \(area.title)")
@@ -227,6 +217,13 @@ private struct SavedJobRow: View {
 }
 
 struct JobDetailView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openRelatedTool) private var openTool
+    @State private var confirmDelete = false
+    @State private var comparison: SavedJob?
+    private var alternatives: [SavedJob] {
+        jobs.jobs.filter { $0.toolID == job.toolID && $0.id != job.id }.sorted { $0.updatedAt > $1.updatedAt }
+    }
     let job: SavedJob
     @EnvironmentObject private var jobs: JobStore
 
@@ -236,14 +233,15 @@ struct JobDetailView: View {
         List {
             Section("Tool") {
                 HStack {
-                    Text(ToolboxCatalog.tool(job.toolID).title)
+                    Text(L(ToolboxCatalog.tool(job.toolID).title))
                     Spacer()
                     HomeAreaBadge(area: area)
                 }
             }
             Section {
-                NavigationLink {
-                    JobRestoreHost(job: job)
+                Button {
+                    ToolInputStore.restore(from: job)
+                    openTool(job.toolID)
                 } label: {
                     Label(
                         "Open in \(ToolboxCatalog.tool(job.toolID).title)",
@@ -252,6 +250,20 @@ struct JobDetailView: View {
                 }
                 .accessibilityIdentifier("openInToolButton")
                 .accessibilityHint("Restores saved inputs into the tool when they still match. Opens the tool even if some fields cannot be restored.")
+            }
+            if !alternatives.isEmpty {
+                Section {
+                    Menu {
+                        ForEach(alternatives) { other in
+                            Button("\(other.name) · \(other.updatedAt.formatted(date: .abbreviated, time: .shortened))") {
+                                comparison = other
+                            }
+                        }
+                    } label: {
+                        Label("Compare with another job", systemImage: "rectangle.split.2x1")
+                    }
+                    .accessibilityIdentifier("compareJobs")
+                }
             }
             if let calculationBasis = job.calculationBasis {
                 Section("Code & method") {
@@ -274,11 +286,16 @@ struct JobDetailView: View {
                 Section("Notes") { Text(job.notes) }
             }
             Section {
-                Button("Delete job", role: .destructive) {
-                    jobs.delete(job)
-                }
+                Button("Delete job", role: .destructive) { confirmDelete = true }
+                    .confirmationDialog("Delete this saved job?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                        Button("Delete job", role: .destructive) {
+                            dismiss()
+                            jobs.delete(job)
+                        }
+                    }
             }
         }
+        .sheet(item: $comparison) { other in JobComparison(first: job, second: other) }
         .navigationTitle(job.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -316,16 +333,70 @@ struct JobDetailView: View {
     }
 }
 
-/// Restores whatever saved fields still map, then opens the tool. Never blocks.
-private struct JobRestoreHost: View {
-    let job: SavedJob
-
-    init(job: SavedJob) {
-        self.job = job
-        ToolInputStore.restore(from: job)
-    }
+/// Compare saved strings verbatim. Units, qualifiers and code basis matter.
+private struct JobComparison: View {
+    let first: SavedJob
+    let second: SavedJob
+    @Environment(\.dismiss) private var dismiss
+    @State private var changesOnly = true
 
     var body: some View {
-        CalculatorHostView(toolID: job.toolID)
+        NavigationStack {
+            List {
+                Section {
+                    record("A", first)
+                    record("B", second)
+                    Toggle("Changes only", isOn: $changesOnly)
+                }
+                if first.calculationBasis != second.calculationBasis {
+                    Section("Different calculation methods") {
+                        Label("Check the calculation basis before comparing results.", systemImage: "exclamationmark.triangle")
+                        pair(first.calculationBasis, second.calculationBasis)
+                    }
+                }
+                if changesOnly && first.outputs == second.outputs && first.inputs == second.inputs {
+                    Text("All saved inputs and results match.")
+                }
+                fields("Results", first.outputs, second.outputs)
+                fields("Inputs", first.inputs, second.inputs)
+            }
+            .navigationTitle("Compare jobs")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+        }
+    }
+
+    private func record(_ letter: String, _ job: SavedJob) -> some View {
+        HStack {
+            Text(letter).bold().foregroundStyle(Theme.accent)
+            VStack(alignment: .leading) {
+                Text(job.name).font(.headline)
+                Text(job.updatedAt.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func fields(_ title: LocalizedStringKey, _ a: [String: String], _ b: [String: String]) -> some View {
+        let keys = Set(a.keys).union(b.keys).sorted().filter { !changesOnly || a[$0] != b[$0] }
+        if !keys.isEmpty {
+            Section(title) {
+                ForEach(keys, id: \.self) { key in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(key).font(.subheadline.bold())
+                        pair(a[key], b[key])
+                    }
+                }
+            }
+        }
+    }
+
+    private func pair(_ a: String?, _ b: String?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            LabeledContent("A", value: a ?? L("Not recorded"))
+            LabeledContent("B", value: b ?? L("Not recorded"))
+        }
+        .monospacedDigit()
+        .textSelection(.enabled)
     }
 }

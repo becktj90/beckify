@@ -95,6 +95,7 @@
 		BECF0000000000000000006A /* FavoritesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECF00000000000000000069 /* FavoritesView.swift */; };
 		BECF0000000000000000006C /* ToolGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECF0000000000000000006B /* ToolGlyph.swift */; };
 		BECF0000000000000000006E /* ToolGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECF0000000000000000006D /* ToolGridView.swift */; };
+		BEAF00000000000000000001 /* ToolKits.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEAF00000000000000000002 /* ToolKits.swift */; };
 		BECF00000000000000000070 /* FieldCalculatorViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECF0000000000000000006F /* FieldCalculatorViews.swift */; };
 		BECF00000000000000000072 /* ControlsCalculatorViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECF00000000000000000071 /* ControlsCalculatorViews.swift */; };
 		BECF00000000000000000074 /* PanelDirectoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECF00000000000000000073 /* PanelDirectoryView.swift */; };
@@ -260,6 +261,7 @@
 		BECF00000000000000000069 /* FavoritesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesView.swift; sourceTree = "<group>"; };
 		BECF0000000000000000006B /* ToolGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolGlyph.swift; sourceTree = "<group>"; };
 		BECF0000000000000000006D /* ToolGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolGridView.swift; sourceTree = "<group>"; };
+		BEAF00000000000000000002 /* ToolKits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolKits.swift; sourceTree = "<group>"; };
 		BECF0000000000000000006F /* FieldCalculatorViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldCalculatorViews.swift; sourceTree = "<group>"; };
 		BECF00000000000000000071 /* ControlsCalculatorViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlsCalculatorViews.swift; sourceTree = "<group>"; };
 		BECF00000000000000000073 /* PanelDirectoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelDirectoryView.swift; sourceTree = "<group>"; };
@@ -538,6 +540,7 @@
 				BECF00000000000000000021 /* ToolboxView.swift */,
 				BECF00000000000000000069 /* FavoritesView.swift */,
 				BECF0000000000000000006D /* ToolGridView.swift */,
+				BEAF00000000000000000002 /* ToolKits.swift */,
 				BECF000000000000000000B4 /* SettingsView.swift */,
 				BECF00000000000000000031 /* Components */,
 			);
@@ -838,6 +841,7 @@
 				BECF0000000000000000006A /* FavoritesView.swift in Sources */,
 				BECF0000000000000000006C /* ToolGlyph.swift in Sources */,
 				BECF0000000000000000006E /* ToolGridView.swift in Sources */,
+				BEAF00000000000000000001 /* ToolKits.swift in Sources */,
 				BECF00000000000000000070 /* FieldCalculatorViews.swift in Sources */,
 				BECF00000000000000000072 /* ControlsCalculatorViews.swift in Sources */,
 				BECF00000000000000000074 /* PanelDirectoryView.swift in Sources */,
@@ -1036,7 +1040,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Beckify/Beckify.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 324;
+				CURRENT_PROJECT_VERSION = 325;
 				DEVELOPMENT_TEAM = 9TR6R5LV8M;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1081,7 +1085,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Beckify/Beckify.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 324;
+				CURRENT_PROJECT_VERSION = 325;
 				DEVELOPMENT_TEAM = 9TR6R5LV8M;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;

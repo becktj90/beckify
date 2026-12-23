@@ -95,6 +95,7 @@ struct RootView: View {
             Text(jobs.saveError ?? "")
         }
         .environment(\.browseFieldHome) {
+            toolboxPath = NavigationPath()
             toolboxArea = .field
             tab = .toolbox
         }
@@ -148,11 +149,11 @@ private struct LaunchSplashContainer<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showSplash = !ProcessInfo.processInfo.arguments.contains("-skipLaunchSplash")
 
-    /// Timing (seconds). Total ≈ hold + fade = 2.3 s (1.6 s with Reduce Motion).
-    static var hold: Double { 2.0 }
+    /// Brief transition from the launch screen.
+    static var hold: Double { 0.35 }
     static var fade: Double { 0.3 }
-    static var reducedHold: Double { 1.4 }
-    static var reducedFade: Double { 0.2 }
+    static var reducedHold: Double { 0 }
+    static var reducedFade: Double { 0 }
 
     var body: some View {
         ZStack {
