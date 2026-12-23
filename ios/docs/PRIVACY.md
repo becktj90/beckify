@@ -5,7 +5,7 @@
 **Developer:** Trevor Beck  
 **Contact:** trevorjohnbeck@gmail.com  
 **Public URL:** https://beckify.com/privacy  
-**Last updated:** 20 December 2026
+**Last updated:** 23 December 2026
 
 This is the privacy policy for the native Beckify iOS and iPadOS app. It is hosted at https://beckify.com/privacy (and https://beckify.com/privacy/). It describes the app, not the beckify.com website.
 
@@ -80,6 +80,8 @@ Drive uses Location While Using the App for GPS speed, altitude, heading, G-forc
 ## What stays on the device
 
 Named **Saved Jobs** are lightweight on-device notes (bench or field snapshots of calculator inputs/results or sensor numbers the user chooses to save). They use Apple’s `UserDefaults`. They are not a project gallery and are not uploaded. Deleting the app removes them, subject to the user’s device backup settings.
+
+**Tool kits** store a kit name, the tool IDs in that kit, and which steps you marked complete. They use on-device `UserDefaults` (`com.beckify.toolbox.kits.v1`). Opening a step does not mark it complete or change calculator inputs. Kits are not uploaded. Deleting the app removes them, subject to the user’s device backup settings.
 
 **Share link** on Voltage Drop or Conduit Fill, after you calculate, can POST a contractor or company name and that result snapshot to `https://api.beckify.com/api/share`. The API returns a `https://beckify.com/share/…` page you can text. Nothing is sent until you tap Share. Copy and Saved Jobs stay on this device. The hosted page is a snapshot, not another calculator.
 
