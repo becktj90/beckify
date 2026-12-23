@@ -20,8 +20,15 @@ struct PhoneFirstDashboardView: View {
     let openTrips: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicType
 
+    private var phoneInputs: DriveCarPlayTileInputs {
+        var inputs = CarPlayCopySource.tileInputs(from: model)
+        // A default vehicle profile alone says nothing about the phone user's car.
+        if inputs.efficiencyUsesDefaults { inputs.whPerMile = nil }
+        return inputs
+    }
+
     var body: some View {
-        let inputs = CarPlayCopySource.tileInputs(from: model)
+        let inputs = phoneInputs
         let tiles = DriveCarPlayTiles.makePhoneFirst(inputs, units: units)
         let columns = dynamicType.isAccessibilitySize ? 1 : 2
         VStack(alignment: .leading, spacing: 12) {

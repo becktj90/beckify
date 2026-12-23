@@ -100,7 +100,7 @@ private struct DashboardContent: View {
                     #endif
                 }
             }
-            .navigationTitle("Beckify Drive")
+            .navigationTitle("Drive")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

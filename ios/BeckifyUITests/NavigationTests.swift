@@ -171,6 +171,13 @@ final class LargeTextLayoutTests: XCTestCase {
 final class DriveTripTests: XCTestCase {
     private let app = XCUIApplication()
 
+    private func capture(_ name: String) {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
     private func openDrive(_ fixture: String) {
         continueAfterFailure = false
         app.launchArguments = ["-skipLaunchSplash", "-BeckifyDriveFixture", fixture]
@@ -184,6 +191,7 @@ final class DriveTripTests: XCTestCase {
     func testDeniedLocationStillOffersSettingsAndTrips() {
         openDrive("noAdapter")
         XCTAssertTrue(app.buttons["Enable in Settings"].waitForExistence(timeout: 5))
+        capture("Location setup")
         app.buttons["drive.trips"].tap()
         XCTAssertTrue(app.navigationBars["Trips"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["drive.saveTrip"].exists)
@@ -199,6 +207,7 @@ final class DriveTripTests: XCTestCase {
             app.swipeUp()
         }
         XCTAssertTrue(save.isHittable)
+        capture("Trip review")
         save.tap()
         XCTAssertTrue(app.navigationBars["Trip"].waitForExistence(timeout: 5))
         app.navigationBars["Trip"].buttons.firstMatch.tap()
@@ -208,5 +217,6 @@ final class DriveTripTests: XCTestCase {
         XCTAssertTrue(saved.waitForExistence(timeout: 5))
         saved.tap()
         XCTAssertTrue(app.navigationBars["Trip"].waitForExistence(timeout: 5))
+        capture("Saved trip")
     }
 }
