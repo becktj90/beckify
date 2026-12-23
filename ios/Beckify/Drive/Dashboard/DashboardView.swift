@@ -156,7 +156,7 @@ private struct DashboardContent: View {
             // CarPlay keeps the model running on its own while the phone is locked.
             if phase == .active {
                 model.attach(.phone)
-            } else if phase == .background {
+            } else if phase == .background, !model.keepsRunningLocked {
                 model.detach(.phone)
             }
         }

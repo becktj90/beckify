@@ -221,6 +221,10 @@ struct JobDetailView: View {
     @Environment(\.openRelatedTool) private var openTool
     @State private var confirmDelete = false
     @State private var comparison: SavedJob?
+    @State private var confirmReport = false
+    @State private var makingReport = false
+    @State private var report: URL?
+    @State private var reportError: String?
     private var alternatives: [SavedJob] {
         jobs.jobs.filter { $0.toolID == job.toolID && $0.id != job.id }.sorted { $0.updatedAt > $1.updatedAt }
     }
@@ -272,6 +276,25 @@ struct JobDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            Section {
+                if let report {
+                    ShareLink(item: report) { Label("Share PDF report", systemImage: "square.and.arrow.up") }
+                } else {
+                    Button { confirmReport = true } label: {
+                        Label(makingReport ? "Making PDF…" : "Create PDF report", systemImage: "doc.richtext")
+                    }
+                    .disabled(makingReport)
+                    .accessibilityIdentifier("createReport")
+                    .confirmationDialog("Send this job to api.beckify.com?", isPresented: $confirmReport, titleVisibility: .visible) {
+                        Button("Send and create PDF") { makeReport() }
+                    } message: {
+                        Text("The job name, inputs, results and notes are sent to typeset the PDF.")
+                    }
+                }
+                if let reportError {
+                    Text(reportError).font(.footnote).foregroundStyle(.secondary)
+                }
+            }
             Section("Inputs") {
                 ForEach(job.inputs.keys.sorted(), id: \.self) { key in
                     LabeledContent(key, value: job.inputs[key] ?? "")
@@ -305,6 +328,16 @@ struct JobDetailView: View {
         }
     }
 
+    private func makeReport() {
+        makingReport = true
+        reportError = nil
+        Task {
+            do { report = try await JobReportClient.pdf(for: job) }
+            catch { reportError = L("Couldn't make the PDF. Check your connection and try again.") }
+            makingReport = false
+        }
+    }
+
     private var copyBlob: String {
         var lines = [
             job.name,
@@ -330,6 +363,44 @@ struct JobDetailView: View {
             lines.append("Notes: \(job.notes)")
         }
         return lines.joined(separator: "\n")
+    }
+}
+
+/// Posts one saved job for LaTeX typesetting, only after the user confirms.
+private enum JobReportClient {
+    private struct Row: Encodable { let label: String; let value: String }
+    private struct Body: Encodable {
+        let tool, name, basis, notes, date: String
+        let inputs, outputs: [Row]
+    }
+
+    static func pdf(for job: SavedJob) async throws -> URL {
+        func rows(_ values: [String: String]) -> [Row] {
+            values.keys.sorted().map { Row(label: $0, value: values[$0] ?? "") }
+        }
+        var request = URLRequest(url: URL(string: "https://api.beckify.com/api/report/pdf")!)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 60
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(Body(
+            tool: ToolboxCatalog.tool(job.toolID).title,
+            name: job.name,
+            basis: job.calculationBasis ?? "",
+            notes: job.notes,
+            date: job.updatedAt.formatted(date: .abbreviated, time: .shortened),
+            inputs: rows(job.inputs),
+            outputs: rows(job.outputs)
+        ))
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200, data.starts(with: Data("%PDF".utf8)) else {
+            throw URLError(.badServerResponse)
+        }
+        let safe = job.name.components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }.joined(separator: " ")
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("\(safe.isEmpty ? "Beckify job" : String(safe.prefix(60))) report.pdf")
+        try data.write(to: url, options: .atomic)
+        return url
     }
 }
 

@@ -23,6 +23,11 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8080
 
+# Job report PDFs (/api/report/pdf) are typeset with XeLaTeX.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends texlive-xetex texlive-latex-recommended fonts-lmodern \
+  && rm -rf /var/lib/apt/lists/*
+
 # Bundled output is self-contained (express/cors/pino inlined by esbuild).
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/package.json ./

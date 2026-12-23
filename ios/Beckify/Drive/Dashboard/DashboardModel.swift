@@ -75,6 +75,9 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
     private var lastStamp: [OBDReading: Date] = [:]
     private var observing = false
     private var clients = Set<Client>()
+    private lazy var liveActivity = DriveLiveActivity()
+    /// True while a Lock Screen trip card needs samples with the phone locked.
+    var keepsRunningLocked: Bool { liveActivity.isActive }
 
     private static let journalKey = "beckify.drive.tripJournal.v1"
     private static let capacityKey = "beckify.drive.capacityLog"
@@ -183,6 +186,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         }
         timer?.invalidate()
         timer = nil
+        liveActivity.end()
         sensors.stop()
     }
 
@@ -212,6 +216,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
     }
 
     func resetTrip() {
+        liveActivity.end()
         trip.reset()
         tripSource = nil
         insights = DriveInsights(spec: profile.spec)
@@ -397,6 +402,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         if session.profile != profile {
             histories = [:]
             lastStamp = [:]
+            liveActivity.end()
             trip.reset()
             tripSource = nil
             insights = DriveInsights(spec: session.profile.spec)
@@ -439,6 +445,13 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         let speed = self.liveSpeed
         trip.add(speedKph: speed?.kph, at: now)
         tripSource = speed?.source
+        let units = DashboardPreferences().units
+        liveActivity.update(
+            startedAt: trip.startedAt,
+            obdKph: obd.freshness == .live ? obd.value : nil,
+            distance: String(format: "%.1f ", units.distance(fromKilometers: trip.distanceKilometers)) + units.distanceLabel,
+            now: now
+        )
 
         var next = insights
         next.gpsTrip.add(speedKph: gps?.freshness == .live ? gps?.value : nil, at: now)

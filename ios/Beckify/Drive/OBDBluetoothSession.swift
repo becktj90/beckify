@@ -101,9 +101,12 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
     }
 
     override init() {
-        let stored = defaults.string(forKey: Key.profile) ?? VehicleProfile.boltEUV.rawValue
+        // New installs start on the any-car profile. Installs that already paired
+        // an adapter without picking a profile were running as Bolt EUV; keep that.
+        let fallback: VehicleProfile = defaults.string(forKey: Key.adapter) == nil ? .generic : .boltEUV
+        let stored = defaults.string(forKey: Key.profile) ?? fallback.rawValue
         let storedPack = defaults.string(forKey: Key.pack)
-        profile = VehicleProfile(rawValue: stored) ?? .boltEUV
+        profile = VehicleProfile(rawValue: stored) ?? .generic
         packKWhText = storedPack ?? ""
         whPerMileText = defaults.string(forKey: Key.wh) ?? ""
         super.init()
@@ -259,7 +262,10 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
         }
         timeout?.cancel()
         timeout = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + (command == "ATZ" ? 6 : 2.5), execute: work)
+        // The first 0100 makes ATSP0 search protocols; pre-CAN cars can take
+        // several seconds, and sending anything else aborts the search.
+        let wait: TimeInterval = command == "ATZ" ? 6 : command == "0100" ? 12 : 2.5
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: work)
     }
 
     private func write(_ line: String) {
