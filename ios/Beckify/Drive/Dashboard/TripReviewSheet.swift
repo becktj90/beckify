@@ -63,6 +63,7 @@ struct TripReviewSheet: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("drive.savedTrip")
                     }
                 }
                 .listRowBackground(DriveTheme.elevated)

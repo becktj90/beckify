@@ -165,3 +165,48 @@ final class LargeTextLayoutTests: XCTestCase {
         XCTFail("Could not reach \(target)", file: file, line: line)
     }
 }
+
+/// Uses the same in-memory fixtures as the standalone dashboard. No live
+/// sensors, permission prompts or writes to the real trip journal.
+final class DriveTripTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    private func openDrive(_ fixture: String) {
+        continueAfterFailure = false
+        app.launchArguments = ["-skipLaunchSplash", "-BeckifyDriveFixture", fixture]
+        app.launch()
+        let drive = app.tabBars.buttons["Drive"]
+        XCTAssertTrue(drive.waitForExistence(timeout: 10))
+        drive.tap()
+        XCTAssertTrue(app.buttons["drive.trips"].waitForExistence(timeout: 5))
+    }
+
+    func testDeniedLocationStillOffersSettingsAndTrips() {
+        openDrive("noAdapter")
+        XCTAssertTrue(app.buttons["Enable in Settings"].waitForExistence(timeout: 5))
+        app.buttons["drive.trips"].tap()
+        XCTAssertTrue(app.navigationBars["Trips"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["drive.saveTrip"].exists)
+    }
+
+    func testSaveAndReopenTrip() {
+        openDrive("genericEV")
+        app.buttons["drive.trips"].tap()
+        XCTAssertTrue(app.navigationBars["Trips"].waitForExistence(timeout: 5))
+        let save = app.buttons["drive.saveTrip"]
+        for _ in 0..<4 {
+            if save.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(save.isHittable)
+        save.tap()
+        XCTAssertTrue(app.navigationBars["Trip"].waitForExistence(timeout: 5))
+        app.navigationBars["Trip"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Trips"].waitForExistence(timeout: 5))
+        XCTAssertFalse(save.exists)
+        let saved = app.buttons["drive.savedTrip"]
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+        saved.tap()
+        XCTAssertTrue(app.navigationBars["Trip"].waitForExistence(timeout: 5))
+    }
+}

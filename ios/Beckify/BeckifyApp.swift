@@ -44,6 +44,18 @@ struct RootView: View {
     @StateObject private var updateCheck = AppUpdateCheck()
     @Environment(\.openURL) private var openURL
 
+    @ViewBuilder private var driveTab: some View {
+        #if DEBUG
+        if let scenario = DriveLaunchFixture.scenario {
+            scenario.view
+        } else {
+            DashboardView()
+        }
+        #else
+        DashboardView()
+        #endif
+    }
+
     var body: some View {
         TabView(selection: $tab) {
             ToolGridView(homeArea: $toolboxArea, path: $toolboxPath)
@@ -51,7 +63,7 @@ struct RootView: View {
                     Label("Toolbox", systemImage: "square.grid.2x2.fill")
                 }
                 .tag(RootTab.toolbox)
-            DashboardView()
+            driveTab
                 .tabItem {
                     Label("Drive", systemImage: "car.fill")
                 }
