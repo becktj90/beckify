@@ -15,6 +15,7 @@ struct ToolGridView: View {
     @ObservedObject private var recents = RecentToolsStore.shared
     @Binding var homeArea: ToolHomeArea
     @State private var query = ""
+    @ObservedObject private var shortcuts = ShortcutRouter.shared
     @StateObject private var kits = ToolKits()
     @EnvironmentObject private var jobs: JobStore
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -114,6 +115,16 @@ struct ToolGridView: View {
                         { requestReview() },
                         currentVersion: ReviewAskStore.marketingVersion
                     )
+                }
+            }
+            .onChange(of: shortcuts.pending, initial: true) { _, _ in
+                guard let request = shortcuts.take() else { return }
+                path = NavigationPath()
+                switch request {
+                case .job(let text): query = text
+                case .tool(let id):
+                    query = ""
+                    path.append(id)
                 }
             }
             .onChange(of: homeArea) { _, _ in
