@@ -28,6 +28,7 @@ private struct DashboardContent: View {
 
     @State private var showAdapter = false
     @State private var showSettings = false
+    @State private var showTrips = false
     #if DEBUG
     @State private var showInspector = false
     #endif
@@ -59,7 +60,7 @@ private struct DashboardContent: View {
                                             }
                                             sections
                                         } else {
-                                            PhoneFirstDashboardView(model: model, sensors: sensors, units: preferences.units)
+                                            PhoneFirstDashboardView(model: model, sensors: sensors, units: preferences.units) { showTrips = true }
                                         }
                                     }
                                     .padding(.bottom, 24)
@@ -77,7 +78,7 @@ private struct DashboardContent: View {
                                         // No adapter live: the phone-first
                                         // tile set replaces the OBD heroes
                                         // and cards (rebuild follow-up #1).
-                                        PhoneFirstDashboardView(model: model, sensors: sensors, units: preferences.units)
+                                        PhoneFirstDashboardView(model: model, sensors: sensors, units: preferences.units) { showTrips = true }
                                     }
                                 }
                                 .padding(.horizontal, 16)
@@ -99,7 +100,7 @@ private struct DashboardContent: View {
                     #endif
                 }
             }
-            .navigationTitle("Beckify Drive")
+            .navigationTitle("Drive")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -108,6 +109,14 @@ private struct DashboardContent: View {
                     } label: {
                         Label("Units and Cards", systemImage: "slider.horizontal.3")
                     }
+                }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        showTrips = true
+                    } label: {
+                        Label("Trips", systemImage: "clock.arrow.circlepath")
+                    }
+                    .accessibilityIdentifier("drive.trips")
                 }
                 #if DEBUG
                 ToolbarItem(placement: .topBarTrailing) {
@@ -128,6 +137,9 @@ private struct DashboardContent: View {
                 if let session = model.session {
                     DriveAdapterSheet(session: session)
                 }
+            }
+            .sheet(isPresented: $showTrips) {
+                TripReviewSheet(model: model, units: preferences.units)
             }
             .sheet(isPresented: $showSettings) {
                 DashboardSettingsSheet(preferences: preferences, layout: model.layout)

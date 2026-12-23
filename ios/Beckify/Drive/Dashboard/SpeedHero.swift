@@ -184,7 +184,11 @@ struct SpeedHero: View {
     private var heroSpokenSpeed: String {
         guard let speed = model.heroSpeed else { return "Speed not reported" }
         let value = Int(units.speed(fromKph: speed.kph).rounded())
-        return "\(value) \(units.speed.spokenLabel), from \(speed.source.rawValue)"
+        let reading = "\(value) \(units.speed.spokenLabel), from \(speed.source.rawValue)"
+        if case .stale(let age) = speed.freshness {
+            return "\(reading), last updated \(age) seconds ago"
+        }
+        return reading
     }
 }
 
@@ -225,8 +229,9 @@ struct SpeedReadout: View {
             HStack(spacing: 6) {
                 Text(units.speed.label)
                 if let speed {
-                    Text(speed.source.rawValue)
+                    Text(sourceLabel(speed.source, freshness: speed.freshness))
                         .font(.caption2.weight(.bold))
+                        .foregroundStyle(isStale ? DriveTheme.warning : DriveTheme.muted)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1)
                         .background(DriveTheme.elevated, in: Capsule())
@@ -240,6 +245,11 @@ struct SpeedReadout: View {
     private var unitFont: Font {
         if let fontSize { return Font.system(size: max(15, fontSize * 0.2), weight: .semibold, design: .rounded) }
         return Font.subheadline.weight(.medium)
+    }
+
+    private func sourceLabel(_ source: DashboardModel.SpeedSource, freshness: DriveFreshness) -> String {
+        if case .stale(let age) = freshness { return "\(source.rawValue) · \(age)s ago" }
+        return source.rawValue
     }
 
     private var isStale: Bool {

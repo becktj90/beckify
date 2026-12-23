@@ -165,3 +165,103 @@ final class LargeTextLayoutTests: XCTestCase {
         XCTFail("Could not reach \(target)", file: file, line: line)
     }
 }
+
+/// Uses the same in-memory fixtures as the standalone dashboard. No live
+/// sensors, permission prompts or writes to the real trip journal.
+final class DriveTripTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    private func capture(_ name: String) {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    private func openDrive(_ fixture: String) {
+        continueAfterFailure = false
+        app.launchArguments = ["-skipLaunchSplash", "-BeckifyDriveFixture", fixture]
+        app.launch()
+        let drive = app.tabBars.buttons["Drive"]
+        XCTAssertTrue(drive.waitForExistence(timeout: 10))
+        drive.tap()
+        XCTAssertTrue(app.buttons["drive.trips"].waitForExistence(timeout: 5))
+    }
+
+    func testDeniedLocationStillOffersSettingsAndTrips() {
+        openDrive("noAdapter")
+        XCTAssertTrue(app.buttons["Enable in Settings"].waitForExistence(timeout: 5))
+        capture("Location setup")
+        app.buttons["drive.trips"].tap()
+        XCTAssertTrue(app.navigationBars["Trips"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["drive.saveTrip"].exists)
+    }
+
+    func testSaveAndReopenTrip() {
+        openDrive("genericEV")
+        app.buttons["drive.trips"].tap()
+        XCTAssertTrue(app.navigationBars["Trips"].waitForExistence(timeout: 5))
+        let save = app.buttons["drive.saveTrip"]
+        for _ in 0..<4 {
+            if save.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(save.isHittable)
+        capture("Trip review")
+        save.tap()
+        XCTAssertTrue(app.navigationBars["Trip"].waitForExistence(timeout: 5))
+        app.navigationBars["Trip"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Trips"].waitForExistence(timeout: 5))
+        XCTAssertFalse(save.exists)
+        let saved = app.buttons["drive.savedTrip"]
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+        saved.tap()
+        XCTAssertTrue(app.navigationBars["Trip"].waitForExistence(timeout: 5))
+        capture("Saved trip")
+    }
+}
+
+final class WorkspaceTests: XCTestCase {
+    private let app = XCUIApplication()
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app.launchArguments = ["-skipLaunchSplash", "-BeckifyDriveFixture", "noAdapter"]
+        app.launch()
+    }
+    private func shot(_ name: String) {
+        let image = XCTAttachment(screenshot: app.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
+    }
+    func testTypedJobFillsTool() {
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("voltage drop 20a 120v 150ft 1ph")
+        let card = app.buttons["quickStart"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        shot("Quick entry")
+        card.tap()
+        XCTAssertTrue(app.buttons["howItWorksToolbar.voltageDrop"].firstMatch.waitForExistence(timeout: 5))
+        shot("Quick entry result")
+    }
+
+    func testFavoritesCanAddTools() {
+        app.tabBars.buttons["Favorites"].tap()
+        app.buttons["addFavorite"].tap()
+        XCTAssertTrue(app.navigationBars["Add favorites"].waitForExistence(timeout: 5))
+        shot("Add favorites")
+    }
+
+    func testMainSurfaces() {
+        XCTAssertTrue(app.tabBars.buttons["Toolbox"].waitForExistence(timeout: 10))
+        shot("Home")
+        for tab in ["Favorites", "Jobs"] {
+            app.tabBars.buttons[tab].tap()
+            shot(tab)
+        }
+        app.buttons["settingsButton"].tap()
+        shot("Settings")
+    }
+}

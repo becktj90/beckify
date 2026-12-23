@@ -74,16 +74,6 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    ForEach(PlannedElectricalCode.allCases, id: \.self) { planned in
-                        LabeledContent(planned.displayName, value: planned.status)
-                    }
-                } header: {
-                    Text("Later")
-                } footer: {
-                    Text("IEC 60364, the Canadian Electrical Code, and BS 7671 are named here so a later build can add them. They are not selectable.")
-                }
-
-                Section {
                     Picker("Length", selection: unitsBinding) {
                         ForEach(PreferredUnitSystem.allCases, id: \.self) { item in
                             Text(L(item.displayName)).tag(item)
@@ -95,29 +85,18 @@ struct SettingsView: View {
                     Text("Follow code uses feet on NEC Voltage Drop and metres on the AS/NZS path. Conductor identity stays with the code: AWG for NEC, mm² for AS/NZS. Switching units does not convert a number you already typed.")
                 }
 
-                Section {
+                Section("Display") {
                     Picker("Language", selection: $languageRaw) {
                         ForEach(AppLanguage.allCases) { item in
                             Text(item.pickerLabel).tag(item.rawValue)
                         }
                     }
                     .accessibilityIdentifier("languagePicker")
-                } header: {
-                    Text("Language")
-                } footer: {
-                    Text("System follows this iPhone or iPad. Calculator math and Crew Talk translation do not change.")
-                }
-
-                Section {
                     Picker("Appearance", selection: appearanceBinding) {
                         ForEach(ToolboxAppearance.allCases) { item in
                             Text(L(item.displayName)).tag(item)
                         }
                     }
-                } header: {
-                    Text("Appearance")
-                } footer: {
-                    Text("System follows this iPhone or iPad. Beckify does not force dark mode unless you pick Dark here.")
                 }
 
                 Section {

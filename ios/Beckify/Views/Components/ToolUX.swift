@@ -192,6 +192,9 @@ struct ToolScaffold<Content: View>: View {
                 StickyAnswerBar(answer: stickyAnswer, copyText: copyText, isStale: isResultStale)
             }
         }
+        // Pinned bars stop growing here so the form above them can still scroll
+        // at the largest text sizes. The answer is also in the result card.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     @ViewBuilder

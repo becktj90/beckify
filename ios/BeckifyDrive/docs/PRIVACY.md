@@ -5,7 +5,7 @@
 **Developer:** Trevor Beck  
 **Contact:** trevorjohnbeck@gmail.com  
 **Public URL:** https://beckify.com/privacy  
-**Last updated:** 12 October 2026 (weather lookup added)
+**Last updated:** 23 December 2026 (optional trip summaries)
 
 Beckify Drive is a separate app from Beckify Toolbox (`com.beckify.toolbox`). The public policy page covers both. This file is the Drive-specific text.
 
@@ -43,6 +43,10 @@ Stored on this device only (`UserDefaults`):
 Deleting the app removes that store, subject to device backup. The adapter identifier is not sent to Beckify.
 
 `bluetooth-central` background mode keeps the session alive while CarPlay is on screen and the phone is locked. Those bytes still stay on the device.
+
+## Saved trips
+
+Drive saves a trip summary only when you choose **Save and start new trip**. Up to 50 summaries stay in the app’s local preferences, subject to device backup. Each contains an optional name, start time, duration, distance, moving and stopped times, stop count, longest stop and peak speed. Summaries contain no coordinates, route traces or adapter identifiers. Drive groups repeat trips by the name you entered. Open a saved trip and choose **Delete saved trip** to remove it.
 
 ## Location
 

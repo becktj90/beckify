@@ -268,6 +268,7 @@ public struct DriveTripStats: Equatable, Sendable {
     /// Below this the car counts as stopped for the moving average.
     public static let movingFloorKph = 2.0
 
+    public private(set) var review = DriveTripReview()
     public private(set) var startedAt: Date?
     public private(set) var distanceKilometers: Double
     public private(set) var movingSeconds: TimeInterval
@@ -285,11 +286,13 @@ public struct DriveTripStats: Equatable, Sendable {
     }
 
     public mutating func add(speedKph: Double?, at: Date) {
+        guard at.timeIntervalSinceReferenceDate.isFinite, lastAt.map({ at > $0 }) ?? true else { return }
         let previousAt = lastAt
         let previousSpeed = lastSpeedKph
         guard let speedKph, speedKph.isFinite, speedKph >= 0, speedKph <= 300 else {
             lastAt = at
             lastSpeedKph = nil
+            review.breakContinuity()
             return
         }
         if startedAt == nil { startedAt = at }
@@ -298,8 +301,12 @@ public struct DriveTripStats: Equatable, Sendable {
         maxSpeedKph = max(maxSpeedKph ?? 0, speedKph)
         guard let previousAt, let previousSpeed else { return }
         let dt = at.timeIntervalSince(previousAt)
-        guard dt > 0, dt <= Self.maxGap else { return }
+        guard dt <= Self.maxGap else {
+            review.breakContinuity()
+            return
+        }
         let average = (speedKph + previousSpeed) / 2.0
+        review.add(from: previousAt, to: at, averageKph: average, peakKph: max(previousSpeed, speedKph))
         distanceKilometers += average * dt / 3600.0
         if average >= Self.movingFloorKph {
             movingSeconds += dt

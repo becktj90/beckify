@@ -8,6 +8,7 @@ struct TripCard: View {
     let now: Date
     let units: DriveUnitPreference
     let reset: () -> Void
+    @State private var confirmReset = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -28,13 +29,18 @@ struct TripCard: View {
                         .background(DriveTheme.elevated, in: Capsule())
                 }
                 Spacer()
-                Button(action: reset) {
+                Button(action: { confirmReset = true }) {
                     Label("Reset trip", systemImage: "arrow.counterclockwise")
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.borderless)
                 .tint(DriveTheme.muted)
                 .disabled(trip.startedAt == nil)
+                .confirmationDialog("Discard the current trip?", isPresented: $confirmReset, titleVisibility: .visible) {
+                    Button("Discard trip", role: .destructive, action: reset)
+                } message: {
+                    Text("Open Trips to save a summary before resetting.")
+                }
             }
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
                 GridRow {

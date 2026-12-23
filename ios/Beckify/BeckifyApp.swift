@@ -44,6 +44,18 @@ struct RootView: View {
     @StateObject private var updateCheck = AppUpdateCheck()
     @Environment(\.openURL) private var openURL
 
+    @ViewBuilder private var driveTab: some View {
+        #if DEBUG
+        if let scenario = DriveLaunchFixture.scenario {
+            scenario.view
+        } else {
+            DashboardView()
+        }
+        #else
+        DashboardView()
+        #endif
+    }
+
     var body: some View {
         TabView(selection: $tab) {
             ToolGridView(homeArea: $toolboxArea, path: $toolboxPath)
@@ -51,7 +63,7 @@ struct RootView: View {
                     Label("Toolbox", systemImage: "square.grid.2x2.fill")
                 }
                 .tag(RootTab.toolbox)
-            DashboardView()
+            driveTab
                 .tabItem {
                     Label("Drive", systemImage: "car.fill")
                 }
@@ -83,6 +95,7 @@ struct RootView: View {
             Text(jobs.saveError ?? "")
         }
         .environment(\.browseFieldHome) {
+            toolboxPath = NavigationPath()
             toolboxArea = .field
             tab = .toolbox
         }
@@ -136,11 +149,11 @@ private struct LaunchSplashContainer<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showSplash = !ProcessInfo.processInfo.arguments.contains("-skipLaunchSplash")
 
-    /// Timing (seconds). Total ≈ hold + fade = 2.3 s (1.6 s with Reduce Motion).
-    static var hold: Double { 2.0 }
+    /// Brief transition from the launch screen.
+    static var hold: Double { 0.35 }
     static var fade: Double { 0.3 }
-    static var reducedHold: Double { 1.4 }
-    static var reducedFade: Double { 0.2 }
+    static var reducedHold: Double { 0 }
+    static var reducedFade: Double { 0 }
 
     var body: some View {
         ZStack {

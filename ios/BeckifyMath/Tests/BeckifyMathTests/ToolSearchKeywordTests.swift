@@ -1,10 +1,7 @@
 import XCTest
 @testable import BeckifyMath
 
-/// #489: in-app Toolbox search must find the shipped tool for every keyword the App Store listing
-/// advertises (`ios/docs/APP_STORE.md` Keywords line and the "Search tools… (try …)" list), plus a
-/// sanity set of common field terms. Mirrors `ToolboxCatalog.matching` exactly: trimmed, lowercased
-/// substring match on `ToolDefinition.searchBlob` (title + subtitle + synonyms) over listed tools only.
+/// Run the production matcher against the catalog extracted from the app.
 final class ToolSearchKeywordTests: XCTestCase {
     /// Keyword → the tool id it must surface. Every keyword in the listing doc needs an entry here.
     static let expectedTool: [String: String] = [
@@ -93,9 +90,20 @@ final class ToolSearchKeywordTests: XCTestCase {
     ]
 
     private func search(_ query: String, in tools: [RepoSourceFixtures.CatalogTool]) -> [String] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !q.isEmpty else { return tools.map(\.id) }
-        return tools.filter { $0.searchBlob.contains(q) }.map(\.id)
+        let search = WorkspaceSearch(query)
+        return tools.compactMap { tool in
+            search.score(title: tool.title, details: tool.searchBlob).map { (tool.id, $0) }
+        }.sorted { $0.1 > $1.1 }.map(\.0)
+    }
+
+    func testRankingAndNormalization() throws {
+        let tools = try RepoSourceFixtures.catalog().listed
+        XCTAssertEqual(search(" DROP  voltage ", in: tools).first, "voltageDrop")
+        XCTAssertEqual(search("three phase power", in: tools).first, "threePhasePower")
+        XCTAssertEqual(search("power", in: tools).first, "power")
+        XCTAssertNotNil(WorkspaceSearch("CAIDA tension").score(title: "Caída de tensión", details: ""))
+        XCTAssertNil(WorkspaceSearch("voltage bananas").score(title: "Voltage Drop", details: "wire"))
+        XCTAssertEqual(search("   ", in: tools), tools.map(\.id))
     }
 
     /// Keywords line (comma-separated, under `**Keywords`) and the quoted "Search tools… (try …)" list.
