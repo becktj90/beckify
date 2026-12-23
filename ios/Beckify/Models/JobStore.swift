@@ -16,8 +16,13 @@ struct SavedJob: Identifiable, Codable, Equatable {
     func matches(_ search: WorkspaceSearch) -> Bool {
         guard !search.isEmpty else { return true }
         let tool = ToolboxCatalog.tool(toolID)
-        let fields = [name, notes, calculationBasis ?? "", tool.title, L(tool.title), L(ToolboxCatalog.shelf(of: toolID).title)]
-            + inputs.map { $0.key + " " + $0.value } + outputs.map { $0.key + " " + $0.value }
+        // Built in steps: one large expression times out the Xcode 16.4 type checker.
+        var fields: [String] = [name, notes, calculationBasis ?? ""]
+        fields.append(tool.title)
+        fields.append(L(tool.title))
+        fields.append(L(ToolboxCatalog.shelf(of: toolID).title))
+        for (key, value) in inputs { fields.append("\(key) \(value)") }
+        for (key, value) in outputs { fields.append("\(key) \(value)") }
         return search.score(title: name, details: fields.joined(separator: " ")) != nil
     }
 
