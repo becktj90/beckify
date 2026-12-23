@@ -9,6 +9,7 @@ import shareRouter from "./share.js";
 import speakRouter from "./speak.js";
 import roomsRouter from "./rooms.js";
 import commentsRouter from "./comments.js";
+import reportRouter from "./report.js";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(shareRouter);
 router.use(speakRouter);
 router.use(roomsRouter);
 router.use(commentsRouter);
+router.use(reportRouter);
 
 export default router;
