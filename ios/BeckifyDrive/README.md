@@ -2,9 +2,22 @@
 
 Native iPhone and iPad dashboard for a Bluetooth LE OBD-II adapter, plus a CarPlay scene. Bundle ID `com.beckify.drive`, display name **Beckify Drive**, iOS 17+.
 
-This is a sibling of the Beckify Toolbox, not a tool inside it. Apple’s driving-task rule says the CarPlay app has to be built for that job. Toolbox stays a field EE app (`com.beckify.toolbox`, marketing **1.0.2**, build **162**). Archive scheme **BeckifyDrive** only when you mean this product. Do not point the Toolbox Xcode Cloud workflows at this scheme.
+The **Drive** tab in **Beckify** (`com.beckify.toolbox`) and the standalone **BeckifyDrive** app share the dashboard under `ios/Beckify/Drive`. Use the **Beckify** scheme for the combined app. Each app keeps its own preferences and saved trips.
 
 The phone screen is the dense dashboard. CarPlay uses a `CPTabBarTemplate` with a `CPGridTemplate` Gauges tab and a `CPListTemplate` Readings tab, gauge detail cards, and a dashboard shortcut scene. There is no `WKWebView`.
+
+## Using Drive without an adapter
+
+Open **Drive** and tap **Allow Location** to use GPS speed. If permission was denied, use **Enable in Settings**. The phone shows a waiting message when speed is unavailable, even if earlier trip totals or estimates are present. The dashboard and CarPlay tiles use live OBD speed first, then live GPS. Only the detailed phone speed gauge can show a dimmed, labeled stale speed.
+
+## Trips
+
+While parked, tap the history icon in the toolbar or tap the phone dashboard’s Trip tile. After five seconds of movement, the review shows distance, elapsed time, moving average, peak speed and stops. A time bar separates movement, stops and missing readings. Drive needs the dashboard or CarPlay open to keep measuring.
+
+- The review spans the first through last moving intervals. It excludes parking at either end. For each interval it uses the mean of the two speed readings. Below 2 km/h it adds stopped time and excludes that distance. The legacy running trip gauge still integrates all valid speeds.
+- A stop needs three continuous seconds below that threshold to count. Invalid samples and gaps over eight seconds break continuity. Missing time within the trip stays visible and disables the comparison breakdown.
+- **Save and start new trip** saves the summary locally, resets the trip gauges and opens the saved record. Use the same name to compare with the previous drive, or choose any saved drive. The comparison separates stopped time, extra distance at the reference pace, and the remaining change in moving time. After three complete drives with the same name, the report includes median elapsed and stopped times and the observed range of elapsed times.
+- The journal holds 50 summaries and never evicts older ones automatically. Open a saved trip to delete it. No route or sensor trace is saved. Unsaved readings reset on a vehicle profile change or app termination.
 
 ## What it reads
 

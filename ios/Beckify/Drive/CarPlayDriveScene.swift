@@ -559,7 +559,7 @@ enum CarPlayCopySource {
     /// phone-first tiles from its own model rather than the shared one
     /// (they differ in previews and fixtures).
     static func tileInputs(from model: DashboardModel) -> DriveCarPlayTileInputs {
-        let speed = model.heroSpeed
+        let speed = model.liveSpeed
         let energy = model.insights.energy
         return DriveCarPlayTileInputs(
             layout: model.layout,
@@ -603,11 +603,11 @@ enum CarPlayCopySource {
             harshBrakes: model.insights.skill.harshBrakes,
             harshAccels: model.insights.skill.harshAccels,
             hardCorners: model.insights.skill.hardCorners,
-            gpsSpeedKph: model.gpsSpeed?.value,
-            gradePercent: model.insights.grade.gradePercent,
-            altitudeMeters: model.sensors.altitudeMeters,
+            gpsSpeedKph: model.hasLiveFix ? model.gpsSpeed?.value : nil,
+            gradePercent: model.hasLiveFix ? model.insights.grade.gradePercent : nil,
+            altitudeMeters: model.hasLiveFix ? model.sensors.altitudeMeters : nil,
             // Course over ground while moving beats the compass heading.
-            headingDegrees: model.sensors.courseDegrees ?? model.sensors.headingDegrees,
+            headingDegrees: (model.hasLiveFix ? model.sensors.courseDegrees : nil) ?? model.sensors.headingDegrees,
             gForce: model.sensors.gForce.aligned ? model.sensors.gForce.tracker.current?.magnitude : nil,
             peakG: model.sensors.gForce.tracker.peak > 0 ? model.sensors.gForce.tracker.peak : nil,
             pressureKPa: model.sensors.pressureKPa,

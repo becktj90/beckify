@@ -52,6 +52,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
     @Published private(set) var planning: PlanningInputs
     @Published private(set) var now: Date
     @Published private(set) var trip = DriveTripStats()
+    @Published private(set) var journal = DriveTripJournal()
     @Published private(set) var tripSource: SpeedSource?
     @Published private(set) var histories: [OBDReading: SparklineBuffer] = [:]
     @Published private(set) var insights = DriveInsights()
@@ -75,6 +76,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
     private var observing = false
     private var clients = Set<Client>()
 
+    private static let journalKey = "beckify.drive.tripJournal.v1"
     private static let capacityKey = "beckify.drive.capacityLog"
 
     init(
@@ -97,6 +99,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         carPlayLink = session.carPlayLink
         isScanning = session.isScanning
         planning = session.planning
+        journal = DriveTripJournal(data: defaults.data(forKey: Self.journalKey))
         capacityLog = CapacityLog.decoded(from: defaults.data(forKey: Self.capacityKey))
         now = Date()
     }
@@ -171,6 +174,13 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
     }
 
     private func stop() {
+        // Even a short pause must not be integrated as a valid speed interval.
+        if timer != nil {
+            let pause = Date()
+            trip.add(speedKph: nil, at: pause)
+            tripSource = nil
+            insights.gpsTrip.add(speedKph: nil, at: pause)
+        }
         timer?.invalidate()
         timer = nil
         sensors.stop()
@@ -178,6 +188,27 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
 
     func obdSessionDidUpdate() {
         pull()
+    }
+
+    func saveTrip(name: String) -> DriveTripSummary? {
+        guard let summary = trip.review.summary(name: name) else { return nil }
+        var updated = journal
+        guard updated.save(summary), storeJournal(updated) else { return nil }
+        resetTrip()
+        return summary
+    }
+
+    func deleteTrip(_ id: DriveTripSummary.ID) -> Bool {
+        var updated = journal
+        updated.remove(id)
+        return storeJournal(updated)
+    }
+
+    private func storeJournal(_ updated: DriveTripJournal) -> Bool {
+        guard let data = try? updated.encoded() else { return false }
+        defaults?.set(data, forKey: Self.journalKey)
+        journal = updated
+        return true
     }
 
     func resetTrip() {
@@ -214,8 +245,24 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         histories[reading]?.points(now: now) ?? []
     }
 
-    /// The speed the hero shows: OBD when live or stale, GPS otherwise.
+    /// Prefer a fresh speed. Only the hero can label a stale fallback.
+    var liveSpeed: (kph: Double, source: SpeedSource)? {
+        if let kph = liveValue(.speedKph) { return (kph, .obd) }
+        if let gps = gpsSpeed, gps.freshness == .live, let kph = gps.value { return (kph, .gps) }
+        return nil
+    }
+
+    // Location publishes between ticks. A fix newer than the last tick is
+    // already usable. Keep preview dates frozen.
+    private var fixClock: Date { session == nil ? now : Date() }
+
+    var hasLiveFix: Bool {
+        guard sensors.locationAccess == .allowed, let at = sensors.lastLocationAt else { return false }
+        return (0...DriveFreshness.staleAfter).contains(fixClock.timeIntervalSince(at))
+    }
+
     var heroSpeed: (kph: Double, source: SpeedSource, freshness: DriveFreshness)? {
+        if let liveSpeed { return (liveSpeed.kph, liveSpeed.source, .live) }
         let obd = value(.speedKph)
         if let kph = obd.value {
             return (kph, .obd, obd.freshness)
@@ -227,8 +274,8 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
     }
 
     var gpsSpeed: DriveValue? {
-        guard let kph = sensors.gpsSpeedKph, let at = sensors.lastLocationAt else { return nil }
-        let freshness = DriveFreshness.evaluate(sample: OBDSample(value: kph, at: at), now: now, validRange: 0...400)
+        guard sensors.locationAccess == .allowed, let kph = sensors.gpsSpeedKph, let at = sensors.lastLocationAt else { return nil }
+        let freshness = DriveFreshness.evaluate(sample: OBDSample(value: kph, at: at), now: fixClock, validRange: 0...400)
         return DriveValue(value: kph, freshness: freshness)
     }
 
@@ -330,7 +377,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         return RangeWeatherModel.adjust(
             baseMiles: planningRangeMiles,
             celsius: weather.temperatureC,
-            speedKph: heroSpeed?.kph,
+            speedKph: liveSpeed?.kph,
             headwindMps: headwind,
             spec: spec ?? .bolt
         )
@@ -389,15 +436,9 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         now = Date()
         let obd = value(.speedKph)
         let gps = gpsSpeed
-        if obd.freshness == .live, let kph = obd.value {
-            trip.add(speedKph: kph, at: now)
-            tripSource = .obd
-        } else if let gps, gps.freshness == .live, let kph = gps.value {
-            trip.add(speedKph: kph, at: now)
-            tripSource = .gps
-        } else {
-            trip.add(speedKph: nil, at: now)
-        }
+        let speed = self.liveSpeed
+        trip.add(speedKph: speed?.kph, at: now)
+        tripSource = speed?.source
 
         var next = insights
         next.gpsTrip.add(speedKph: gps?.freshness == .live ? gps?.value : nil, at: now)
@@ -405,10 +446,10 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
 
         let liveSoc = liveValue(.displayedSocPercent)
         let liveAmps = liveValue(.hvCurrentAmps)
-        let liveSpeed = obd.freshness == .live ? obd.value : nil
+        let obdSpeed = obd.freshness == .live ? obd.value : nil
         if layout == .ev {
             next.efficiency.update(socPercent: liveSoc, gpsMiles: gpsMiles)
-            next.regen.add(speedKph: liveSpeed, amps: liveAmps, at: now)
+            next.regen.add(speedKph: obdSpeed, amps: liveAmps, at: now)
         }
 
         // Barometric relative altitude is steadier than GPS; never mix the two in one window.
@@ -417,7 +458,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         if let relative = sensors.relativeAltitudeMeters {
             source = .barometer
             altitude = relative
-        } else if let gpsAltitude = sensors.altitudeMeters {
+        } else if hasLiveFix, let gpsAltitude = sensors.altitudeMeters {
             source = .gps
             altitude = gpsAltitude
         } else {
@@ -430,13 +471,13 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         }
         next.grade.add(distanceMeters: next.gpsTrip.distanceKilometers * 1_000, altitudeMeters: altitude)
         if layout == .ev {
-            next.energy.add(amps: liveAmps, speedKph: liveSpeed ?? (gps?.freshness == .live ? gps?.value : nil), altitudeMeters: altitude, at: now)
+            next.energy.add(amps: liveAmps, speedKph: speed?.kph, altitudeMeters: altitude, at: now)
         }
         // Phone G peaks since the last tick plus speed and pedal from the car.
         // With no aligned G the tracker falls back to the change in speed.
         next.skill.add(
             window: sensors.gForce.takeWindow(),
-            speedKph: liveSpeed ?? (gps?.freshness == .live ? gps?.value : nil),
+            speedKph: speed?.kph,
             throttlePercent: liveValue(.acceleratorPercent) ?? liveValue(.throttlePercent),
             at: now
         )

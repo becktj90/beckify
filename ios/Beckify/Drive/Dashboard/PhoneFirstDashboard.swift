@@ -17,24 +17,38 @@ struct PhoneFirstDashboardView: View {
     @ObservedObject var sensors: PhoneSensorStore
     let units: DriveUnitPreference
 
+    let openTrips: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicType
+
     var body: some View {
-        let tiles = DriveCarPlayTiles.makePhoneFirst(CarPlayCopySource.tileInputs(from: model), units: units)
-        if tiles.isEmpty {
-            emptyState
-        } else {
-            VStack(alignment: .leading, spacing: 12) {
-                if let hero = tiles.first {
-                    PhoneFirstTileCard(tile: hero, hero: true)
-                }
-                LazyVGrid(
-                    columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
-                    spacing: 12
-                ) {
-                    ForEach(Array(tiles.dropFirst())) { tile in
+        let inputs = CarPlayCopySource.tileInputs(from: model)
+        let tiles = DriveCarPlayTiles.makePhoneFirst(inputs, units: units)
+        let columns = dynamicType.isAccessibilitySize ? 1 : 2
+        VStack(alignment: .leading, spacing: 12) {
+            if inputs.speedKph == nil {
+                locationStatus
+            }
+            if let speed = tiles.first(where: { $0.kind == .speed }) {
+                PhoneFirstTileCard(tile: speed, hero: true)
+            }
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: columns),
+                spacing: 12
+            ) {
+                ForEach(tiles.filter { $0.kind != .speed }) { tile in
+                    if tile.kind == .trip {
+                        Button(action: openTrips) {
+                            PhoneFirstTileCard(tile: tile, hero: false)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Review this trip and compare saved trips")
+                    } else {
                         PhoneFirstTileCard(tile: tile, hero: false)
                     }
                 }
-                Text("From your phone — GPS and motion. An OBD adapter is optional; it adds engine and battery readings when connected.")
+            }
+            if inputs.speedKph != nil {
+                Text("GPS and motion come from your phone. Connect an optional OBD adapter for vehicle readings.")
                     .font(.footnote)
                     .foregroundStyle(DriveTheme.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -43,17 +57,22 @@ struct PhoneFirstDashboardView: View {
         }
     }
 
-    /// No phone signals yet either (location off or no fix): explain what
-    /// the phone-first dashboard needs instead of showing dead gauges.
-    private var emptyState: some View {
+    // Default vehicle estimates and earlier trip totals can exist without a GPS fix.
+    private var locationStatus: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Drive runs on your phone", systemImage: "location.fill")
+            Label(sensors.locationAccess == .allowed ? "Waiting for GPS speed" : "Drive with your phone", systemImage: "location.fill")
                 .font(.headline)
                 .foregroundStyle(DriveTheme.text)
-            Text(emptyMessage)
+            Text(locationMessage)
                 .font(.subheadline)
                 .foregroundStyle(DriveTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
+            PermissionPrompt(
+                access: sensors.locationAccess,
+                askTitle: "Allow Location",
+                ask: sensors.requestLocation,
+                openSettings: sensors.openSettings
+            )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
@@ -61,14 +80,16 @@ struct PhoneFirstDashboardView: View {
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(DriveTheme.stroke, lineWidth: 1))
     }
 
-    private var emptyMessage: String {
+    private var locationMessage: String {
         switch sensors.locationAccess {
         case .denied:
-            return "Location is off for Beckify, so there is no GPS speed yet. Turn location on and this screen fills with GPS speed, trip, grade and G — no adapter needed. An OBD adapter stays optional."
+            return "Turn on Location for Beckify to see speed and record trip distance without an adapter."
         case .notAsked:
-            return "Allow location and this screen fills with GPS speed, trip, grade and G from the phone itself. An OBD adapter is optional — it only adds engine and battery readings."
-        default:
-            return "Waiting for a GPS fix. GPS speed, trip, grade and G will appear here as soon as the phone sees the sky. An OBD adapter is optional."
+            return "Allow Location while using Beckify for speed, trip distance and grade. No adapter needed."
+        case .unavailable:
+            return "Location is unavailable on this device. An OBD adapter can supply speed."
+        case .allowed:
+            return "Speed will appear when the phone has a fresh reading. A clear view of the sky can help."
         }
     }
 }
@@ -96,13 +117,18 @@ private struct PhoneFirstTileCard: View {
                 Text(tile.title)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(DriveTheme.muted)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 if tile.isEstimate {
                     Text("EST.")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(DriveTheme.warning)
                 }
                 Spacer(minLength: 0)
+                if tile.kind == .trip {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(DriveTheme.accent)
+                }
             }
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(tile.value)
@@ -132,7 +158,7 @@ private struct PhoneFirstTileCard: View {
                 Text(tile.note)
                     .font(.caption)
                     .foregroundStyle(DriveTheme.muted)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(14)
