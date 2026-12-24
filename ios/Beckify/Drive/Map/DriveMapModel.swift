@@ -58,6 +58,22 @@ final class DriveMapModel: ObservableObject {
     /// when the new alternatives reuse the same IDs and selection.
     @Published private(set) var routeRevision = 0
 
+    // Guidance
+    @Published private(set) var engine: NavigationEngine?
+    @Published private(set) var isRerouting = false
+    @Published var voiceEnabled = true {
+        didSet { if !voiceEnabled { voice.stop() } }
+    }
+    /// The route actually being guided (a re-route replaces it).
+    private var guidedRoute: MapRoute?
+    private var rerouteTask: Task<Void, Never>?
+    private var rerouteRetryAt: Date?
+    private let voice = VoiceGuidance()
+
+    /// Display units, mirrored from the dashboard preferences by the view
+    /// so spoken distances match the banner.
+    var units: DriveUnitPreference = DriveUnitPreference(speedUnit: .mph, temperatureUnit: .fahrenheit)
+
     private let completer: MKLocalSearchCompleter
     private var completerDelegate: CompleterDelegate?
     private var directions: MKDirections?
@@ -78,14 +94,137 @@ final class DriveMapModel: ObservableObject {
     // MARK: Inputs from the view
 
     /// Every GPS fix the sensor store publishes lands here (about 1 Hz
-    /// while driving). Guidance consumes it in the guidance layer; routing
-    /// uses it to bias search and as the directions source.
+    /// while driving). It biases search, and during guidance it feeds the
+    /// NavigationEngine and drives prompts and re-routing.
     func locationUpdated(_ coordinate: DriveGeoPoint) {
         currentCoordinate = coordinate
         completer.region = MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: coordinate.latitude, longitude: coordinate.longitude),
             span: MKCoordinateSpan(latitudeDelta: 0.5, longitudeDelta: 0.5)
         )
+        guard phase == .guiding, var activeEngine = engine else { return }
+        let prompts = activeEngine.update(
+            coordinate: NavCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        )
+        engine = activeEngine
+        for prompt in prompts {
+            handle(prompt)
+        }
+        if activeEngine.phase == .arrived {
+            phase = .arrived
+        } else if activeEngine.phase == .offRoute, !isRerouting,
+                  let retryAt = rerouteRetryAt, Date() >= retryAt {
+            rerouteRetryAt = nil
+            startReroute()
+        }
+    }
+
+    // MARK: Guidance
+
+    func startGuidance() {
+        guard let route = selectedRoute else { return }
+        guidedRoute = route
+        engine = NavigationEngine(route: route.plan)
+        phase = .guiding
+        followsUser = true
+        speak("Starting route to \(destinationName ?? "your destination").")
+    }
+
+    func endGuidance() {
+        engine = nil
+        guidedRoute = nil
+        isRerouting = false
+        rerouteRetryAt = nil
+        rerouteTask?.cancel()
+        voice.stop()
+        phase = routes.isEmpty ? .browsing : .planning
+    }
+
+    func dismissArrival() {
+        engine = nil
+        guidedRoute = nil
+        voice.stop()
+        cancelPlanning()
+    }
+
+    private func handle(_ prompt: NavPrompt) {
+        guard let plan = guidedRoute?.plan else { return }
+        switch prompt {
+        case .announce(let stepIndex, let bandMeters):
+            guard plan.steps.indices.contains(stepIndex) else { return }
+            speak("In \(spokenDistance(bandMeters)), \(plan.steps[stepIndex].instructions)")
+        case .maneuverNow(let stepIndex):
+            // The final step's instruction is the arrival itself; the
+            // .arrived prompt speaks it, so don't say it twice.
+            guard plan.steps.indices.contains(stepIndex), stepIndex < plan.steps.count - 1 else { return }
+            speak(plan.steps[stepIndex].instructions)
+        case .offRoute:
+            speak("Re-routing")
+            startReroute()
+        case .arrived:
+            if let destinationName {
+                speak("You've arrived at \(destinationName).")
+            } else {
+                speak("You've arrived.")
+            }
+        }
+    }
+
+    private func startReroute() {
+        guard !isRerouting, let destinationItem else { return }
+        isRerouting = true
+        rerouteTask?.cancel()
+        rerouteTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let response = try await self.requestRoutes(to: destinationItem)
+                let built = response.routes.enumerated().map { index, route in
+                    MapRoute(id: index, route: route, plan: Self.plan(for: route))
+                }
+                guard let first = built.first else {
+                    self.isRerouting = false
+                    self.rerouteRetryAt = Date().addingTimeInterval(15)
+                    return
+                }
+                self.routes = built
+                self.selectedRouteID = first.id
+                self.guidedRoute = first
+                self.engine = NavigationEngine(route: first.plan)
+                self.isRerouting = false
+            } catch {
+                if Task.isCancelled { return }
+                self.isRerouting = false
+                // The engine stays off-route; retry shortly rather than
+                // spinning against a dead connection.
+                self.rerouteRetryAt = Date().addingTimeInterval(15)
+            }
+        }
+    }
+
+    private func speak(_ text: String) {
+        guard voiceEnabled else { return }
+        voice.speak(text)
+    }
+
+    /// Spoken form of a prompt band, matching the banner's unit system:
+    /// "500 feet", "0.6 miles", "400 meters", "1 kilometer".
+    private func spokenDistance(_ meters: Double) -> String {
+        switch units.speedUnit {
+        case .mph, .kph:
+            if units.speedUnit == .mph {
+                let feet = meters / 0.3048
+                if feet >= 1_000 {
+                    return String(format: "%.1f miles", meters / 1_609.344)
+                }
+                return "\(Int((feet / 100).rounded()) * 100) feet"
+            }
+            if meters >= 1_000 {
+                return String(format: "%.1f kilometers", meters / 1_000)
+            }
+            return "\(Int(meters)) meters"
+        case .metersPerSecond:
+            return "\(Int(meters)) meters"
+        }
     }
 
     // MARK: Search
@@ -205,13 +344,18 @@ final class DriveMapModel: ObservableObject {
         searchTask?.cancel()
         activeSearch?.cancel()
         routingTask?.cancel()
+        rerouteTask?.cancel()
         directions?.cancel()
         routes = []
         selectedRouteID = nil
         destinationItem = nil
         destinationName = nil
+        engine = nil
+        guidedRoute = nil
+        isRerouting = false
         isRouting = false
         routeRevision += 1
+        voice.stop()
         phase = .browsing
     }
 }
