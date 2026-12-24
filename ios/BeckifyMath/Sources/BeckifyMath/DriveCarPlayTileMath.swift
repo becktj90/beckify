@@ -698,9 +698,19 @@ public enum DriveCarPlayTiles {
     }
 
     /// Row headline above the tiles, e.g. "DRIVE · Live · Bolt EUV".
-    public static func headline(flow: HVFlowState?, link: String) -> String {
-        guard let flow else { return link }
-        return "\(flow.title.uppercased()) · \(link)"
+    /// With no pack flow the pace cluster's dials are phone data, so a
+    /// live GPS speed names the headline instead of the adapter's state:
+    /// on the Bolt head unit (Dec 24) "NO ADAPTER" printed over working
+    /// GPS gauges read as fake data. Anything else keeps the link string,
+    /// which is the honest context next to the waiting-for-GPS state.
+    public static func headline(flow: HVFlowState?, link: String, speedSource: String? = nil) -> String {
+        if let flow {
+            return "\(flow.title.uppercased()) · \(link)"
+        }
+        if speedSource == "GPS" {
+            return "LIVE · GPS"
+        }
+        return link
     }
 
     // MARK: Tiles
