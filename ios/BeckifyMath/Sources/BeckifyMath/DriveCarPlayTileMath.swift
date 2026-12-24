@@ -1125,7 +1125,11 @@ public enum DriveCarPlayTiles {
         case .rpm: return S(low: "0", high: "8k")
         case .packTemp: return S(low: "COLD", high: "HOT")
         case .moduleVolts: return S(low: "11", high: "15")
-        case .skill: return S(low: "RECKLESS", high: "CHAUFFEUR")
+        // Numeric ends, like every other gauge: the tier names are the
+        // driver's rating, already shown in the tile's header badge. Naming
+        // them here too printed CHAUFFEUR twice on a high score (badge +
+        // scale end) and RECKLESS once, crowded over the readout panel.
+        case .skill: return S(low: "0", high: "100")
         case .diminishingReturn:
             let system = groundSystem(units)
             let top = GroundSpeedMath.marginalMinutesSaved(speed: system.gaugeLowSpeed) ?? 0
