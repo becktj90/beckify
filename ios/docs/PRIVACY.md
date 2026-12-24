@@ -83,7 +83,7 @@ Named **Saved Jobs** are lightweight on-device notes (bench or field snapshots o
 
 **Tool kits** store a kit name, the tool IDs in that kit, and which steps you marked complete. They use on-device `UserDefaults` (`com.beckify.toolbox.kits.v1`). Opening a step does not mark it complete or change calculator inputs. Kits are not uploaded. Deleting the app removes them, subject to the user’s device backup settings.
 
-**Share link** on Voltage Drop or Conduit Fill, after you calculate, can POST a contractor or company name and that result snapshot to `https://api.beckify.com/api/share`. The API returns a `https://beckify.com/share/…` page you can text. Nothing is sent until you tap Share. Copy and Saved Jobs stay on this device. The hosted page is a snapshot, not another calculator.
+**Share link** on Voltage Drop or Conduit Fill, after you calculate, can POST a contractor or company name and that result snapshot to `https://api.beckify.com/api/share`. The API returns a `https://beckify.com/share/…` page you can text. Nothing is sent until you tap Share. Copy and Saved Jobs stay on the device. The hosted page is a snapshot, not another calculator.
 
 **Update check:** at most once a day, the app sends a plain GET to Apple's public `https://itunes.apple.com/lookup?id=6807908745` to read the current App Store version number. No account, device, location, or usage data is added to that request, and nothing is stored beyond the time of the last check on this device. If a newer version is listed, you see Update / Later; offline or failed checks are silent.
 
