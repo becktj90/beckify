@@ -563,6 +563,7 @@ struct CarPlayPaceClusterView: View {
                 HStack(spacing: w * 0.03) {
                     if let speed { dial(speed) }
                     if let returns { dial(returns) }
+                    if speed == nil, returns == nil { waitingForGPS }
                 }
                 .frame(maxHeight: .infinity)
                 HStack(spacing: w * 0.025) {
@@ -575,6 +576,29 @@ struct CarPlayPaceClusterView: View {
             .padding(.bottom, reserveCaption ? h * 0.14 : pad)
         }
         .frame(width: w, height: h)
+    }
+
+    /// Both dials are phone-derived, so when neither exists there is no
+    /// GPS fix yet. Say so on the card instead of leaving the dial area
+    /// blank; the estimate extras underneath still show what they can.
+    private var waitingForGPS: some View {
+        VStack(spacing: h * 0.025) {
+            Image(systemName: "location.slash")
+                .font(.system(size: h * 0.11, weight: .semibold))
+                .foregroundStyle(DriveTheme.warning)
+                .shadow(color: DriveTheme.warning.opacity(0.7), radius: unit * 0.012)
+            Text("WAITING FOR GPS FIX")
+                .font(VFDStyle.mono(h * 0.048, .heavy))
+                .foregroundStyle(DriveTheme.warning)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            Text("ALLOW LOCATION ON YOUR IPHONE")
+                .font(VFDStyle.mono(h * 0.03, .semibold))
+                .foregroundStyle(DriveTheme.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func dial(_ tile: DriveCarPlayTile) -> some View {

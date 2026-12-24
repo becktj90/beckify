@@ -164,6 +164,9 @@ final class PhoneSensorStore: NSObject, ObservableObject {
 
     private func startLocation() {
         guard running, let locationManager else { return }
+        // Keep fixes flowing to CarPlay with the phone locked on a head
+        // unit. Needs the `location` background mode (Info.plist).
+        locationManager.allowsBackgroundLocationUpdates = true
         locationManager.startUpdatingLocation()
         if CLLocationManager.headingAvailable() {
             locationManager.startUpdatingHeading()

@@ -274,6 +274,26 @@ final class DrivePhoneFirstMathTests: XCTestCase {
         XCTAssertTrue(sections.first?.rows.contains { $0.title == "Diminishing return" } ?? false)
     }
 
+    func testPhoneFirstReadingsDropDashRowsWhenNoAdapter() {
+        // Phone-only input: no OBD signal at all. The layout sections must
+        // not come back as pages of dashes; rows with real values (the
+        // link state here) survive.
+        let sections = DriveCarPlayReadings.makePhoneFirst(phoneOnlyInput(), units: us, link: "Live")
+        let layoutRows = sections.dropFirst().flatMap(\.rows)
+        XCTAssertTrue(layoutRows.allSatisfy { $0.value != DriveCarPlayTiles.missing })
+        XCTAssertTrue(layoutRows.contains { $0.title == "Link" && $0.value == "Live" })
+    }
+
+    func testPhoneFirstReadingsKeepDashRowsWhenAdapterLive() {
+        // One live car signal is enough to keep the established layout
+        // sections untouched, dashes included.
+        var input = phoneOnlyInput()
+        input.socPercent = 89
+        let sections = DriveCarPlayReadings.makePhoneFirst(input, units: us, link: "Live")
+        let layoutRows = sections.dropFirst().flatMap(\.rows)
+        XCTAssertTrue(layoutRows.contains { $0.value == DriveCarPlayTiles.missing })
+    }
+
     func testMetricDiminishingReturn() {
         let tiles = DriveCarPlayTiles.makePhoneFirst(phoneOnlyInput(), units: metric)
         // At 96.6 km/h, pace is 62 min/100 km; +10 saves about 5.8, reads 6.
