@@ -46,6 +46,10 @@ public struct DriveCarPlayTile: Equatable, Sendable, Identifiable {
         case altitude
         /// Calculated cruising speed that maximizes range. Always an estimate.
         case bestRangeSpeed
+        /// Standstill-to-60 mph timer, fed by the same live speed as the
+        /// trip stats (OBD preferred, GPS fallback). Present only once the
+        /// timer has seen a speed signal.
+        case zeroToSixty
     }
 
     /// How the tile draws its reading.
@@ -218,6 +222,12 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
     public var throttlePercent: Double?
     public var remainingLifePercent: Double?
     public var capacityAh: Double?
+    /// Snapshot of the shared 0–60 timer, taken with `zeroToSixtyNow`.
+    /// Nil when the caller has no timer to report.
+    public var zeroToSixty: ZeroToSixtyTimer?
+    /// The moment the timer snapshot was taken; the running tile reads
+    /// its live elapsed against this. Nil falls back to build time.
+    public var zeroToSixtyNow: Date?
 
     public init(
         layout: DriveLayout,
@@ -268,7 +278,9 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
         engineLoadPercent: Double? = nil,
         throttlePercent: Double? = nil,
         remainingLifePercent: Double? = nil,
-        capacityAh: Double? = nil
+        capacityAh: Double? = nil,
+        zeroToSixty: ZeroToSixtyTimer? = nil,
+        zeroToSixtyNow: Date? = nil
     ) {
         self.layout = layout
         self.socPercent = socPercent
@@ -319,6 +331,8 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
         self.throttlePercent = throttlePercent
         self.remainingLifePercent = remainingLifePercent
         self.capacityAh = capacityAh
+        self.zeroToSixty = zeroToSixty
+        self.zeroToSixtyNow = zeroToSixtyNow
     }
 }
 
@@ -372,6 +386,7 @@ public enum DriveCarPlayTiles {
             combinedG: input.gForce,
             tripKm: input.tripKm,
             averageMovingSpeedKph: input.avgSpeedKph,
+            zeroToSixtyActive: input.zeroToSixty.map { $0.phase != .waiting } ?? false,
             whPerMile: input.whPerMile,
             planningUsesDefaults: input.planningUsesDefaults,
             obdSpeedKph: input.speedSource == "GPS" ? nil : input.speedKph,
@@ -395,6 +410,7 @@ public enum DriveCarPlayTiles {
             case .speed: tile = speed(input, units: units)
             case .diminishingReturn: tile = diminishingReturnPhoneFirst(input, units: units)
             case .pace: tile = pacePhoneFirst(input, units: units)
+            case .zeroToSixty: tile = zeroToSixty(input)
             case .gForce: tile = gForcePhoneFirst(input)
             case .trip: tile = tripTile(input, units: units)
             case .heading: tile = heading(input)
@@ -458,6 +474,57 @@ public enum DriveCarPlayTiles {
             note: "Per 100 \(units.distanceLabel)",
             gauge: .symbol, tone: .accent, symbol: "timer", isEstimate: false
         )
+    }
+
+    /// The 0–60 timer as a tile, from the shared timer snapshot — the
+    /// timing logic itself lives in `ZeroToSixtyTimer`; this only presents
+    /// it. Same honesty rules as the phone card: while the timer waits for
+    /// a speed signal the tile is not read (dashes here, dropped entirely
+    /// by the phone-first availability rule), and no state ever shows a
+    /// placeholder time. Armed reads as a word, running shows the live
+    /// clock, finished shows the recorded run. No gauge: there is no cited
+    /// scale for a launch time, so the tile is icon and number only.
+    static func zeroToSixty(_ input: DriveCarPlayTileInputs) -> DriveCarPlayTile {
+        guard let timer = input.zeroToSixty else {
+            return notRead(.zeroToSixty, title: "0–60 timer", symbol: "stopwatch", note: "Waiting for speed")
+        }
+        switch timer.phase {
+        case .waiting:
+            return notRead(.zeroToSixty, title: "0–60 timer", symbol: "stopwatch", note: "Waiting for speed")
+        case .armed:
+            return DriveCarPlayTile(
+                kind: .zeroToSixty, title: "0–60 timer",
+                value: "READY", unit: "",
+                note: "At a standstill",
+                gauge: .symbol, tone: .muted, symbol: "stopwatch", isEstimate: false
+            )
+        case .running:
+            guard let elapsed = timer.elapsed(now: input.zeroToSixtyNow ?? Date()) else {
+                return notRead(.zeroToSixty, title: "0–60 timer", symbol: "stopwatch", note: "Waiting for speed")
+            }
+            return DriveCarPlayTile(
+                kind: .zeroToSixty, title: "0–60 timer",
+                value: String(format: "%.1f", elapsed), unit: "s",
+                note: "Timing to 60",
+                gauge: .symbol, tone: .accent, symbol: "stopwatch", isEstimate: false
+            )
+        case .finished:
+            guard let last = timer.lastRunSeconds else {
+                return notRead(.zeroToSixty, title: "0–60 timer", symbol: "stopwatch", note: "Waiting for speed")
+            }
+            let note: String
+            if timer.completedRuns > 1, let best = timer.bestRunSeconds {
+                note = "Best \(String(format: "%.1f", best)) s"
+            } else {
+                note = "Last run"
+            }
+            return DriveCarPlayTile(
+                kind: .zeroToSixty, title: "0–60 timer",
+                value: String(format: "%.1f", last), unit: "s",
+                note: note,
+                gauge: .symbol, tone: .accent, symbol: "stopwatch", isEstimate: false
+            )
+        }
     }
 
     /// Combined G from the phone motion feed, as a bipolar-style magnitude
@@ -997,6 +1064,12 @@ public enum DriveCarPlayTiles {
         let savedRead = R(label: "+\(Int(GroundSpeedMath.defaultStep)) SAVES", value: format(saved, "%.1f min"))
         let lostRead = R(label: "−\(Int(GroundSpeedMath.defaultStep)) COSTS", value: format(lost, "%.1f min"))
         let hoursRead = R(label: "RANGE HRS", value: format(hours, "%.1f h"))
+        let lastRun = R(label: "LAST", value: format(input.zeroToSixty?.lastRunSeconds, "%.1f s"))
+        let bestRun = R(label: "BEST", value: format(input.zeroToSixty?.bestRunSeconds, "%.1f s"))
+        let runCount = R(
+            label: "RUNS",
+            value: input.zeroToSixty.flatMap { $0.completedRuns > 0 ? String($0.completedRuns) : nil } ?? missing
+        )
         let gps = R(label: "GPS", value: speed(input.gpsSpeedKph, units))
         let gradeRead = R(label: "GRADE", value: format(input.gradePercent, "%+.1f %%"))
         let gRead = R(label: "G-FORCE", value: format(input.gForce, "%.2f g"))
@@ -1032,6 +1105,7 @@ public enum DriveCarPlayTiles {
         case .grade: return [speedNow, gRead, outside]
         case .gForce: return [peakG, gradeRead, speedNow]
         case .trip: return [avg, top]
+        case .zeroToSixty: return [lastRun, bestRun, runCount]
         case .heading: return [speedNow, trip]
         case .altitude: return [outside, trip]
         case .bestRangeSpeed: return [efficiency, range, weather]
@@ -1062,7 +1136,7 @@ public enum DriveCarPlayTiles {
         case .grade: return S(low: "DOWN", high: "UP")
         case .gForce: return S(low: "0", high: "1 g")
         case .bestRangeSpeed: return S(low: "0", high: String(format: "%.0f", units.speed(fromKph: speedScaleKph)))
-        case .flow, .range, .weatherRange, .efficiency, .coolant, .ambient, .trip, .heading, .altitude: return nil
+        case .flow, .range, .weatherRange, .efficiency, .coolant, .ambient, .trip, .heading, .altitude, .zeroToSixty: return nil
         }
     }
 
@@ -1306,7 +1380,7 @@ public enum DriveCarPlayReadings {
         link: String
     ) -> [DriveCarPlayReadingSection] {
         let phoneKinds: [DriveCarPlayTile.Kind] = [
-            .speed, .diminishingReturn, .pace, .gForce, .trip, .heading, .grade, .altitude, .bestRangeSpeed,
+            .speed, .diminishingReturn, .pace, .zeroToSixty, .gForce, .trip, .heading, .grade, .altitude, .bestRangeSpeed,
         ]
         let rows = DriveCarPlayTiles.makePhoneFirst(input, units: units)
             .filter { phoneKinds.contains($0.kind) }
