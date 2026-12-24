@@ -26,7 +26,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var lastTiles: [DriveCarPlayTile]?
     private var lastHeadline: String?
     /// GPS speed, weather range and timer-based efficiency change without an
-    /// OBD callback, so a slow tick republishes too (still gated to 10 s).
+    /// OBD callback, so a 1 s tick republishes too. The tick only re-checks:
+    /// `CarPlayPublishPolicy` still gates real publishes to CarPlay's 10 s
+    /// driving-task floor, and the 1 s cadence just keeps the phase lag
+    /// behind that gate under a second instead of up to 2 s.
     private var refreshTimer: Timer?
 
     func templateApplicationScene(
@@ -74,10 +77,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func startRefresh() {
         guard refreshTimer == nil else { return }
-        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             self?.publish(force: false)
         }
-        timer.tolerance = 0.5
+        timer.tolerance = 0.25
         RunLoop.main.add(timer, forMode: .common)
         refreshTimer = timer
     }
@@ -454,8 +457,8 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
     /// frozen at their first values.
     private var lastShown: [String]?
     /// GPS speed and the phone estimators change without an OBD callback,
-    /// so a slow tick republishes too (still gated to 10 s), mirroring
-    /// the main scene's refresh timer.
+    /// so a 1 s tick republishes too (still gated to 10 s by
+    /// `CarPlayPublishPolicy`), mirroring the main scene's refresh timer.
     private var refreshTimer: Timer?
 
     func templateApplicationDashboardScene(
@@ -495,10 +498,10 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
 
     private func startRefresh() {
         guard refreshTimer == nil else { return }
-        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             self?.publish(force: false)
         }
-        timer.tolerance = 0.5
+        timer.tolerance = 0.25
         RunLoop.main.add(timer, forMode: .common)
         refreshTimer = timer
     }
