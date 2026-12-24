@@ -31,8 +31,10 @@ private struct DriveMapContent: View {
     @ObservedObject var model: DashboardModel
     @ObservedObject var sensors: PhoneSensorStore
     @ObservedObject var preferences: DashboardPreferences
+    @ObservedObject var vehicleStore = VehicleSelectionStore.shared
 
     @StateObject private var mapModel = DriveMapModel()
+    @State private var showingVehiclePicker = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -112,6 +114,9 @@ private struct DriveMapContent: View {
         .sheet(isPresented: $mapModel.showingSearch) {
             MapSearchSheet(model: mapModel)
         }
+        .sheet(isPresented: $showingVehiclePicker) {
+            VehicleSelectionSheet(dashboard: model, store: vehicleStore)
+        }
         .sheet(isPresented: $mapModel.showingSteps) {
             MapStepsSheet(model: mapModel, units: preferences.units)
         }
@@ -131,24 +136,19 @@ private struct DriveMapContent: View {
     /// Drive surface — dashboard, CarPlay, this map — reads the same
     /// selection, so switching here switches everywhere, and the telemetry
     /// ribbon's cell set follows the newly selected vehicle's layout.
+    /// The vehicle control opens the general vehicle catalog (any
+    /// CarPlay-capable car, plus custom entries). The label shows the
+    /// selected vehicle, falling back to the active OBD profile's title
+    /// before any selection has been made.
     private var vehicleMenu: some View {
-        Menu {
-            ForEach(VehicleProfile.allCases, id: \.self) { profile in
-                Button {
-                    model.session?.select(profile: profile)
-                } label: {
-                    if profile == model.profile {
-                        Label(profile.title, systemImage: "checkmark")
-                    } else {
-                        Text(profile.title)
-                    }
-                }
-            }
+        Button {
+            showingVehiclePicker = true
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "car.fill")
-                Text(model.profile.title)
+                Text(vehicleStore.selection?.displayName ?? model.profile.title)
                     .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.caption2.weight(.bold))
             }
@@ -166,7 +166,7 @@ private struct DriveMapContent: View {
             }
         }
         .accessibilityLabel("Vehicle")
-        .accessibilityValue(model.profile.title)
+        .accessibilityValue(vehicleStore.selection?.displayName ?? model.profile.title)
     }
 
     private var searchButton: some View {

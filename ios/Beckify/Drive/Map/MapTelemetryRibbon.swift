@@ -5,13 +5,12 @@ import SwiftUI
 /// pipeline already produces, at the phone's native rate — no CarPlay
 /// category cap applies here.
 ///
-/// The cell set follows the same rule as every other Drive surface: a
-/// reading appears only when its signal can exist for the selected
-/// vehicle. The Bolt (`.ev` layout) gets power, torque, and charge from
-/// its measured pack current. A GPS-only vehicle (`.evStandard`, e.g. the
-/// Model Y) never shows torque or power — it has no measured current —
-/// and gets GPS trip telemetry instead. Values dim when their freshness
-/// is stale, exactly like the dashboard cards.
+/// Which cells appear is driven by the connection, not the badge. With
+/// an OBD adapter live, an EV shows power, torque, and charge, and a
+/// fuel car shows RPM — each value present only when the car actually
+/// exposes that signal, dimmed when stale, exactly like the dashboard
+/// cards. With no adapter, every vehicle falls back to GPS-only
+/// readings: speed plus GPS trip telemetry.
 struct MapTelemetryRibbon: View {
     @ObservedObject var model: DashboardModel
     let units: DriveUnitPreference
@@ -51,11 +50,13 @@ struct MapTelemetryRibbon: View {
     }
 
     private var cells: [MapTelemetryCell] {
-        switch model.layout {
-        case .ev:
-            return [powerCell, torqueCell, chargeCell]
-        case .evStandard:
+        // No adapter: GPS-only readings for every vehicle.
+        guard model.isLive else {
             return [distanceCell, durationCell, maxSpeedCell]
+        }
+        switch model.layout {
+        case .ev, .evStandard:
+            return [powerCell, torqueCell, chargeCell]
         case .powertrain:
             return [rpmCell, distanceCell, durationCell]
         }

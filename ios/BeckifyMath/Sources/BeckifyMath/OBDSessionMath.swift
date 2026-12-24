@@ -440,7 +440,21 @@ public enum DrivePlanning {
 
     /// Typed values win; then this trip's measured Wh/mi; then the profile defaults.
     public static func effective(typed: PlanningInputs, profile: VehicleProfile, measuredWhPerMile: Double?) -> Effective {
-        let fallback = defaults(for: profile)
+        effective(typed: typed, profile: profile, vehicleDefaults: nil, measuredWhPerMile: measuredWhPerMile)
+    }
+
+    /// Resolution with a selected vehicle's published defaults (catalog or
+    /// custom entry) in the chain: typed values win, then this trip's
+    /// measured Wh/mi, then the selected vehicle's defaults, then the OBD
+    /// profile's defaults. Vehicle defaults are published figures, so they
+    /// count as defaults for `usesDefaults` exactly like profile defaults.
+    public static func effective(
+        typed: PlanningInputs,
+        profile: VehicleProfile,
+        vehicleDefaults: Defaults?,
+        measuredWhPerMile: Double?
+    ) -> Effective {
+        let fallback = vehicleDefaults ?? defaults(for: profile)
         let measured = measuredWhPerMile.flatMap { $0.isFinite && $0 >= 50 && $0 <= 2000 ? $0 : nil }
         // A typed value outside the range the math accepts (e.g. 0) is ignored,
         // so it cannot silently blank range and efficiency.
