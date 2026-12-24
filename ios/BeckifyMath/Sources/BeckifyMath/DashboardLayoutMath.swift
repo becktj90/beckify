@@ -82,6 +82,9 @@ public enum DashboardCardID: String, CaseIterable, Sendable, Codable {
     case trip
     /// Smoothness score from phone G, speed and pedal. Works on every layout.
     case driveSkill
+    /// Standstill-to-60 mph timer, fed by the best speed (OBD or GPS).
+    /// Works on every layout.
+    case zeroToSixty
 
     public var title: String {
         switch self {
@@ -117,6 +120,7 @@ public enum DashboardCardID: String, CaseIterable, Sendable, Codable {
         case .phoneBattery: return "Phone battery"
         case .trip: return "Trip"
         case .driveSkill: return "Driver score"
+        case .zeroToSixty: return "0–60 timer"
         }
     }
 
@@ -139,7 +143,7 @@ public enum DashboardCardID: String, CaseIterable, Sendable, Codable {
             return layout == .ev ? .powerElectronics : nil
         case .efficiency, .weatherRange, .regenScore, .tripEnergy, .precondition, .degradation:
             return layout == .ev ? .energy : nil
-        case .gpsSpeed, .altitude, .compass, .gForce, .barometer, .phoneBattery, .grade, .trip, .driveSkill:
+        case .gpsSpeed, .altitude, .compass, .gForce, .barometer, .phoneBattery, .grade, .trip, .driveSkill, .zeroToSixty:
             return .phone
         }
     }
