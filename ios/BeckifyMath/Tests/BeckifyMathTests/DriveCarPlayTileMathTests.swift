@@ -353,6 +353,10 @@ final class DriveCarPlayTileMathTests: XCTestCase {
     func testHeadline() {
         XCTAssertEqual(DriveCarPlayTiles.headline(flow: .regen, link: "Live · Bolt EUV"), "REGEN · Live · Bolt EUV")
         XCTAssertEqual(DriveCarPlayTiles.headline(flow: nil, link: "Not connected"), "Not connected")
+        // No adapter, but the dials are live GPS: the headline names the
+        // phone, not the adapter's absence.
+        XCTAssertEqual(DriveCarPlayTiles.headline(flow: nil, link: "No adapter", speedSource: "GPS"), "LIVE · GPS")
+        XCTAssertEqual(DriveCarPlayTiles.headline(flow: nil, link: "No adapter", speedSource: nil), "No adapter")
     }
 
     func testDetailReadoutsForBoltInUSUnits() {
