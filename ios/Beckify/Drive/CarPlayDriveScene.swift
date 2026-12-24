@@ -37,6 +37,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         OBDBluetoothSession.shared.addObserver(self)
         OBDBluetoothSession.shared.activate()
         DashboardModel.shared.attach(.carPlay)
+        // CarPlay can't show the location prompt — it appears on the
+        // iPhone — so ask here. Without this, a session that starts in
+        // CarPlay never requests authorization and GPS stays dark.
+        // No-ops unless authorization is still .notAsked.
+        DashboardModel.shared.sensors.requestLocation()
         publish(force: true)
         startRefresh()
     }
@@ -462,6 +467,9 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
         OBDBluetoothSession.shared.addObserver(self)
         OBDBluetoothSession.shared.activate()
         DashboardModel.shared.attach(.carPlay)
+        // Same CarPlay-first location ask as the main scene: the prompt
+        // surfaces on the iPhone. No-ops unless still .notAsked.
+        DashboardModel.shared.sensors.requestLocation()
         publish(force: true)
         startRefresh()
     }
@@ -505,8 +513,11 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
         // in any car, with or without an OBD adapter.
         let inputs = CarPlayCopySource.tileInputs()
         let tiles = DriveCarPlayTiles.makePhoneFirst(inputs, units: DriveUnitPreference.region)
-        let speedTitle = tiles.first { $0.kind == .speed }?.spoken ?? copy.speed
-        let returnTitle = tiles.first { $0.kind == .diminishingReturn }?.spoken ?? "Diminishing return"
+        // No speed tile means no fix yet (the phone-first builder drops
+        // missing values), so say that instead of falling back to the
+        // OBD copy or a bare label that never changes.
+        let speedTitle = tiles.first { $0.kind == .speed }?.spoken ?? "Waiting for GPS fix"
+        let returnTitle = tiles.first { $0.kind == .diminishingReturn }?.spoken ?? "Waiting for GPS fix"
         let shown = [speedTitle, returnTitle]
         guard force || copy != lastCopy || shown != lastShown else { return }
         lastCopy = copy

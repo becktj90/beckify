@@ -1319,6 +1319,21 @@ public enum DriveCarPlayReadings {
                 )
             }
         guard !rows.isEmpty else { return make(input, units: units, link: link) }
-        return [DriveCarPlayReadingSection(header: "Phone", rows: rows)] + make(input, units: units, link: link)
+        let sections = make(input, units: units, link: link)
+        // Same gate as DriveSignalSet.hasOBD: any car signal at all.
+        let obdLive = (input.speedSource == "GPS" ? nil : input.speedKph) != nil
+            || input.socPercent != nil || input.powerKW != nil || input.rpm != nil
+            || input.coolantC != nil || input.fuelPercent != nil || input.moduleVolts != nil
+        guard !obdLive else {
+            return [DriveCarPlayReadingSection(header: "Phone", rows: rows)] + sections
+        }
+        // No adapter live: the layout sections are pages of dashes. Drop
+        // the rows that read nothing and any section left empty; rows with
+        // real values (link state, weather, planning estimates) stay.
+        let trimmed = sections.compactMap { section -> DriveCarPlayReadingSection? in
+            let kept = section.rows.filter { $0.value != DriveCarPlayTiles.missing }
+            return kept.isEmpty ? nil : DriveCarPlayReadingSection(header: section.header, rows: kept)
+        }
+        return [DriveCarPlayReadingSection(header: "Phone", rows: rows)] + trimmed
     }
 }
