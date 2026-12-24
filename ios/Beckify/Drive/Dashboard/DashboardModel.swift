@@ -10,6 +10,8 @@ struct DriveInsights {
     var energy = TripEnergyLedger()
     /// Driving smoothness from phone G, speed and pedal. Runs on every layout.
     var skill = DriveSkillTracker()
+    /// Standstill-to-60 mph timer, fed by the best speed (OBD or GPS).
+    var zeroToSixty = ZeroToSixtyTimer()
 
     init(spec: VehicleSpec? = .bolt) {
         let spec = spec ?? .bolt
@@ -441,6 +443,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         tripSource = speed?.source
 
         var next = insights
+        next.zeroToSixty.add(speedKph: speed?.kph, at: now)
         next.gpsTrip.add(speedKph: gps?.freshness == .live ? gps?.value : nil, at: now)
         let gpsMiles = next.gpsTrip.distanceKilometers / DriveUnitPreference.kmPerMile
 

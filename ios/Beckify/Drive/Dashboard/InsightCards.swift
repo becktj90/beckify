@@ -215,6 +215,73 @@ struct DriveSkillCard: View {
     }
 }
 
+/// Standstill-to-60 mph timer. Shows the live clock while a run is in
+/// progress and the last (and best) recorded run otherwise; with no speed
+/// signal yet it reports nothing rather than a placeholder time.
+struct ZeroToSixtyCard: View {
+    let timer: ZeroToSixtyTimer
+    let now: Date
+
+    private var displayedSeconds: TimeInterval? {
+        if timer.phase == .running { return timer.elapsed(now: now) }
+        return timer.lastRunSeconds
+    }
+
+    private var tint: Color {
+        switch timer.phase {
+        case .finished: return DriveTheme.accent
+        case .running: return DriveTheme.accent
+        case .armed, .waiting: return DriveTheme.muted
+        }
+    }
+
+    var body: some View {
+        let seconds = displayedSeconds
+        MetricCard(
+            title: "0–60 timer",
+            symbol: "timer",
+            value: seconds.map { String(format: "%.1f", $0) },
+            unit: "s · 0–60",
+            freshness: timer.phase == .waiting ? .notReported : .live,
+            tint: tint,
+            caption: caption,
+            spokenValue: seconds.map { String(format: "%.1f seconds, zero to sixty", $0) }
+        ) {
+            switch timer.phase {
+            case .waiting:
+                EmptyView()
+            case .armed:
+                Text("Ready — at a standstill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(tint)
+            case .running:
+                Text("Timing…")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(tint)
+            case .finished:
+                if let best = timer.bestRunSeconds, timer.completedRuns > 1 {
+                    Text("Best \(String(format: "%.1f", best)) s · \(timer.completedRuns) runs")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(tint)
+                }
+            }
+        }
+    }
+
+    private var caption: String {
+        switch timer.phase {
+        case .waiting:
+            return "Waiting for a speed signal. Times a launch from a standstill to 60 mph on OBD or GPS speed."
+        case .armed:
+            return "The clock starts when you move and stops at 60 mph. One-second samples, interpolated at both ends."
+        case .running:
+            return "Stopping short of 60 cancels the run. Losing the speed signal does too."
+        case .finished:
+            return "Last run shown. Times again from the next standstill. One-second samples, interpolated at both ends."
+        }
+    }
+}
+
 /// Trip energy split into driving, climbing, stopped, and regen returned.
 struct TripEnergyCard: View {
     let ledger: TripEnergyLedger

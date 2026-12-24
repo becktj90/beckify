@@ -142,6 +142,8 @@ struct DashboardCardView: View {
             TripCard(trip: model.trip, source: model.tripSource, now: model.now, units: units, reset: model.resetTrip)
         case .driveSkill:
             DriveSkillCard(tracker: model.insights.skill)
+        case .zeroToSixty:
+            ZeroToSixtyCard(timer: model.insights.zeroToSixty, now: model.now)
         }
     }
 
