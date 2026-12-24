@@ -219,22 +219,29 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     /// — CarPlay does not stretch them to fill the row — so the count has to
     /// come from the window width. Deciding it from the item budget alone put
     /// two ~168 pt cards in each row of the Bolt's wide display and left the
-    /// right ~40% of every row empty (head-unit test, Dec 24). Falls back to
-    /// one per row when the window size is unknown.
+    /// right ~40% of every row empty (head-unit test, Dec 24). The packing
+    /// math itself lives in `CarPlayCardPacking` (BeckifyMath, unit-tested):
+    /// it divides the *content* width, not the raw window — the app rail
+    /// and list insets take the leading ~14% of the Bolt's window, and the
+    /// first width-based pass overshot by a card per row because of it.
+    /// Returns 0 when the window size is unknown, which the chunking reads
+    /// as "no width cap" and packs from the item budget alone.
     private func cardsPerRow(cardWidth: CGFloat) -> Int {
-        guard cardWidth > 0,
-              let width = templateScene?.carWindow.bounds.width, width > 0
-        else { return 1 }
-        // Leave room for CarPlay's own spacing between cards.
-        return max(1, Int((width + 8) / (cardWidth + 8)))
+        let width = templateScene?.carWindow.bounds.width ?? 0
+        return CarPlayCardPacking.cardsPerRow(
+            windowWidth: Double(width),
+            cardWidth: Double(cardWidth),
+            systemCap: Int(CPMaximumNumberOfGridImages)
+        )
     }
 
     /// CarPlay keeps only the cards that fit a row, and it drops anything past
     /// `CPMaximumNumberOfGridImages`. Cards are packed across the window's
     /// width (see `cardsPerRow(cardWidth:)`), so a wide display shows every
     /// gauge in a few full rows instead of a narrow two-column strip; the
-    /// row budget still caps the total, and a narrow display still gets one
-    /// full-height card per row at the largest size.
+    /// row budget still caps the total. Rows with more than one card allow
+    /// multiple lines, so if a car turns out narrower than the packing
+    /// estimated, a row wraps instead of dropping its last card.
     @available(iOS 26.0, *)
     private func gaugeCardRows(
         cards: [(CPListImageRowItemCardElement, DriveCarPlayTile.Kind)],
@@ -242,7 +249,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         maxPerRow: Int,
         onSelect: @escaping (DriveCarPlayTile.Kind) -> Void
     ) -> [CPListImageRowItem] {
-        let chunks = Self.cardChunks(count: cards.count, maxRows: maxRows, maxPerRow: maxPerRow)
+        let chunks = CarPlayCardPacking.chunks(
+            count: cards.count,
+            maxRows: maxRows,
+            maxPerRow: maxPerRow,
+            systemCap: Int(CPMaximumNumberOfGridImages)
+        )
         var rows: [CPListImageRowItem] = []
         var start = 0
         for chunk in chunks {
@@ -265,24 +277,6 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         return rows
     }
 
-    /// Row sizes that keep every card inside the list budget and the row
-    /// limit, packed to the width cap: at least as many per row as the
-    /// budget forces, and as many as the window fits when that is more.
-    private static func cardChunks(count: Int, maxRows: Int, maxPerRow: Int) -> [Int] {
-        guard count > 0, maxRows > 0 else { return [] }
-        let rowLimit = max(1, Int(CPMaximumNumberOfGridImages))
-        let cap = max(1, min(maxPerRow, rowLimit))
-        let needed = (count + maxRows - 1) / maxRows
-        let perRow = min(count, max(needed, cap))
-        var remaining = count
-        var chunks: [Int] = []
-        while remaining > 0, chunks.count < maxRows {
-            let take = min(perRow, remaining, rowLimit)
-            chunks.append(take)
-            remaining -= take
-        }
-        return chunks
-    }
     #endif
 
     /// "Speed 60 mph. Next +10 3.2 min. Pace 100.0 min. Charge 65 %."
