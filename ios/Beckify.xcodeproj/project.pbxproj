@@ -11,6 +11,10 @@
 		BED100000000000000000029 /* PhoneFirstDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000058 /* PhoneFirstDashboard.swift */; };
 		BED100000000000000000002 /* DashboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000031 /* DashboardModel.swift */; };
 		BED1000000000000000000C1 /* DriveMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000C1 /* DriveMapView.swift */; };
+		BED1000000000000000000C4 /* DriveMapModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000C7 /* DriveMapModel.swift */; };
+		BED1000000000000000000C5 /* MapSearchSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000C8 /* MapSearchSheet.swift */; };
+		BDCF000000000000000000C9 /* DriveMapModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000C7 /* DriveMapModel.swift */; };
+		BDCF000000000000000000CA /* MapSearchSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000C8 /* MapSearchSheet.swift */; };
 		BED1000000000000000000C2 /* MapSurfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000C2 /* MapSurfaceView.swift */; };
 		BED1000000000000000000C3 /* MapTelemetryRibbon.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000C3 /* MapTelemetryRibbon.swift */; };
 		BDCF000000000000000000C4 /* DriveMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000C1 /* DriveMapView.swift */; };
@@ -316,6 +320,8 @@
 		BDCF00000000000000000058 /* PhoneFirstDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneFirstDashboard.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000031 /* DashboardModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardModel.swift; sourceTree = "<group>"; };
 		BDCF000000000000000000C1 /* DriveMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveMapView.swift; sourceTree = "<group>"; };
+		BDCF000000000000000000C7 /* DriveMapModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveMapModel.swift; sourceTree = "<group>"; };
+		BDCF000000000000000000C8 /* MapSearchSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSearchSheet.swift; sourceTree = "<group>"; };
 		BDCF000000000000000000C2 /* MapSurfaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSurfaceView.swift; sourceTree = "<group>"; };
 		BDCF000000000000000000C3 /* MapTelemetryRibbon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapTelemetryRibbon.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000032 /* DashboardLayoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardLayoutStore.swift; sourceTree = "<group>"; };
@@ -479,6 +485,8 @@
 				BDCF000000000000000000C1 /* DriveMapView.swift */,
 				BDCF000000000000000000C2 /* MapSurfaceView.swift */,
 				BDCF000000000000000000C3 /* MapTelemetryRibbon.swift */,
+				BDCF000000000000000000C7 /* DriveMapModel.swift */,
+				BDCF000000000000000000C8 /* MapSearchSheet.swift */,
 			);
 			path = Map;
 			sourceTree = "<group>";
@@ -937,6 +945,8 @@
 				BED100000000000000000023 /* CarPlayGaugeTiles.swift in Sources */,
 				BED100000000000000000024 /* DriveLaunchFixture.swift in Sources */,
 				BED1000000000000000000C1 /* DriveMapView.swift in Sources */,
+				BED1000000000000000000C4 /* DriveMapModel.swift in Sources */,
+				BED1000000000000000000C5 /* MapSearchSheet.swift in Sources */,
 				BED1000000000000000000C2 /* MapSurfaceView.swift in Sources */,
 				BED1000000000000000000C3 /* MapTelemetryRibbon.swift in Sources */,
 			);
@@ -974,6 +984,8 @@
 				BDCF00000000000000000052 /* InsightCards.swift in Sources */,
 				BDCF00000000000000000053 /* WeatherService.swift in Sources */,
 				BDCF000000000000000000C4 /* DriveMapView.swift in Sources */,
+				BDCF000000000000000000C9 /* DriveMapModel.swift in Sources */,
+				BDCF000000000000000000CA /* MapSearchSheet.swift in Sources */,
 				BDCF000000000000000000C5 /* MapSurfaceView.swift in Sources */,
 				BDCF000000000000000000C6 /* MapTelemetryRibbon.swift in Sources */,
 			);

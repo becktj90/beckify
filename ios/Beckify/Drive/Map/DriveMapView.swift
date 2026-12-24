@@ -7,8 +7,8 @@ import SwiftUI
 /// the same shared profile the dashboard uses — one selection, every
 /// surface (see `OBDBluetoothSession.select(profile:)`).
 ///
-/// This shell is the browsing state; search, routing, and guidance layer
-/// onto it in follow-up work.
+/// Search and routing (MKDirections with alternates) live in
+/// `DriveMapModel`; guidance layers onto this view next.
 struct DriveMapView: View {
     @StateObject private var model: DashboardModel
     @StateObject private var preferences: DashboardPreferences
@@ -32,13 +32,17 @@ private struct DriveMapContent: View {
     @ObservedObject var sensors: PhoneSensorStore
     @ObservedObject var preferences: DashboardPreferences
 
-    @State private var followsUser = true
+    @StateObject private var mapModel = DriveMapModel()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
-            MapSurfaceView(routeLines: [], destination: nil, followsUser: followsUser) {
-                followsUser = false
+            MapSurfaceView(
+                routeLines: mapModel.routeLines,
+                destination: mapModel.destinationCoordinate,
+                followsUser: mapModel.followsUser
+            ) {
+                mapModel.followsUser = false
             }
             .ignoresSafeArea()
 
@@ -46,10 +50,17 @@ private struct DriveMapContent: View {
                 HStack(alignment: .top, spacing: 10) {
                     vehicleMenu
                     Spacer()
+                    searchButton
                 }
                 Spacer()
+                if mapModel.isRouting {
+                    routingChip
+                }
                 if sensors.locationAccess != .allowed {
                     locationCard
+                }
+                if mapModel.phase == .planning, !mapModel.routes.isEmpty {
+                    routePanel
                 }
                 MapTelemetryRibbon(model: model, units: preferences.units)
             }
@@ -57,7 +68,7 @@ private struct DriveMapContent: View {
             .padding(.top, 8)
             .padding(.bottom, 10)
 
-            if !followsUser {
+            if !mapModel.followsUser {
                 VStack {
                     Spacer()
                     HStack {
@@ -78,6 +89,118 @@ private struct DriveMapContent: View {
                 model.detach(.phone)
             }
         }
+        .onChange(of: sensors.coordinate) { _, coordinate in
+            guard let coordinate else { return }
+            mapModel.locationUpdated(coordinate)
+        }
+        .sheet(isPresented: $mapModel.showingSearch) {
+            MapSearchSheet(model: mapModel)
+        }
+        .alert("No route found", isPresented: Binding(
+            get: { mapModel.routeError != nil },
+            set: { if !$0 { mapModel.routeError = nil } }
+        )) {
+            Button("OK", role: .cancel) { mapModel.routeError = nil }
+        } message: {
+            Text(mapModel.routeError ?? "")
+        }
+    }
+
+    private var searchButton: some View {
+        Button {
+            mapModel.showingSearch = true
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                Text(mapModel.destinationName ?? "Where to?")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(DriveTheme.text)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background {
+                let shape = Capsule()
+                ZStack {
+                    shape.fill(.ultraThinMaterial)
+                    shape.fill(DriveTheme.surface)
+                }
+                .overlay(shape.strokeBorder(DriveTheme.stroke, lineWidth: 1))
+                .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 3)
+            }
+        }
+        .accessibilityLabel("Search for a destination")
+    }
+
+    private var routingChip: some View {
+        HStack(spacing: 8) {
+            ProgressView()
+            Text("Finding routes…")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(DriveTheme.text)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .driveCard(cornerRadius: 16)
+    }
+
+    // MARK: Route planning
+
+    private var routePanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(mapModel.routes) { route in
+                Button {
+                    mapModel.select(route)
+                } label: {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(route.summary)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(DriveTheme.text)
+                                .lineLimit(1)
+                            Text(routeDetail(route))
+                                .font(.caption)
+                                .foregroundStyle(DriveTheme.muted)
+                        }
+                        Spacer()
+                        if route.id == mapModel.selectedRouteID {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(DriveTheme.accent)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .background {
+                        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        shape.fill(route.id == mapModel.selectedRouteID ? DriveTheme.elevated : Color.clear)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            Button {
+                mapModel.cancelPlanning()
+            } label: {
+                Text("Cancel")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(DriveTheme.muted)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background {
+                        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        shape.fill(DriveTheme.elevated)
+                    }
+            }
+        }
+        .padding(12)
+        .driveCard(cornerRadius: 18)
+    }
+
+    private func routeDetail(_ route: MapRoute) -> String {
+        let distanceKm = route.plan.totalDistanceMeters / 1_000
+        let shown = preferences.units.distance(fromKilometers: distanceKm)
+        let eta = Date.now.addingTimeInterval(route.plan.expectedTravelTime)
+        let etaText = eta.formatted(date: .omitted, time: .shortened)
+        return "\(String(format: "%.1f", shown)) \(preferences.units.distanceLabel) · arrive \(etaText)"
     }
 
     // MARK: Vehicle
@@ -126,7 +249,7 @@ private struct DriveMapContent: View {
 
     private var followButton: some View {
         Button {
-            followsUser = true
+            mapModel.followsUser = true
         } label: {
             Image(systemName: "location.fill")
                 .font(.body.weight(.semibold))
