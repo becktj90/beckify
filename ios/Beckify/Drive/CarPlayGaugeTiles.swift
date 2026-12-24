@@ -942,7 +942,7 @@ private struct CarPlayGaugesScreenPreview: View {
         GeometryReader { geo in
             let scale = geo.size.width / Self.window.width
             canvas
-                .frame(width: Self.window.width, height: Self.window.height)
+                .frame(width: Self.window.width, height: Self.window.height, alignment: .topLeading)
                 .scaleEffect(scale, anchor: .topLeading)
                 .frame(width: geo.size.width, height: Self.window.height * scale, alignment: .topLeading)
                 .clipped()
@@ -959,13 +959,27 @@ private struct CarPlayGaugesScreenPreview: View {
             rows.append(Array(images[start..<(start + count)]))
             start += count
         }
+        // No .position anywhere in here: a positioned child sizes itself to
+        // the ZStack's proposal, which under the preview's GeometryReader
+        // can exceed the canvas, and the fixed frame then centre-crops the
+        // stack — the first CI capture came out shifted up with the tab
+        // pill cropped away. Everything is laid out from the top-leading
+        // corner with plain frames and offsets instead.
         return ZStack(alignment: .topLeading) {
             LinearGradient(
                 colors: [Color(red: 0.04, green: 0.13, blue: 0.16), Color(red: 0.01, green: 0.04, blue: 0.10)],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             )
+            .frame(width: Self.window.width, height: Self.window.height)
             rail
-            tabPill
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                tabPill
+                Spacer(minLength: 0)
+            }
+            .frame(width: Self.window.width)
+            .padding(.top, 12)
+            .offset(x: 50)
             VStack(alignment: .leading, spacing: Self.rowSpacing) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     HStack(spacing: Self.rowSpacing) {
@@ -980,7 +994,6 @@ private struct CarPlayGaugesScreenPreview: View {
             }
             .offset(x: Self.contentLeading, y: Self.firstRowTop)
         }
-        .frame(width: Self.window.width, height: Self.window.height)
     }
 
     private var rail: some View {
@@ -1023,7 +1036,6 @@ private struct CarPlayGaugesScreenPreview: View {
         }
         .padding(4)
         .background(Color.black.opacity(0.45), in: Capsule())
-        .position(x: Self.window.width / 2 + 50, y: 34)
     }
 }
 #endif
