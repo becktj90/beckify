@@ -72,7 +72,7 @@ final class DriveMapModel: ObservableObject {
 
     /// Display units, mirrored from the dashboard preferences by the view
     /// so spoken distances match the banner.
-    var units: DriveUnitPreference = DriveUnitPreference(speedUnit: .mph, temperatureUnit: .fahrenheit)
+    var units: DriveUnitPreference = DriveUnitPreference(speed: .mph, temperature: .fahrenheit)
 
     private let completer: MKLocalSearchCompleter
     private var completerDelegate: CompleterDelegate?
@@ -209,20 +209,17 @@ final class DriveMapModel: ObservableObject {
     /// Spoken form of a prompt band, matching the banner's unit system:
     /// "500 feet", "0.6 miles", "400 meters", "1 kilometer".
     private func spokenDistance(_ meters: Double) -> String {
-        switch units.speedUnit {
-        case .mph, .kph:
-            if units.speedUnit == .mph {
-                let feet = meters / 0.3048
-                if feet >= 1_000 {
-                    return String(format: "%.1f miles", meters / 1_609.344)
-                }
-                return "\(Int((feet / 100).rounded()) * 100) feet"
+        switch units.speed {
+        case .mph:
+            let feet = meters / 0.3048
+            if feet >= 1_000 {
+                return String(format: "%.1f miles", meters / 1_609.344)
             }
+            return "\(Int((feet / 100).rounded()) * 100) feet"
+        case .kmh:
             if meters >= 1_000 {
                 return String(format: "%.1f kilometers", meters / 1_000)
             }
-            return "\(Int(meters)) meters"
-        case .metersPerSecond:
             return "\(Int(meters)) meters"
         }
     }

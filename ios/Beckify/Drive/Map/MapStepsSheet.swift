@@ -82,14 +82,14 @@ struct MapStepsSheet: View {
     }
 
     private func distanceText(_ meters: Double) -> String {
-        switch units.speedUnit {
+        switch units.speed {
         case .mph:
             let miles = meters / 1_609.344
             if miles >= 0.1 {
                 return String(format: "in %.1f mi", miles)
             }
             return "in \(Int((meters / 0.3048 / 10).rounded()) * 10) ft"
-        case .kph, .metersPerSecond:
+        case .kmh:
             if meters >= 1_000 {
                 return String(format: "in %.1f km", meters / 1_000)
             }
