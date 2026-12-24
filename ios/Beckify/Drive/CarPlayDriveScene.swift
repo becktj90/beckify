@@ -223,7 +223,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     /// one per row when the window size is unknown.
     private func cardsPerRow(cardWidth: CGFloat) -> Int {
         guard cardWidth > 0,
-              let width = templateScene?.carWindow?.bounds.width, width > 0
+              let width = templateScene?.carWindow.bounds.width, width > 0
         else { return 1 }
         // Leave room for CarPlay's own spacing between cards.
         return max(1, Int((width + 8) / (cardWidth + 8)))
