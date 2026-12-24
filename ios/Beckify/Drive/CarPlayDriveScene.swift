@@ -198,20 +198,23 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             }
             return card
         }
-        let clusterRow = CPListImageRowItem(text: nil, cardElements: [cluster], allowsMultipleLines: false)
-        clusterRow.listImageRowHandler = { [weak self] _, _, completion in
-            self?.showGauge(.speed)
-            completion()
-        }
+        // The pace cluster rides in the first gauge row instead of taking a
+        // row of its own: alone in its row it filled one ~168 pt card of a
+        // ~970 pt content width and pushed every gauge one row lower
+        // (head-unit photos, Dec 24). It leads the combined list, so it
+        // still opens the screen, and it carries kind .speed, so tapping it
+        // opens the speed gauge exactly as its old row handler did.
         let itemBudget = max(1, Int(CPListTemplate.maximumItemCount))
-        let gaugeRows = gaugeCardRows(
-            cards: Array(zip(gaugeCards, tiles.map(\.kind))),
-            maxRows: max(0, itemBudget - 1),
+        let elements: [(CPListImageRowItemCardElement, DriveCarPlayTile.Kind)] =
+            [(cluster, .speed)] + Array(zip(gaugeCards, tiles.map(\.kind)))
+        let rows = gaugeCardRows(
+            cards: elements,
+            maxRows: itemBudget,
             maxPerRow: cardsPerRow(cardWidth: size.width)
         ) { [weak self] kind in
             self?.showGauge(kind)
         }
-        return [CPListSection(items: [clusterRow] + gaugeRows)]
+        return [CPListSection(items: rows)]
     }
 
     /// How many cards of this width fit side by side in the CarPlay window.
