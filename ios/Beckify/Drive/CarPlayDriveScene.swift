@@ -12,6 +12,9 @@ import UIKit
 /// before that, and a separate Readings tab.
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, OBDSessionObserving {
     private var interfaceController: CPInterfaceController?
+    /// The connected CarPlay scene, kept for its window size: card rows are
+    /// packed to the display width (see `cardsPerRow(cardWidth:)`).
+    private weak var templateScene: CPTemplateApplicationScene?
     /// Grid home before iOS 26, scrolling full-height cards on iOS 26+. Only one is set.
     private var rootTemplate: CPGridTemplate?
     private var summaryTemplate: CPListTemplate?
@@ -37,6 +40,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         didConnect interfaceController: CPInterfaceController
     ) {
         self.interfaceController = interfaceController
+        self.templateScene = templateApplicationScene
         OBDBluetoothSession.shared.addObserver(self)
         OBDBluetoothSession.shared.activate()
         DashboardModel.shared.attach(.carPlay)
@@ -58,6 +62,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         OBDBluetoothSession.shared.removeObserver(self)
         DashboardModel.shared.detach(.carPlay)
         self.interfaceController = nil
+        self.templateScene = nil
         rootTemplate = nil
         summaryTemplate = nil
         readingsTemplate = nil
@@ -201,25 +206,43 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let itemBudget = max(1, Int(CPListTemplate.maximumItemCount))
         let gaugeRows = gaugeCardRows(
             cards: Array(zip(gaugeCards, tiles.map(\.kind))),
-            maxRows: max(0, itemBudget - 1)
+            maxRows: max(0, itemBudget - 1),
+            maxPerRow: cardsPerRow(cardWidth: size.width)
         ) { [weak self] kind in
             self?.showGauge(kind)
         }
         return [CPListSection(items: [clusterRow] + gaugeRows)]
     }
 
+    /// How many cards of this width fit side by side in the CarPlay window.
+    /// Card elements are drawn at their image's natural size, leading-aligned
+    /// — CarPlay does not stretch them to fill the row — so the count has to
+    /// come from the window width. Deciding it from the item budget alone put
+    /// two ~168 pt cards in each row of the Bolt's wide display and left the
+    /// right ~40% of every row empty (head-unit test, Dec 24). Falls back to
+    /// one per row when the window size is unknown.
+    private func cardsPerRow(cardWidth: CGFloat) -> Int {
+        guard cardWidth > 0,
+              let width = templateScene?.carWindow.bounds.width, width > 0
+        else { return 1 }
+        // Leave room for CarPlay's own spacing between cards.
+        return max(1, Int((width + 8) / (cardWidth + 8)))
+    }
+
     /// CarPlay keeps only the cards that fit a row, and it drops anything past
-    /// `CPMaximumNumberOfGridImages`. One full-height card per row keeps each
-    /// gauge at the largest size and reachable by scrolling the list. When the
-    /// car's list budget is smaller than the card count, cards share a row,
-    /// still within that runtime limit, and the row may wrap.
+    /// `CPMaximumNumberOfGridImages`. Cards are packed across the window's
+    /// width (see `cardsPerRow(cardWidth:)`), so a wide display shows every
+    /// gauge in a few full rows instead of a narrow two-column strip; the
+    /// row budget still caps the total, and a narrow display still gets one
+    /// full-height card per row at the largest size.
     @available(iOS 26.0, *)
     private func gaugeCardRows(
         cards: [(CPListImageRowItemCardElement, DriveCarPlayTile.Kind)],
         maxRows: Int,
+        maxPerRow: Int,
         onSelect: @escaping (DriveCarPlayTile.Kind) -> Void
     ) -> [CPListImageRowItem] {
-        let chunks = Self.cardChunks(count: cards.count, maxRows: maxRows)
+        let chunks = Self.cardChunks(count: cards.count, maxRows: maxRows, maxPerRow: maxPerRow)
         var rows: [CPListImageRowItem] = []
         var start = 0
         for chunk in chunks {
@@ -242,16 +265,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         return rows
     }
 
-    /// Row sizes that keep every card inside the list budget and the row limit.
-    private static func cardChunks(count: Int, maxRows: Int) -> [Int] {
+    /// Row sizes that keep every card inside the list budget and the row
+    /// limit, packed to the width cap: at least as many per row as the
+    /// budget forces, and as many as the window fits when that is more.
+    private static func cardChunks(count: Int, maxRows: Int, maxPerRow: Int) -> [Int] {
         guard count > 0, maxRows > 0 else { return [] }
         let rowLimit = max(1, Int(CPMaximumNumberOfGridImages))
-        let perRow: Int
-        if count <= maxRows {
-            perRow = 1
-        } else {
-            perRow = min(rowLimit, (count + maxRows - 1) / maxRows)
-        }
+        let cap = max(1, min(maxPerRow, rowLimit))
+        let needed = (count + maxRows - 1) / maxRows
+        let perRow = min(count, max(needed, cap))
         var remaining = count
         var chunks: [Int] = []
         while remaining > 0, chunks.count < maxRows {
@@ -370,7 +392,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         // Readings fill whatever rows the car still allows.
         let rows = gaugeCardRows(
             cards: Array(zip(cards, ordered.map(\.kind))),
-            maxRows: max(1, Int(CPListTemplate.maximumItemCount))
+            maxRows: max(1, Int(CPListTemplate.maximumItemCount)),
+            maxPerRow: cardsPerRow(cardWidth: size.width)
         ) { _ in }
         // Every other reading under the cards, so the screen is full of data.
         return [CPListSection(items: rows)]
