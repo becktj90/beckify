@@ -342,7 +342,7 @@ final class DriveCarPlayTileMathTests: XCTestCase {
             DriveCarPlayTiles.readouts(.skill, input, units: us).map(\.value),
             ["2", "0", "1"]
         )
-        XCTAssertEqual(DriveCarPlayTiles.scaleLabels(.skill, input, units: us), .init(low: "RECKLESS", high: "CHAUFFEUR"))
+        XCTAssertEqual(DriveCarPlayTiles.scaleLabels(.skill, input, units: us), .init(low: "0", high: "100"))
         input.driveSkillScore = 55
         XCTAssertEqual(DriveCarPlayTiles.skill(input).tone, .caution)
         input.driveSkillScore = 10
