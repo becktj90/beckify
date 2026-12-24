@@ -24,15 +24,7 @@ struct MapTelemetryRibbon: View {
             }
         }
         .padding(.vertical, 10)
-        .background {
-            let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-            ZStack {
-                shape.fill(.ultraThinMaterial)
-                shape.fill(DriveTheme.surface)
-            }
-            .overlay(shape.strokeBorder(DriveTheme.stroke, lineWidth: 1))
-            .shadow(color: .black.opacity(0.25), radius: 12, x: 0, y: 4)
-        }
+        .retroMapCard(cornerRadius: 14)
         .accessibilityElement(children: .contain)
     }
 
@@ -45,7 +37,8 @@ struct MapTelemetryRibbon: View {
             value: hero.map { String(format: "%.0f", units.speed(fromKph: $0.kph)) } ?? "—",
             unit: units.speed.label,
             caption: hero?.source.rawValue,
-            isStale: hero.map { $0.freshness != .live } ?? false
+            isStale: hero.map { $0.freshness != .live } ?? false,
+            retroDigits: true
         )
     }
 
@@ -149,20 +142,27 @@ struct MapTelemetryRibbon: View {
 }
 
 /// One ribbon readout: big value, unit, small label, optional caption.
+/// The hero readout (speed) renders in the app's seven-segment CRT
+/// digits; the rest use a monospaced cut of the system font.
 struct MapTelemetryCell: View {
     let label: String
     let value: String
     let unit: String
     let caption: String?
     let isStale: Bool
+    var retroDigits = false
 
     var body: some View {
         VStack(spacing: 1) {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(value)
-                    .font(.system(size: 21, weight: .semibold, design: .rounded))
-                    .foregroundStyle(DriveTheme.text)
-                    .monospacedDigit()
+                if retroDigits {
+                    RetroDigits(text: value, height: 20, color: DriveTheme.accent)
+                } else {
+                    Text(value)
+                        .font(.system(size: 21, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(DriveTheme.text)
+                        .monospacedDigit()
+                }
                 if !unit.isEmpty {
                     Text(unit)
                         .font(.caption.weight(.medium))

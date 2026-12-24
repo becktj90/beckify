@@ -54,5 +54,6 @@ struct MapSearchSheet: View {
             .searchable(text: $model.searchQuery, prompt: "Address or place")
         }
         .presentationDetents([.medium, .large])
+        .preferredColorScheme(.dark) // Part of the always-dark map surface.
     }
 }

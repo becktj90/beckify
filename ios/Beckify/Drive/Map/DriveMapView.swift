@@ -1,29 +1,30 @@
 import BeckifyMath
 import SwiftUI
 
-/// Beckify Map: the navigation mode of the Drive experience. The map is
-/// centered on the driver, the live telemetry ribbon rides along the
-/// bottom at the phone's native data rate, and the vehicle picker switches
-/// the same shared profile the dashboard uses — one selection, every
-/// surface (see `OBDBluetoothSession.select(profile:)`).
-///
-/// Search, routing, and guidance layer onto this shell in follow-up work;
-/// the map model owns that state.
+/// Beckify Map: the navigation mode of the Drive experience — MapKit
+/// search, routing with alternates, and turn-by-turn guidance, reskinned
+/// in the retro Beckify theme, with the live telemetry ribbon along the
+/// bottom at the phone's native data rate. The vehicle control opens the
+/// general vehicle catalog; one selection drives every surface (see
+/// `VehicleSelectionStore`).
 struct DriveMapView: View {
     @StateObject private var model: DashboardModel
     @StateObject private var preferences: DashboardPreferences
+    private let mapModelFactory: () -> DriveMapModel
 
     init(
         model: @autoclosure @escaping () -> DashboardModel = .shared,
-        preferences: @autoclosure @escaping () -> DashboardPreferences = .shared
+        preferences: @autoclosure @escaping () -> DashboardPreferences = .shared,
+        mapModel: @escaping () -> DriveMapModel = { DriveMapModel() }
     ) {
         _model = StateObject(wrappedValue: model())
         _preferences = StateObject(wrappedValue: preferences())
+        mapModelFactory = mapModel
     }
 
     var body: some View {
-        DriveMapContent(model: model, sensors: model.sensors, preferences: preferences)
-            .preferredColorScheme(preferences.appearance == .dark ? .dark : nil)
+        DriveMapContent(model: model, sensors: model.sensors, preferences: preferences, makeMapModel: mapModelFactory)
+            .preferredColorScheme(.dark) // The map is always dark: retro green-on-black, both appearances.
     }
 }
 
@@ -33,9 +34,21 @@ private struct DriveMapContent: View {
     @ObservedObject var preferences: DashboardPreferences
     @ObservedObject var vehicleStore = VehicleSelectionStore.shared
 
-    @StateObject private var mapModel = DriveMapModel()
+    @StateObject private var mapModel: DriveMapModel
     @State private var showingVehiclePicker = false
     @Environment(\.scenePhase) private var scenePhase
+
+    init(
+        model: DashboardModel,
+        sensors: PhoneSensorStore,
+        preferences: DashboardPreferences,
+        makeMapModel: @escaping () -> DriveMapModel
+    ) {
+        self.model = model
+        self.sensors = sensors
+        self.preferences = preferences
+        _mapModel = StateObject(wrappedValue: makeMapModel())
+    }
 
     var body: some View {
         ZStack {
@@ -155,15 +168,7 @@ private struct DriveMapContent: View {
             .foregroundStyle(DriveTheme.text)
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .background {
-                let shape = Capsule()
-                ZStack {
-                    shape.fill(.ultraThinMaterial)
-                    shape.fill(DriveTheme.surface)
-                }
-                .overlay(shape.strokeBorder(DriveTheme.stroke, lineWidth: 1))
-                .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 3)
-            }
+            .retroMapChip()
         }
         .accessibilityLabel("Vehicle")
         .accessibilityValue(vehicleStore.selection?.displayName ?? model.profile.title)
@@ -182,15 +187,7 @@ private struct DriveMapContent: View {
             .foregroundStyle(DriveTheme.text)
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .background {
-                let shape = Capsule()
-                ZStack {
-                    shape.fill(.ultraThinMaterial)
-                    shape.fill(DriveTheme.surface)
-                }
-                .overlay(shape.strokeBorder(DriveTheme.stroke, lineWidth: 1))
-                .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 3)
-            }
+            .retroMapChip()
         }
         .accessibilityLabel("Search for a destination")
     }
@@ -207,10 +204,10 @@ private struct DriveMapContent: View {
                     let shape = Circle()
                     ZStack {
                         shape.fill(.ultraThinMaterial)
-                        shape.fill(DriveTheme.surface)
+                        shape.fill(Color(red: 0.02, green: 0.045, blue: 0.04).opacity(0.88))
                     }
-                    .overlay(shape.strokeBorder(DriveTheme.stroke, lineWidth: 1))
-                    .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 3)
+                    .overlay(shape.strokeBorder(DriveTheme.accent.opacity(0.55), lineWidth: 1.5))
+                    .shadow(color: .black.opacity(0.35), radius: 8, x: 0, y: 3)
                 }
         }
         .accessibilityLabel("Center on my location")
@@ -238,7 +235,7 @@ private struct DriveMapContent: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .driveCard(cornerRadius: 18)
+        .retroMapCard(cornerRadius: 14)
     }
 
     private var locationCardText: String {
@@ -263,7 +260,7 @@ private struct DriveMapContent: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
-        .driveCard(cornerRadius: 16)
+        .retroMapCard(cornerRadius: 12)
     }
 
     // MARK: Route planning
@@ -329,7 +326,7 @@ private struct DriveMapContent: View {
             }
         }
         .padding(12)
-        .driveCard(cornerRadius: 18)
+        .retroMapCard(cornerRadius: 14)
     }
 
     private func routeDetail(_ route: MapRoute) -> String {
@@ -355,9 +352,7 @@ private struct DriveMapContent: View {
                         .foregroundStyle(DriveTheme.accent)
                     VStack(alignment: .leading, spacing: 2) {
                         if let distance = mapModel.engine?.distanceToNextManeuverMeters {
-                            Text(distanceText(distance))
-                                .font(.title3.weight(.bold))
-                                .foregroundStyle(DriveTheme.text)
+                            retroDistance(distance)
                         }
                         Text(step.instructions)
                             .font(.subheadline)
@@ -399,7 +394,26 @@ private struct DriveMapContent: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .driveCard(cornerRadius: 18)
+        .retroMapCard(cornerRadius: 14)
+    }
+
+    /// Distance-to-turn in the app's seven-segment CRT digits, the unit
+    /// as a plain label beside them.
+    private func retroDistance(_ meters: Double) -> some View {
+        let parts = distanceText(meters).split(separator: " ", maxSplits: 1)
+        let number = parts.first.map(String.init) ?? ""
+        let unit = parts.count > 1 ? String(parts[1]) : ""
+        return HStack(alignment: .firstTextBaseline, spacing: 6) {
+            RetroDigits(text: number, height: 22, color: DriveTheme.accent)
+            if !unit.isEmpty {
+                Text(unit)
+                    .font(.headline)
+                    .foregroundStyle(DriveTheme.muted)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Distance to turn")
+        .accessibilityValue(distanceText(meters))
     }
 
     private func arrivalText(_ engine: NavigationEngine) -> String {
@@ -440,6 +454,6 @@ private struct DriveMapContent: View {
                 .foregroundStyle(DriveTheme.accent)
         }
         .padding(14)
-        .driveCard(cornerRadius: 18)
+        .retroMapCard(cornerRadius: 14)
     }
 }

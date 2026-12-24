@@ -324,7 +324,10 @@ final class DriveMapModel: ObservableObject {
 
     /// Lines for the surface: alternatives under the selected route.
     var routeLines: [MapRouteLine] {
-        routes.map {
+        #if DEBUG
+        if let fixtureRouteLines { return fixtureRouteLines }
+        #endif
+        return routes.map {
             MapRouteLine(
                 id: $0.id,
                 polyline: $0.route.polyline,
@@ -335,8 +338,51 @@ final class DriveMapModel: ObservableObject {
     }
 
     var destinationCoordinate: CLLocationCoordinate2D? {
-        destinationItem?.placemark.coordinate
+        #if DEBUG
+        if let fixtureDestination { return fixtureDestination }
+        #endif
+        return destinationItem?.placemark.coordinate
     }
+
+    #if DEBUG
+    /// Screenshot-fixture overrides (CI drive-screenshots job); never set
+    /// outside `MapFixtureView`.
+    var fixtureRouteLines: [MapRouteLine]?
+    var fixtureDestination: CLLocationCoordinate2D?
+
+    /// Mid-guidance on a synthetic route in Melbourne, FL, for the
+    /// screenshot job: the plan is built directly (no MKDirections), the
+    /// engine advanced partway down the first leg, voice muted.
+    static func guidanceFixture() -> DriveMapModel {
+        let model = DriveMapModel()
+        let start = NavCoordinate(latitude: 28.0836, longitude: -80.6081)
+        let corner = NavCoordinate(latitude: 28.0836, longitude: -80.5830)
+        let end = NavCoordinate(latitude: 28.1045, longitude: -80.5830)
+        let plan = NavRoutePlan(
+            points: [start, corner, end],
+            steps: [
+                NavRouteStep(instructions: "Head east on Eau Gallie Blvd NE", distanceMeters: 2_430),
+                NavRouteStep(instructions: "Turn left onto S Patrick Dr", distanceMeters: 2_340),
+                NavRouteStep(instructions: "Arrive at Melbourne Beach", distanceMeters: 0),
+            ],
+            expectedTravelTime: 540
+        )
+        var coordinates = [start, corner, end].map {
+            CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
+        }
+        model.fixtureRouteLines = [MapRouteLine(id: 0, polyline: MKPolyline(coordinates: &coordinates, count: coordinates.count), isSelected: true)]
+        model.fixtureDestination = coordinates.last
+        model.destinationName = "Melbourne Beach"
+        model.voiceEnabled = false
+        var engine = NavigationEngine(route: plan)
+        // About 900 m into the first leg: banner shows ~1,530 m to the turn.
+        _ = engine.update(coordinate: NavCoordinate(latitude: 28.0836, longitude: -80.5988))
+        model.engine = engine
+        model.phase = .guiding
+        model.followsUser = true
+        return model
+    }
+    #endif
 
     func cancelPlanning() {
         searchGeneration += 1

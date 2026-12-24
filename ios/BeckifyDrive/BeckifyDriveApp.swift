@@ -11,7 +11,7 @@ final class BeckifyDriveAppDelegate: UIResponder, UIApplicationDelegate {
     ) -> Bool {
         #if DEBUG
         // Fixture launches (CI screenshots) never touch Bluetooth.
-        if DriveLaunchFixture.scenario != nil || DriveLaunchFixture.carPlayPreview { return true }
+        if DriveLaunchFixture.scenario != nil || DriveLaunchFixture.carPlayPreview || DriveLaunchFixture.mapPreview { return true }
         #endif
         OBDBluetoothSession.shared.activate()
         return true
@@ -57,6 +57,8 @@ final class PhoneSceneDelegate: UIResponder, UIWindowSceneDelegate {
             window.rootViewController = UIHostingController(rootView: scenario.view)
         } else if DriveLaunchFixture.carPlayPreview {
             window.rootViewController = UIHostingController(rootView: CarPlayTilesPreview())
+        } else if DriveLaunchFixture.mapPreview {
+            window.rootViewController = UIHostingController(rootView: MapFixtureView())
         }
         #endif
         self.window = window

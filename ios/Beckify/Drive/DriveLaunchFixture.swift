@@ -15,6 +15,10 @@ enum DriveLaunchFixture {
         UserDefaults.standard.bool(forKey: "BeckifyDriveCarPlayPreview")
     }
 
+    static var mapPreview: Bool {
+        UserDefaults.standard.bool(forKey: "BeckifyDriveMapPreview")
+    }
+
     static var scenario: DashboardScenario? {
         UserDefaults.standard.string(forKey: "BeckifyDriveFixture").flatMap(DashboardScenario.init(rawValue:))
     }
