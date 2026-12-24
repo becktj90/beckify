@@ -91,7 +91,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let inputs = CarPlayCopySource.tileInputs()
         let tiles = DriveCarPlayTiles.makePhoneFirst(inputs, units: units)
         let readings = DriveCarPlayReadings.makePhoneFirst(inputs, units: units, link: copy.link)
-        let headline = DriveCarPlayTiles.headline(flow: DashboardModel.shared.flow, link: copy.link)
+        let headline = DriveCarPlayTiles.headline(flow: DashboardModel.shared.flow, link: copy.link, speedSource: inputs.speedSource)
         guard force || copy != lastCopy || readings != lastReadings || tiles != lastTiles || headline != lastHeadline else { return }
         lastCopy = copy
         lastReadings = readings
