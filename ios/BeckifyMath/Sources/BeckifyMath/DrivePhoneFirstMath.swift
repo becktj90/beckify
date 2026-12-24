@@ -348,6 +348,9 @@ public struct DriveSignalSet: Equatable, Sendable {
     public var combinedG: Double?
     public var tripKm: Double?
     public var averageMovingSpeedKph: Double?
+    /// The 0–60 timer has seen a speed signal: it is armed, running, or
+    /// holding a recorded run. False while it still waits for a signal.
+    public var zeroToSixtyActive: Bool
     // Planning / efficiency (either source)
     public var whPerMile: Double?
     public var planningUsesDefaults: Bool
@@ -374,6 +377,7 @@ public struct DriveSignalSet: Equatable, Sendable {
         combinedG: Double? = nil,
         tripKm: Double? = nil,
         averageMovingSpeedKph: Double? = nil,
+        zeroToSixtyActive: Bool = false,
         whPerMile: Double? = nil,
         planningUsesDefaults: Bool = false,
         obdSpeedKph: Double? = nil,
@@ -397,6 +401,7 @@ public struct DriveSignalSet: Equatable, Sendable {
         self.combinedG = combinedG
         self.tripKm = tripKm
         self.averageMovingSpeedKph = averageMovingSpeedKph
+        self.zeroToSixtyActive = zeroToSixtyActive
         self.whPerMile = whPerMile
         self.planningUsesDefaults = planningUsesDefaults
         self.obdSpeedKph = obdSpeedKph
@@ -436,6 +441,7 @@ public enum DriveTilePlanner {
         add(.speed, when: speed != nil)
         add(.diminishingReturn, when: speed.map { $0 >= DiminishingReturnMath.minimumSpeed * 1.60934 } ?? false)
         add(.pace, when: speed != nil)
+        add(.zeroToSixty, when: signals.zeroToSixtyActive)
         add(.gForce, when: signals.combinedG != nil)
         add(.trip, when: signals.tripKm != nil)
         add(.heading, when: signals.headingDegrees != nil)

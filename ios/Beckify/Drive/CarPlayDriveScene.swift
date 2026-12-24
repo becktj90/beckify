@@ -637,7 +637,11 @@ enum CarPlayCopySource {
             remainingLifePercent: model.layout == .ev
                 ? model.value(.hybridRemainingLifeHDPercent).value
                 : model.value(.hybridRemainingLifePercent).value,
-            capacityAh: model.value(.capacityAh).value
+            capacityAh: model.value(.capacityAh).value,
+            // The shared 0–60 timer, snapshotted with the model's clock —
+            // the same pairing the phone card renders.
+            zeroToSixty: model.insights.zeroToSixty,
+            zeroToSixtyNow: model.now
         )
     }
 }

@@ -300,4 +300,122 @@ final class DrivePhoneFirstMathTests: XCTestCase {
         XCTAssertEqual(tiles.first { $0.kind == .pace }?.value, "62")
         XCTAssertEqual(tiles.first { $0.kind == .diminishingReturn }?.value, "6")
     }
+
+    // MARK: 0–60 timer tile
+
+    private func at(_ seconds: Double) -> Date {
+        Date(timeIntervalSinceReferenceDate: seconds)
+    }
+
+    private func feed(_ timer: inout ZeroToSixtyTimer, _ samples: [(Double, Double?)]) {
+        for (t, kph) in samples {
+            timer.add(speedKph: kph, at: at(t))
+        }
+    }
+
+    /// Standstill confirmed at t=0...1; nothing launched yet.
+    private func armedTimer() -> ZeroToSixtyTimer {
+        var timer = ZeroToSixtyTimer()
+        feed(&timer, [(0, 0), (1, 0)])
+        return timer
+    }
+
+    /// Launched at t=2; the interpolated start is t=1.1, so at t=3 the
+    /// live clock reads 1.9 s.
+    private func runningTimer() -> ZeroToSixtyTimer {
+        var timer = armedTimer()
+        feed(&timer, [(2, 20), (3, 45)])
+        return timer
+    }
+
+    /// The clean launch from the timer's own tests: ≈4.056 s.
+    private func finishedTimer() -> ZeroToSixtyTimer {
+        var timer = ZeroToSixtyTimer()
+        feed(&timer, [(0, 0), (1, 0), (2, 20), (3, 45), (4, 70), (5, 95), (6, 105)])
+        return timer
+    }
+
+    private func timerInput(_ timer: ZeroToSixtyTimer?, now: Date? = nil) -> DriveCarPlayTileInputs {
+        var input = phoneOnlyInput()
+        input.zeroToSixty = timer
+        input.zeroToSixtyNow = now
+        return input
+    }
+
+    func testZeroToSixtyTileAbsentWithoutTimer() {
+        let tiles = DriveCarPlayTiles.makePhoneFirst(phoneOnlyInput(), units: us)
+        XCTAssertFalse(tiles.contains { $0.kind == .zeroToSixty })
+    }
+
+    func testZeroToSixtyTileWaitsForSignal() {
+        // A fresh timer has seen no speed signal: the phone-first builder
+        // drops the tile, and the tile itself is the not-read state —
+        // dashes, no gauge, never a placeholder time.
+        let tiles = DriveCarPlayTiles.makePhoneFirst(timerInput(ZeroToSixtyTimer()), units: us)
+        XCTAssertFalse(tiles.contains { $0.kind == .zeroToSixty })
+        let tile = DriveCarPlayTiles.zeroToSixty(timerInput(ZeroToSixtyTimer()))
+        XCTAssertEqual(tile.value, DriveCarPlayTiles.missing)
+        XCTAssertNil(tile.gauge)
+        XCTAssertEqual(tile.note, "Waiting for speed")
+    }
+
+    func testZeroToSixtyPlannerGate() {
+        let idle = DriveTilePlanner.orderedKinds(for: DriveSignalSet(gpsSpeedKph: 50))
+        XCTAssertFalse(idle.contains(.zeroToSixty))
+        let active = DriveTilePlanner.orderedKinds(for: DriveSignalSet(gpsSpeedKph: 50, zeroToSixtyActive: true))
+        XCTAssertTrue(active.contains(.zeroToSixty))
+        // It sits with the other timing tiles, right after pace.
+        XCTAssertEqual(active.firstIndex(of: .zeroToSixty), active.firstIndex(of: .pace).map { $0 + 1 })
+    }
+
+    func testZeroToSixtyTileArmedReadsReady() {
+        let tiles = DriveCarPlayTiles.makePhoneFirst(timerInput(armedTimer()), units: us)
+        let tile = tiles.first { $0.kind == .zeroToSixty }
+        XCTAssertNotNil(tile)
+        XCTAssertEqual(tile?.value, "READY")
+        XCTAssertEqual(tile?.unit, "")
+        XCTAssertEqual(tile?.note, "At a standstill")
+        XCTAssertEqual(tile?.gauge, .symbol)
+    }
+
+    func testZeroToSixtyTileRunningShowsLiveClock() {
+        let tiles = DriveCarPlayTiles.makePhoneFirst(timerInput(runningTimer(), now: at(3)), units: us)
+        let tile = tiles.first { $0.kind == .zeroToSixty }
+        XCTAssertNotNil(tile)
+        XCTAssertEqual(tile?.value, "1.9")
+        XCTAssertEqual(tile?.unit, "s")
+        XCTAssertEqual(tile?.note, "Timing to 60")
+    }
+
+    func testZeroToSixtyTileFinishedShowsLastRun() {
+        let tiles = DriveCarPlayTiles.makePhoneFirst(timerInput(finishedTimer()), units: us)
+        let tile = tiles.first { $0.kind == .zeroToSixty }
+        XCTAssertNotNil(tile)
+        XCTAssertEqual(tile?.value, "4.1")
+        XCTAssertEqual(tile?.unit, "s")
+        XCTAssertEqual(tile?.note, "Last run")
+        XCTAssertEqual(tile?.readouts.map(\.label), ["LAST", "BEST", "RUNS"])
+        XCTAssertEqual(tile?.readouts.map(\.value), ["4.1 s", "4.1 s", "1"])
+    }
+
+    func testZeroToSixtyTileFinishedShowsBestAcrossRuns() {
+        var timer = finishedTimer()
+        // Stop, re-arm, then a slower second launch (≈5.056 s).
+        feed(&timer, [(7, 60), (8, 0), (9, 0), (10, 20), (11, 40), (12, 60), (13, 80), (14, 95), (15, 105)])
+        XCTAssertEqual(timer.phase, .finished)
+        XCTAssertEqual(timer.completedRuns, 2)
+        let tiles = DriveCarPlayTiles.makePhoneFirst(timerInput(timer), units: us)
+        let tile = tiles.first { $0.kind == .zeroToSixty }
+        XCTAssertEqual(tile?.value, "5.1")
+        XCTAssertEqual(tile?.note, "Best 4.1 s")
+        XCTAssertEqual(tile?.readouts.map(\.value), ["5.1 s", "4.1 s", "2"])
+    }
+
+    func testZeroToSixtyReadingsRow() {
+        let sections = DriveCarPlayReadings.makePhoneFirst(timerInput(finishedTimer()), units: us, link: "Live")
+        let row = sections.first?.rows.first { $0.title == "0–60 timer" }
+        XCTAssertNotNil(row)
+        XCTAssertEqual(row?.value, "4.1 s")
+        XCTAssertEqual(row?.detail, "Last run")
+    }
 }

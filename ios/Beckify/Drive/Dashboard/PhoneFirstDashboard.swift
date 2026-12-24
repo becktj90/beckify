@@ -4,9 +4,9 @@ import SwiftUI
 /// Phone-first dashboard (rebuild follow-up #1, Dec 20, 2026): what the
 /// Drive tab shows while no OBD adapter is live. The tiles are the same
 /// `DriveCarPlayTiles.makePhoneFirst` set CarPlay publishes — GPS speed
-/// hero, diminishing return, pace, trip, G, heading, grade, altitude,
-/// best range speed — built from the phone's own sensors, so the tab is a
-/// complete dashboard in any car, with or without an adapter.
+/// hero, diminishing return, pace, 0–60 timer, trip, G, heading, grade,
+/// altitude, best range speed — built from the phone's own sensors, so
+/// the tab is a complete dashboard in any car, with or without an adapter.
 ///
 /// A tile exists only when its signal exists; there are no placeholder
 /// OBD cards (the old no-adapter screen led with a Power hero reading
