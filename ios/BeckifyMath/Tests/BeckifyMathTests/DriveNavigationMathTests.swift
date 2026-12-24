@@ -1,0 +1,156 @@
+import XCTest
+@testable import BeckifyMath
+
+final class DriveNavigationMathTests: XCTestCase {
+    // An L-shaped route near Melbourne, FL: ~983 m east, then ~1,112 m north.
+    private let start = NavCoordinate(latitude: 28.0, longitude: -82.0)
+    private let corner = NavCoordinate(latitude: 28.0, longitude: -81.99)
+    private let end = NavCoordinate(latitude: 28.01, longitude: -81.99)
+
+    private var legEast: Double { NavGeometry.distanceMeters(from: start, to: corner) }
+    private var legNorth: Double { NavGeometry.distanceMeters(from: corner, to: end) }
+
+    private func makeEngine() -> NavigationEngine {
+        let plan = NavRoutePlan(
+            points: [start, corner, end],
+            steps: [
+                NavRouteStep(instructions: "Head east on Palm Bay Rd", distanceMeters: legEast),
+                NavRouteStep(instructions: "Turn left onto Babcock St", distanceMeters: legNorth),
+                NavRouteStep(instructions: "Arrive at destination", distanceMeters: 0),
+            ],
+            expectedTravelTime: 600
+        )
+        return NavigationEngine(route: plan)
+    }
+
+    /// A point `meters` east of the start along leg 1 (same latitude).
+    private func east(_ meters: Double) -> NavCoordinate {
+        let fraction = meters / legEast
+        return NavCoordinate(latitude: 28.0, longitude: -82.0 + 0.01 * fraction)
+    }
+
+    /// A point `meters` north of the corner along leg 2.
+    private func north(_ meters: Double) -> NavCoordinate {
+        let fraction = meters / legNorth
+        return NavCoordinate(latitude: 28.0 + 0.01 * fraction, longitude: -81.99)
+    }
+
+    func testGeometryDistances() {
+        XCTAssertEqual(legEast, 983, accuracy: 15)
+        XCTAssertEqual(legNorth, 1_112, accuracy: 10)
+        let lengths = NavGeometry.cumulativeLengths(of: [start, corner, end])
+        XCTAssertEqual(lengths.count, 3)
+        XCTAssertEqual(lengths[0], 0)
+        XCTAssertEqual(lengths[2], legEast + legNorth, accuracy: 0.001)
+    }
+
+    func testProjectionOnAndOffLine() throws {
+        let points = [start, corner, end]
+        let cumulative = NavGeometry.cumulativeLengths(of: points)
+        let mid = try XCTUnwrap(NavGeometry.project(east(400), onto: points, cumulative: cumulative))
+        XCTAssertEqual(mid.distanceAlongMeters, 400, accuracy: 2)
+        XCTAssertEqual(mid.crossTrackMeters, 0, accuracy: 1)
+        XCTAssertEqual(mid.segmentIndex, 0)
+
+        // 0.001° north of leg 1 is about 111 m off the line.
+        let offLine = NavCoordinate(latitude: 28.001, longitude: -81.995)
+        let off = try XCTUnwrap(NavGeometry.project(offLine, onto: points, cumulative: cumulative))
+        XCTAssertEqual(off.crossTrackMeters, 111, accuracy: 5)
+    }
+
+    func testStepAdvancementAndManeuverNow() {
+        var engine = makeEngine()
+        XCTAssertEqual(engine.currentStepIndex, 0)
+        XCTAssertEqual(engine.nextStep?.instructions, "Turn left onto Babcock St")
+        XCTAssertEqual(engine.distanceToNextManeuverMeters ?? -1, legEast, accuracy: 2)
+
+        var prompts = engine.update(coordinate: east(legEast / 2))
+        XCTAssertEqual(engine.currentStepIndex, 0)
+        XCTAssertFalse(prompts.contains(.maneuverNow(stepIndex: 1)))
+
+        prompts = engine.update(coordinate: north(50))
+        XCTAssertEqual(engine.currentStepIndex, 1)
+        XCTAssertTrue(prompts.contains(.maneuverNow(stepIndex: 1)))
+        XCTAssertEqual(engine.nextStep?.instructions, "Arrive at destination")
+    }
+
+    func testAnnounceBandsFireOnceInOrder() {
+        var engine = makeEngine()
+        // 900 m before the corner: the 1,000 m band fires.
+        var prompts = engine.update(coordinate: east(legEast - 900))
+        XCTAssertEqual(prompts, [.announce(stepIndex: 1, bandMeters: 1_000)])
+        // Same spot again: nothing repeats.
+        prompts = engine.update(coordinate: east(legEast - 890))
+        XCTAssertTrue(prompts.isEmpty)
+        // Inside 400, then inside 150.
+        prompts = engine.update(coordinate: east(legEast - 300))
+        XCTAssertEqual(prompts, [.announce(stepIndex: 1, bandMeters: 400)])
+        prompts = engine.update(coordinate: east(legEast - 100))
+        XCTAssertEqual(prompts, [.announce(stepIndex: 1, bandMeters: 150)])
+    }
+
+    func testAnnounceBandJumpSkipsStaleBands() {
+        var engine = makeEngine()
+        // First fix is already 300 m out: only the 400 band is announced,
+        // never a stale 1,000 m notice after it.
+        let prompts = engine.update(coordinate: east(legEast - 300))
+        XCTAssertEqual(prompts, [.announce(stepIndex: 1, bandMeters: 400)])
+        let later = engine.update(coordinate: east(legEast - 250))
+        XCTAssertTrue(later.isEmpty)
+    }
+
+    func testOffRouteNeedsSustainedFixes() {
+        var engine = makeEngine()
+        let offLine = NavCoordinate(latitude: 28.002, longitude: -81.995) // ~222 m north of leg 1
+        XCTAssertTrue(engine.update(coordinate: offLine).isEmpty)
+        XCTAssertTrue(engine.update(coordinate: offLine).isEmpty)
+        XCTAssertEqual(engine.phase, .enRoute)
+        let prompts = engine.update(coordinate: offLine)
+        XCTAssertEqual(prompts, [.offRoute])
+        XCTAssertEqual(engine.phase, .offRoute)
+        // Once declared, it does not re-fire, and steps do not advance.
+        XCTAssertTrue(engine.update(coordinate: offLine).isEmpty)
+        XCTAssertEqual(engine.currentStepIndex, 0)
+    }
+
+    func testArrival() {
+        var engine = makeEngine()
+        _ = engine.update(coordinate: north(legNorth / 2))
+        XCTAssertEqual(engine.phase, .enRoute)
+        let prompts = engine.update(coordinate: end)
+        XCTAssertEqual(engine.phase, .arrived)
+        XCTAssertTrue(prompts.contains(.arrived))
+        XCTAssertEqual(engine.distanceRemainingMeters, 0, accuracy: 1)
+        // Arrived is terminal: later fixes change nothing.
+        XCTAssertTrue(engine.update(coordinate: start).isEmpty)
+        XCTAssertEqual(engine.phase, .arrived)
+    }
+
+    func testRemainingAndETAScaleWithProgress() {
+        var engine = makeEngine()
+        let total = engine.totalDistanceMeters
+        XCTAssertEqual(total, legEast + legNorth, accuracy: 0.001)
+        _ = engine.update(coordinate: east(legEast / 2))
+        XCTAssertEqual(engine.distanceRemainingMeters, total - legEast / 2, accuracy: 2)
+        XCTAssertEqual(engine.progressFraction, (legEast / 2) / total, accuracy: 0.01)
+        XCTAssertEqual(engine.estimatedTimeRemaining, 600 * (total - legEast / 2) / total, accuracy: 5)
+    }
+
+    func testUpcomingStepsList() {
+        var engine = makeEngine()
+        _ = engine.update(coordinate: east(100))
+        let upcoming = engine.upcomingSteps
+        XCTAssertEqual(upcoming.count, 2)
+        XCTAssertEqual(upcoming[0].step.instructions, "Turn left onto Babcock St")
+        XCTAssertEqual(upcoming[0].distanceMeters, legEast - 100, accuracy: 2)
+        XCTAssertEqual(upcoming[1].step.instructions, "Arrive at destination")
+    }
+
+    func testEmptyRouteIsInert() {
+        var engine = NavigationEngine(route: NavRoutePlan(points: [], steps: [], expectedTravelTime: 0))
+        XCTAssertTrue(engine.update(coordinate: start).isEmpty)
+        XCTAssertEqual(engine.totalDistanceMeters, 0)
+        XCTAssertNil(engine.nextStep)
+        XCTAssertNil(engine.distanceToNextManeuverMeters)
+    }
+}
