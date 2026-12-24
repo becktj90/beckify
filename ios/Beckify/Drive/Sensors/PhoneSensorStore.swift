@@ -80,6 +80,13 @@ final class PhoneSensorStore: NSObject, ObservableObject {
 
     /// GPS course is noisy below walking pace, so G alignment waits for this.
     private static let minimumCourseSpeed: CLLocationSpeed = 2.5
+    /// GPS altitude is published only when the fix's vertical accuracy is
+    /// this tight, in metres. A bare `verticalAccuracy > 0` check let a
+    /// −48 ft reading through at ~+20 ft true elevation on the Bolt
+    /// (Dec 24): in a car the vertical error is routinely ±15–30 m, so a
+    /// looser fix leaves altitudeMeters nil and the altitude tile/card
+    /// shows its empty state instead of a bogus number.
+    private static let altitudeMaxVerticalAccuracy: CLLocationDistance = 15
     /// A course older than this no longer aligns the G plot.
     private static let courseMaxAge: TimeInterval = 4
     /// Publish every other 30 Hz motion sample.
@@ -329,7 +336,11 @@ extension PhoneSensorStore: CLLocationManagerDelegate {
         } else {
             gpsSpeedKph = nil
         }
-        altitudeMeters = location.verticalAccuracy > 0 ? location.altitude : nil
+        if location.verticalAccuracy > 0, location.verticalAccuracy <= Self.altitudeMaxVerticalAccuracy {
+            altitudeMeters = location.altitude
+        } else {
+            altitudeMeters = nil
+        }
         coordinate = DriveGeoPoint(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
         let defaults = UserDefaults.standard
         defaults.set(location.coordinate.latitude, forKey: LastFixKey.lat)
