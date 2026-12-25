@@ -10,12 +10,12 @@ import SwiftUI
 struct DriveMapView: View {
     @StateObject private var model: DashboardModel
     @StateObject private var preferences: DashboardPreferences
-    private let mapModelFactory: () -> DriveMapModel
+    private let mapModelFactory: @MainActor () -> DriveMapModel
 
     init(
         model: @autoclosure @escaping () -> DashboardModel = .shared,
         preferences: @autoclosure @escaping () -> DashboardPreferences = .shared,
-        mapModel: @escaping () -> DriveMapModel = { DriveMapModel() }
+        mapModel: @escaping @MainActor () -> DriveMapModel = { DriveMapModel() }
     ) {
         _model = StateObject(wrappedValue: model())
         _preferences = StateObject(wrappedValue: preferences())
@@ -42,7 +42,7 @@ private struct DriveMapContent: View {
         model: DashboardModel,
         sensors: PhoneSensorStore,
         preferences: DashboardPreferences,
-        makeMapModel: @escaping () -> DriveMapModel
+        makeMapModel: @escaping @MainActor () -> DriveMapModel
     ) {
         self.model = model
         self.sensors = sensors
