@@ -153,4 +153,79 @@ final class DriveNavigationMathTests: XCTestCase {
         XCTAssertNil(engine.nextStep)
         XCTAssertNil(engine.distanceToNextManeuverMeters)
     }
+
+    func testOutAndBackKeepsReturnLegProgress() {
+        // A → B → A retraces the same road. Without progress disambiguation
+        // the return to A snaps to distance 0 and never arrives.
+        let a = NavCoordinate(latitude: 28.0, longitude: -82.0)
+        let b = NavCoordinate(latitude: 28.0, longitude: -81.99)
+        let outbound = NavGeometry.distanceMeters(from: a, to: b)
+        let plan = NavRoutePlan(
+            points: [a, b, a],
+            steps: [
+                NavRouteStep(instructions: "Head east", distanceMeters: outbound),
+                NavRouteStep(instructions: "Turn around", distanceMeters: outbound),
+                NavRouteStep(instructions: "Arrive at destination", distanceMeters: 0),
+            ],
+            expectedTravelTime: 400
+        )
+        var engine = NavigationEngine(route: plan)
+        _ = engine.update(coordinate: a)
+        XCTAssertEqual(engine.distanceAlongMeters, 0, accuracy: 2)
+
+        let midOut = NavCoordinate(latitude: 28.0, longitude: -81.995)
+        _ = engine.update(coordinate: midOut)
+        XCTAssertEqual(engine.distanceAlongMeters, outbound / 2, accuracy: 5)
+        XCTAssertEqual(engine.currentStepIndex, 0)
+
+        _ = engine.update(coordinate: b)
+        XCTAssertEqual(engine.currentStepIndex, 1)
+        XCTAssertEqual(engine.distanceAlongMeters, outbound, accuracy: 5)
+
+        _ = engine.update(coordinate: midOut)
+        XCTAssertEqual(engine.currentStepIndex, 1)
+        XCTAssertEqual(engine.distanceAlongMeters, outbound + outbound / 2, accuracy: 8)
+        XCTAssertEqual(engine.phase, .enRoute)
+
+        let prompts = engine.update(coordinate: a)
+        XCTAssertEqual(engine.phase, .arrived)
+        XCTAssertTrue(prompts.contains(.arrived))
+        XCTAssertEqual(engine.distanceRemainingMeters, 0, accuracy: 2)
+        XCTAssertEqual(engine.distanceAlongMeters, outbound * 2, accuracy: 5)
+    }
+
+    func testAntimeridianProjectionUsesShortCrossing() throws {
+        let west = NavCoordinate(latitude: 0, longitude: 179.999)
+        let east = NavCoordinate(latitude: 0, longitude: -179.999)
+        let hop = NavGeometry.distanceMeters(from: west, to: east)
+        XCTAssertEqual(hop, 222, accuracy: 5)
+
+        let points = [west, east]
+        let cumulative = NavGeometry.cumulativeLengths(of: points)
+        XCTAssertEqual(cumulative.last ?? -1, hop, accuracy: 0.001)
+
+        let atEnd = try XCTUnwrap(NavGeometry.project(east, onto: points, cumulative: cumulative))
+        XCTAssertEqual(atEnd.distanceAlongMeters, hop, accuracy: 2)
+        XCTAssertEqual(atEnd.crossTrackMeters, 0, accuracy: 1)
+
+        let mid = NavCoordinate(latitude: 0, longitude: 180)
+        let midProjection = try XCTUnwrap(NavGeometry.project(mid, onto: points, cumulative: cumulative))
+        XCTAssertEqual(midProjection.distanceAlongMeters, hop / 2, accuracy: 5)
+        XCTAssertEqual(midProjection.crossTrackMeters, 0, accuracy: 2)
+
+        var engine = NavigationEngine(route: NavRoutePlan(
+            points: points,
+            steps: [
+                NavRouteStep(instructions: "Cross the date line", distanceMeters: hop),
+                NavRouteStep(instructions: "Arrive at destination", distanceMeters: 0),
+            ],
+            expectedTravelTime: 60
+        ))
+        _ = engine.update(coordinate: west)
+        XCTAssertEqual(engine.phase, .enRoute)
+        XCTAssertGreaterThan(engine.distanceRemainingMeters, 100)
+        let prompts = engine.update(coordinate: east)
+        XCTAssertEqual(engine.phase, .arrived)
+        XCTAssertTrue(prompts.contains(.arrived))
+    }
 }
