@@ -43,7 +43,7 @@ struct MapTelemetryRibbon: View {
         let hero = model.heroSpeed
         return MapTelemetryCell(
             label: "Speed",
-            value: hero.map { String(format: "%.0", units.speed(fromKph: $0.kph)) } ?? "—",
+            value: hero.map { String(format: "%.0f", units.speed(fromKph: $0.kph)) } ?? "—",
             unit: units.speed.label,
             caption: hero?.source.rawValue,
             isStale: hero.map { $0.freshness != .live } ?? false
@@ -63,23 +63,27 @@ struct MapTelemetryRibbon: View {
 
     private var powerCell: MapTelemetryCell {
         let value = model.powerKW
+        let current = model.value(.hvCurrentAmps)
         return MapTelemetryCell(
             label: "Power",
             value: value.map { String(format: "%.0f", units.power.convert(kilowatts: $0)) } ?? "—",
             unit: units.power.label,
             caption: (value ?? 0) < -0.5 ? "Regen" : nil,
-            isStale: false
+            isStale: value != nil && current.freshness != .live
         )
     }
 
     private var torqueCell: MapTelemetryCell {
         let value = model.torqueNm
+        let current = model.value(.hvCurrentAmps)
+        let speed = model.value(.speedKph)
+        let stale = value != nil && (current.freshness != .live || speed.freshness != .live)
         return MapTelemetryCell(
             label: "Torque",
             value: value.map { String(format: "%.0f", units.torque.convert(newtonMeters: $0)) } ?? "—",
             unit: units.torque.label,
             caption: nil,
-            isStale: false
+            isStale: stale
         )
     }
 
