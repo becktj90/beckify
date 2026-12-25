@@ -59,26 +59,64 @@ public enum NavGeometry {
         public var segmentIndex: Int
     }
 
-    public static func project(_ point: NavCoordinate, onto points: [NavCoordinate], cumulative: [Double]) -> Projection? {
+    /// Shortest signed longitude difference, degrees, in (−180, 180].
+    /// Needed so a segment that crosses ±180° is a short hop, matching
+    /// `distanceMeters` / `cumulativeLengths`.
+    public static func longitudeDeltaDegrees(from: Double, to: Double) -> Double {
+        var delta = (to - from).truncatingRemainder(dividingBy: 360)
+        if delta > 180 { delta -= 360 }
+        if delta <= -180 { delta += 360 }
+        return delta
+    }
+
+    /// Projects `point` onto the polyline. When `preferredDistanceAlong` is
+    /// set, equally close overlapping segments (out-and-back, retraced roads)
+    /// resolve to the candidate nearest that prior progress so the return
+    /// leg cannot snap back to the outbound start.
+    public static func project(
+        _ point: NavCoordinate,
+        onto points: [NavCoordinate],
+        cumulative: [Double],
+        preferredDistanceAlong: Double? = nil
+    ) -> Projection? {
         guard points.count > 1, cumulative.count == points.count else { return nil }
-        var best: Projection?
+        var candidates: [Projection] = []
+        candidates.reserveCapacity(points.count - 1)
         for index in 0..<(points.count - 1) {
             var candidate = project(point, ontoSegmentFrom: points[index], to: points[index + 1], base: cumulative[index])
             candidate.segmentIndex = index
-            if best == nil || candidate.crossTrackMeters < best!.crossTrackMeters {
-                best = candidate
+            candidates.append(candidate)
+        }
+        guard let nearestCross = candidates.map(\.crossTrackMeters).min() else { return nil }
+        // GPS noise can make two overlapping segments look equally close.
+        let close = candidates.filter { $0.crossTrackMeters <= nearestCross + 8 }
+        if let preferred = preferredDistanceAlong {
+            return close.min { lhs, rhs in
+                let leftDelta = abs(lhs.distanceAlongMeters - preferred)
+                let rightDelta = abs(rhs.distanceAlongMeters - preferred)
+                if abs(leftDelta - rightDelta) > 0.5 { return leftDelta < rightDelta }
+                let leftBehind = lhs.distanceAlongMeters + 1 < preferred
+                let rightBehind = rhs.distanceAlongMeters + 1 < preferred
+                if leftBehind != rightBehind { return !leftBehind }
+                return lhs.segmentIndex < rhs.segmentIndex
             }
         }
-        return best
+        return close.min { lhs, rhs in
+            if abs(lhs.crossTrackMeters - rhs.crossTrackMeters) > 0.01 {
+                return lhs.crossTrackMeters < rhs.crossTrackMeters
+            }
+            return lhs.segmentIndex < rhs.segmentIndex
+        }
     }
 
     private static func project(_ point: NavCoordinate, ontoSegmentFrom a: NavCoordinate, to b: NavCoordinate, base: Double) -> Projection {
         // Tangent plane at the fix: x east, y north, meters.
+        // Longitude deltas are unwrapped so a ±180° crossing stays local.
         let metersPerDegreeLat = earthRadiusMeters * .pi / 180
         let metersPerDegreeLon = metersPerDegreeLat * cos(point.latitude * .pi / 180)
-        let ax = (a.longitude - point.longitude) * metersPerDegreeLon
+        let ax = longitudeDeltaDegrees(from: point.longitude, to: a.longitude) * metersPerDegreeLon
         let ay = (a.latitude - point.latitude) * metersPerDegreeLat
-        let bx = (b.longitude - point.longitude) * metersPerDegreeLon
+        let bx = longitudeDeltaDegrees(from: point.longitude, to: b.longitude) * metersPerDegreeLon
         let by = (b.latitude - point.latitude) * metersPerDegreeLat
         let dx = bx - ax
         let dy = by - ay
@@ -235,7 +273,12 @@ public struct NavigationEngine: Equatable, Sendable {
     @discardableResult
     public mutating func update(coordinate: NavCoordinate) -> [Prompt] {
         guard phase != .arrived else { return [] }
-        guard let projection = NavGeometry.project(coordinate, onto: route.points, cumulative: cumulative) else { return [] }
+        guard let projection = NavGeometry.project(
+            coordinate,
+            onto: route.points,
+            cumulative: cumulative,
+            preferredDistanceAlong: distanceAlongMeters
+        ) else { return [] }
         crossTrackMeters = projection.crossTrackMeters
 
         if projection.crossTrackMeters > Self.offRouteThresholdMeters {
