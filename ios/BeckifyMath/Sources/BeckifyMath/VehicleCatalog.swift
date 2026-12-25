@@ -89,7 +89,7 @@ public struct CatalogVehicle: Identifiable, Equatable, Sendable {
         return DrivePlanning.Defaults(
             usableKWh: usableKWh,
             whPerMile: whPerMile,
-            source: "\(displayName): \(Self.trimmed(usableKWh)) kWh, \(Int(whPerMile)) Wh/mi default"
+            source: "\(displayName): \(Self.trimmed(usableKWh)) kWh, \(Self.trimmed(whPerMile)) Wh/mi default"
         )
     }
 
@@ -104,19 +104,23 @@ public struct CatalogVehicle: Identifiable, Equatable, Sendable {
     public var detailLine: String {
         var parts: [String] = []
         if let usableKWh, let whPerMile {
-            parts.append("\(Self.trimmed(usableKWh)) kWh · \(Int(whPerMile)) Wh/mi")
+            parts.append("\(Self.trimmed(usableKWh)) kWh · \(Self.trimmed(whPerMile)) Wh/mi")
         }
         if let tankGallons, let mpgCombined {
-            parts.append("\(Self.trimmed(tankGallons)) gal · \(Int(mpgCombined)) mpg")
+            parts.append("\(Self.trimmed(tankGallons)) gal · \(Self.trimmed(mpgCombined)) mpg")
         }
         if let maxChargeKW {
-            parts.append("\(Int(maxChargeKW)) kW charging")
+            parts.append("\(Self.trimmed(maxChargeKW)) kW charging")
         }
         return parts.joined(separator: " · ")
     }
 
     static func trimmed(_ value: Double) -> String {
-        value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(value)
+        guard value.isFinite else { return String(value) }
+        if value.rounded() == value, let whole = Int(exactly: value.rounded()) {
+            return String(whole)
+        }
+        return String(value)
     }
 }
 
@@ -155,7 +159,7 @@ public struct CustomVehicle: Codable, Equatable, Sendable {
         return DrivePlanning.Defaults(
             usableKWh: usableKWh,
             whPerMile: whPerMile,
-            source: "\(name): \(CatalogVehicle.trimmed(usableKWh)) kWh, \(Int(whPerMile)) Wh/mi (custom)"
+            source: "\(name): \(CatalogVehicle.trimmed(usableKWh)) kWh, \(CatalogVehicle.trimmed(whPerMile)) Wh/mi (custom)"
         )
     }
 
@@ -167,10 +171,10 @@ public struct CustomVehicle: Codable, Equatable, Sendable {
     public var detailLine: String {
         var parts: [String] = [powertrain.title]
         if let usableKWh, let whPerMile {
-            parts.append("\(CatalogVehicle.trimmed(usableKWh)) kWh · \(Int(whPerMile)) Wh/mi")
+            parts.append("\(CatalogVehicle.trimmed(usableKWh)) kWh · \(CatalogVehicle.trimmed(whPerMile)) Wh/mi")
         }
         if let tankGallons, let mpgCombined {
-            parts.append("\(CatalogVehicle.trimmed(tankGallons)) gal · \(Int(mpgCombined)) mpg")
+            parts.append("\(CatalogVehicle.trimmed(tankGallons)) gal · \(CatalogVehicle.trimmed(mpgCombined)) mpg")
         }
         return parts.joined(separator: " · ")
     }

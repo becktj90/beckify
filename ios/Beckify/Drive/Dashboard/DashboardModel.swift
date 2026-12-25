@@ -193,6 +193,16 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         sensors.stop()
     }
 
+    /// Catalog / custom selection can change while the OBD profile stays
+    /// the same (Mach-E → Leaf). Refresh planning defaults immediately.
+    func refreshVehicleSelection() {
+        if let session {
+            planning = session.planning
+            profile = session.profile
+        }
+        vehicleDefaults = VehicleSelectionStore.shared.planningDefaults(matching: profile)
+    }
+
     func obdSessionDidUpdate() {
         pull()
     }

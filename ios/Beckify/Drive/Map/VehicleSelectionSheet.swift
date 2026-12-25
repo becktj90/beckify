@@ -118,6 +118,7 @@ struct VehicleSelectionSheet: View {
     private func apply(_ selection: VehicleSelection) {
         store.select(selection)
         dashboard.session?.select(profile: selection.obdProfile)
+        dashboard.refreshVehicleSelection()
         dismiss()
     }
 }
@@ -150,25 +151,25 @@ private struct CustomVehicleForm: View {
     }
 
     private static func format(_ value: Double) -> String {
-        value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(value)
+        CatalogVehicle.trimmed(value)
     }
 
-    private func parse(_ text: String) -> Double? {
+    private func parse(_ text: String, max: Double) -> Double? {
         let value = Double(text.trimmingCharacters(in: .whitespaces))
-        return value.flatMap { $0 > 0 ? $0 : nil }
+        return value.flatMap { $0.isFinite && $0 > 0 && $0 <= max ? $0 : nil }
     }
 
     private var isValid: Bool {
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
         switch powertrain {
         case .ev:
-            return parse(kWhText) != nil && parse(whPerMileText) != nil
+            return parse(kWhText, max: 200) != nil && parse(whPerMileText, max: 2_000) != nil
         case .plugInHybrid:
-            let electric = parse(kWhText) != nil && parse(whPerMileText) != nil
-            let fuel = parse(tankText) != nil && parse(mpgText) != nil
+            let electric = parse(kWhText, max: 200) != nil && parse(whPerMileText, max: 2_000) != nil
+            let fuel = parse(tankText, max: 80) != nil && parse(mpgText, max: 200) != nil
             return electric || fuel
         case .hybrid, .gasoline:
-            return parse(tankText) != nil && parse(mpgText) != nil
+            return parse(tankText, max: 80) != nil && parse(mpgText, max: 200) != nil
         }
     }
 
@@ -210,11 +211,11 @@ private struct CustomVehicleForm: View {
                         onSave(CustomVehicle(
                             name: name.trimmingCharacters(in: .whitespaces),
                             powertrain: powertrain,
-                            usableKWh: powertrain.hasTractionBattery ? parse(kWhText) : nil,
-                            whPerMile: powertrain.hasTractionBattery ? parse(whPerMileText) : nil,
-                            tankGallons: powertrain.hasFuelTank ? parse(tankText) : nil,
-                            mpgCombined: powertrain.hasFuelTank ? parse(mpgText) : nil,
-                            maxChargeKW: powertrain.hasTractionBattery ? parse(chargeKWText) : nil
+                            usableKWh: powertrain.hasTractionBattery ? parse(kWhText, max: 200) : nil,
+                            whPerMile: powertrain.hasTractionBattery ? parse(whPerMileText, max: 2_000) : nil,
+                            tankGallons: powertrain.hasFuelTank ? parse(tankText, max: 80) : nil,
+                            mpgCombined: powertrain.hasFuelTank ? parse(mpgText, max: 200) : nil,
+                            maxChargeKW: powertrain.hasTractionBattery ? parse(chargeKWText, max: 500) : nil
                         ))
                         dismiss()
                     }
