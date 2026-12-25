@@ -17,6 +17,10 @@ enum DriveAppearance: String, CaseIterable, Identifiable {
 
 /// Card order, hidden cards, units, and appearance. On-device UserDefaults only.
 final class DashboardPreferences: ObservableObject {
+    /// Shared by the Drive dashboard and the Map tab so a units or appearance
+    /// change on one surface is visible on the other without a relaunch.
+    static let shared = DashboardPreferences()
+
     @Published var layout: DashboardLayout {
         didSet { defaults?.set(layout.encoded(), forKey: Key.layout) }
     }

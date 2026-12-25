@@ -9,7 +9,7 @@ struct DashboardView: View {
 
     init(
         model: @autoclosure @escaping () -> DashboardModel = .shared,
-        preferences: @autoclosure @escaping () -> DashboardPreferences = DashboardPreferences()
+        preferences: @autoclosure @escaping () -> DashboardPreferences = .shared
     ) {
         _model = StateObject(wrappedValue: model())
         _preferences = StateObject(wrappedValue: preferences())

@@ -1,0 +1,188 @@
+import BeckifyMath
+import SwiftUI
+
+/// Live vehicle telemetry over the phone map: the readings the Drive
+/// pipeline already produces, at the phone's native rate — no CarPlay
+/// category cap applies here.
+///
+/// The cell set follows the same rule as every other Drive surface: a
+/// reading appears only when its signal can exist for the selected
+/// vehicle. The Bolt (`.ev` layout) gets power, torque, and charge from
+/// its measured pack current. A GPS-only vehicle (`.evStandard`, e.g. the
+/// Model Y) never shows torque or power — it has no measured current —
+/// and gets GPS trip telemetry instead. Values dim when their freshness
+/// is stale, exactly like the dashboard cards.
+struct MapTelemetryRibbon: View {
+    @ObservedObject var model: DashboardModel
+    let units: DriveUnitPreference
+
+    var body: some View {
+        HStack(spacing: 0) {
+            speedCell
+            ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
+                Divider().frame(height: 34)
+                cell
+            }
+        }
+        .padding(.vertical, 10)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+            ZStack {
+                shape.fill(.ultraThinMaterial)
+                shape.fill(DriveTheme.surface)
+            }
+            .overlay(shape.strokeBorder(DriveTheme.stroke, lineWidth: 1))
+            .shadow(color: .black.opacity(0.25), radius: 12, x: 0, y: 4)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    // MARK: Cells
+
+    private var speedCell: some View {
+        let hero = model.heroSpeed
+        return MapTelemetryCell(
+            label: "Speed",
+            value: hero.map { String(format: "%.0f", units.speed(fromKph: $0.kph)) } ?? "—",
+            unit: units.speed.label,
+            caption: hero?.source.rawValue,
+            isStale: hero.map { $0.freshness != .live } ?? false
+        )
+    }
+
+    private var cells: [MapTelemetryCell] {
+        switch model.layout {
+        case .ev:
+            return [powerCell, torqueCell, chargeCell]
+        case .evStandard:
+            return [distanceCell, durationCell, maxSpeedCell]
+        case .powertrain:
+            return [rpmCell, distanceCell, durationCell]
+        }
+    }
+
+    private var powerCell: MapTelemetryCell {
+        let value = model.powerKW
+        let current = model.value(.hvCurrentAmps)
+        return MapTelemetryCell(
+            label: "Power",
+            value: value.map { String(format: "%.0f", units.power.convert(kilowatts: $0)) } ?? "—",
+            unit: units.power.label,
+            caption: (value ?? 0) < -0.5 ? "Regen" : nil,
+            isStale: value != nil && current.freshness != .live
+        )
+    }
+
+    private var torqueCell: MapTelemetryCell {
+        let value = model.torqueNm
+        let current = model.value(.hvCurrentAmps)
+        let speed = model.value(.speedKph)
+        let stale = value != nil && (current.freshness != .live || speed.freshness != .live)
+        return MapTelemetryCell(
+            label: "Torque",
+            value: value.map { String(format: "%.0f", units.torque.convert(newtonMeters: $0)) } ?? "—",
+            unit: units.torque.label,
+            caption: nil,
+            isStale: stale
+        )
+    }
+
+    private var chargeCell: MapTelemetryCell {
+        let soc = model.value(.displayedSocPercent)
+        // planningRangeMiles is miles; show it in the driver's distance unit.
+        let rangeCaption = model.planningRangeMiles.map { miles -> String in
+            let shown = units.speed == .mph ? miles : miles * DriveUnitPreference.kmPerMile
+            return "≈\(String(format: "%.0f", shown)) \(units.distanceLabel) range"
+        }
+        return MapTelemetryCell(
+            label: "Charge",
+            value: soc.value.map { String(format: "%.0f", $0) } ?? "—",
+            unit: "%",
+            caption: rangeCaption,
+            isStale: soc.freshness != .live && soc.value != nil
+        )
+    }
+
+    private var rpmCell: MapTelemetryCell {
+        let rpm = model.value(.rpm)
+        return MapTelemetryCell(
+            label: "RPM",
+            value: rpm.value.map { String(format: "%.0f", $0) } ?? "—",
+            unit: "rpm",
+            caption: nil,
+            isStale: rpm.freshness != .live && rpm.value != nil
+        )
+    }
+
+    private var distanceCell: MapTelemetryCell {
+        MapTelemetryCell(
+            label: "Trip",
+            value: String(format: "%.1f", units.distance(fromKilometers: model.trip.distanceKilometers)),
+            unit: units.distanceLabel,
+            caption: nil,
+            isStale: false
+        )
+    }
+
+    private var durationCell: MapTelemetryCell {
+        let seconds = model.trip.duration(now: model.now) ?? 0
+        let minutes = Int(seconds) / 60
+        return MapTelemetryCell(
+            label: "Time",
+            value: minutes >= 60 ? "\(minutes / 60)h \(minutes % 60)m" : "\(minutes)m",
+            unit: "",
+            caption: nil,
+            isStale: false
+        )
+    }
+
+    private var maxSpeedCell: MapTelemetryCell {
+        MapTelemetryCell(
+            label: "Max",
+            value: model.trip.maxSpeedKph.map { String(format: "%.0f", units.speed(fromKph: $0)) } ?? "—",
+            unit: units.speed.label,
+            caption: nil,
+            isStale: false
+        )
+    }
+}
+
+/// One ribbon readout: big value, unit, small label, optional caption.
+struct MapTelemetryCell: View {
+    let label: String
+    let value: String
+    let unit: String
+    let caption: String?
+    let isStale: Bool
+
+    var body: some View {
+        VStack(spacing: 1) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(value)
+                    .font(.system(size: 21, weight: .semibold, design: .rounded))
+                    .foregroundStyle(DriveTheme.text)
+                    .monospacedDigit()
+                if !unit.isEmpty {
+                    Text(unit)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(DriveTheme.muted)
+                }
+            }
+            Text(label.uppercased())
+                .font(.system(size: 9, weight: .semibold))
+                .tracking(0.7)
+                .foregroundStyle(DriveTheme.muted)
+            if let caption {
+                Text(caption)
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(DriveTheme.accent)
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .opacity(isStale ? 0.45 : 1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(caption.map { "\(value) \(unit), \($0)" } ?? "\(value) \(unit)")
+    }
+}
