@@ -147,7 +147,7 @@ final class DriveMapModel: ObservableObject {
         cancelPlanning()
     }
 
-    private func handle(_ prompt: NavPrompt) {
+    private func handle(_ prompt: NavigationEngine.Prompt) {
         guard let plan = guidedRoute?.plan else { return }
         switch prompt {
         case .announce(let stepIndex, let bandMeters):
@@ -178,6 +178,7 @@ final class DriveMapModel: ObservableObject {
             guard let self else { return }
             do {
                 let response = try await self.requestRoutes(to: destinationItem)
+                if Task.isCancelled { return }
                 let built = response.routes.enumerated().map { index, route in
                     MapRoute(id: index, route: route, plan: Self.plan(for: route))
                 }
@@ -190,6 +191,7 @@ final class DriveMapModel: ObservableObject {
                 self.selectedRouteID = first.id
                 self.guidedRoute = first
                 self.engine = NavigationEngine(route: first.plan)
+                self.routeRevision += 1
                 self.isRerouting = false
             } catch {
                 if Task.isCancelled { return }
