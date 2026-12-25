@@ -106,18 +106,18 @@ private struct DriveMapContent: View {
             }
         }
         .onAppear {
-            model.attach(.phone)
+            model.attach(.phoneMap)
             mapModel.units = preferences.units
         }
-        .onDisappear { model.detach(.phone) }
+        .onDisappear { model.detach(.phoneMap) }
         .onChange(of: preferences.units) { _, units in
             mapModel.units = units
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                model.attach(.phone)
+                model.attach(.phoneMap)
             } else {
-                model.detach(.phone)
+                model.detach(.phoneMap)
             }
         }
         .onChange(of: sensors.coordinate) { _, coordinate in
@@ -241,7 +241,7 @@ private struct DriveMapContent: View {
     private var locationCardText: String {
         switch sensors.locationAccess {
         case .notAsked:
-            return "Beckify Map centers on you, reads GPS speed for the telemetry below, and routes from where you are. Location stays on the phone."
+            return "Beckify Map centers on you, reads GPS speed for the telemetry below, and routes from where you are. Your exact location stays on the phone; for weather, the app sends only your location rounded to 0.01° to Open-Meteo."
         case .denied:
             return "Without location the map can't center on you, GPS speed is unavailable, and routing has no starting point."
         case .unavailable:
