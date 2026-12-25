@@ -1,6 +1,8 @@
 import BeckifyMath
+import Combine
 import Foundation
 import MapKit
+import UIKit
 
 extension NavRoutePlan {
     /// Total length of the drawn line, meters.
@@ -35,7 +37,9 @@ final class DriveMapModel: ObservableObject {
         case arrived
     }
 
-    @Published private(set) var phase: Phase = .browsing
+    @Published private(set) var phase: Phase = .browsing {
+        didSet { if phase != oldValue { updateGuidanceSession() } }
+    }
     @Published var followsUser = true
     @Published var showingSearch = false
     @Published var showingSteps = false
@@ -91,7 +95,42 @@ final class DriveMapModel: ObservableObject {
         completer.delegate = completerDelegate
     }
 
-    // MARK: Inputs from the view
+    // MARK: Inputs
+
+    private weak var dashboard: DashboardModel?
+    private var fixes: AnyCancellable?
+
+    /// Take GPS fixes straight from the sensor store. They used to arrive
+    /// through the Map view, so guidance stopped whenever that view was not
+    /// on screen.
+    func connect(to dashboard: DashboardModel) {
+        guard self.dashboard !== dashboard else { return }
+        self.dashboard = dashboard
+        fixes = dashboard.sensors.$coordinate
+            .dropFirst()
+            .removeDuplicates()
+            .compactMap { $0 }
+            .sink { [weak self] coordinate in
+                // CLLocationManager was created on the main thread, so its
+                // fixes are delivered there.
+                MainActor.assumeIsolated { self?.locationUpdated(coordinate) }
+            }
+        updateGuidanceSession()
+    }
+
+    /// While a route is being guided, keep the sensors running whichever tab
+    /// is showing, and keep the screen from locking mid-route. Both end with
+    /// the guidance.
+    private func updateGuidanceSession() {
+        guard let dashboard else { return }
+        let guiding = phase == .guiding
+        if guiding {
+            dashboard.attach(.guidance)
+        } else {
+            dashboard.detach(.guidance)
+        }
+        UIApplication.shared.isIdleTimerDisabled = guiding
+    }
 
     /// Every GPS fix the sensor store publishes lands here (about 1 Hz
     /// while driving). It biases search, and during guidance it feeds the
@@ -127,7 +166,7 @@ final class DriveMapModel: ObservableObject {
         engine = NavigationEngine(route: route.plan)
         phase = .guiding
         followsUser = true
-        speak("Starting route to \(destinationName ?? "your destination").")
+        speak("Starting route to \(destinationName ?? "your destination").", priority: .notice)
     }
 
     func endGuidance() {
@@ -152,20 +191,20 @@ final class DriveMapModel: ObservableObject {
         switch prompt {
         case .announce(let stepIndex, let bandMeters):
             guard plan.steps.indices.contains(stepIndex) else { return }
-            speak("In \(spokenDistance(bandMeters)), \(plan.steps[stepIndex].instructions)")
+            speak("In \(spokenDistance(bandMeters)), \(plan.steps[stepIndex].instructions)", priority: .advance)
         case .maneuverNow(let stepIndex):
             // The final step's instruction is the arrival itself; the
             // .arrived prompt speaks it, so don't say it twice.
             guard plan.steps.indices.contains(stepIndex), stepIndex < plan.steps.count - 1 else { return }
-            speak(plan.steps[stepIndex].instructions)
+            speak(plan.steps[stepIndex].instructions, priority: .urgent)
         case .offRoute:
-            speak("Re-routing")
+            speak("Re-routing", priority: .urgent)
             startReroute()
         case .arrived:
             if let destinationName {
-                speak("You've arrived at \(destinationName).")
+                speak("You've arrived at \(destinationName).", priority: .notice)
             } else {
-                speak("You've arrived.")
+                speak("You've arrived.", priority: .notice)
             }
         }
     }
@@ -203,9 +242,9 @@ final class DriveMapModel: ObservableObject {
         }
     }
 
-    private func speak(_ text: String) {
+    private func speak(_ text: String, priority: NavVoicePriority) {
         guard voiceEnabled else { return }
-        voice.speak(text)
+        voice.speak(text, priority: priority)
     }
 
     /// Spoken form of a prompt band, matching the banner's unit system:
@@ -308,8 +347,8 @@ final class DriveMapModel: ObservableObject {
         var coordinates = [CLLocationCoordinate2D](repeating: kCLLocationCoordinate2DInvalid, count: polyline.pointCount)
         polyline.getCoordinates(&coordinates, range: NSRange(location: 0, length: polyline.pointCount))
         let points = coordinates.map { NavCoordinate(latitude: $0.latitude, longitude: $0.longitude) }
-        let steps = route.steps.map { NavRouteStep(instructions: $0.instructions, distanceMeters: $0.distance) }
-        return NavRoutePlan(points: points, steps: steps, expectedTravelTime: route.expectedTravelTime)
+        let legs = route.steps.map { NavRouteStep(instructions: $0.instructions, distanceMeters: $0.distance) }
+        return NavRoutePlan(points: points, mapKitLegs: legs, expectedTravelTime: route.expectedTravelTime)
     }
 
     // MARK: Selection and planning state

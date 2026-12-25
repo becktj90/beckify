@@ -5,10 +5,12 @@ import Foundation
 /// coordinates and distances, so the maneuver logic is unit-tested without a
 /// map, a GPS, or a simulator.
 ///
-/// Model: a route is a polyline plus steps in MKDirections' convention —
+/// Model: a route is a polyline plus steps in the engine's convention —
 /// step *i*'s instruction is the maneuver at the step's start point, and its
 /// `distanceMeters` is the distance to travel after that maneuver to reach
-/// the next one. The engine projects each fix onto the polyline, works in
+/// the next one. MKDirections uses the opposite convention (the instruction
+/// is performed at the *end* of the step), so its steps must go through
+/// `NavRoutePlan(points:mapKitLegs:expectedTravelTime:)`. The engine projects each fix onto the polyline, works in
 /// polyline-distance space (step boundaries are scaled onto it, so a small
 /// disagreement between the step distances and the drawn line cannot skew
 /// the maneuvers), and emits prompts as events the app speaks and shows.
@@ -162,6 +164,169 @@ public struct NavRoutePlan: Equatable, Sendable {
     }
 }
 
+extension NavRoutePlan {
+    /// Build a plan from `MKRoute.steps`, in order.
+    ///
+    /// An `MKRoute.Step` covers the drive *up to* its maneuver: its polyline
+    /// and distance end where the instruction is performed. Measured on real
+    /// routes (12 of 12 "Turn left/right" steps bend at the step's end; the
+    /// first step is always an empty instruction of zero length). Feeding
+    /// those steps to the engine unshifted announced every turn one maneuver
+    /// early. Here each instruction moves to the start of the step after it.
+    /// The leading step is the drive to the first maneuver, with no
+    /// instruction; the last is the arrival, with zero distance.
+    public init(points: [NavCoordinate], mapKitLegs: [NavRouteStep], expectedTravelTime: TimeInterval) {
+        var steps: [NavRouteStep] = mapKitLegs.isEmpty ? [] : [NavRouteStep(instructions: "", distanceMeters: 0)]
+        for leg in mapKitLegs {
+            steps[steps.count - 1].distanceMeters += leg.distanceMeters
+            // A leg with nothing to say is only distance toward the next one.
+            guard !leg.instructions.isEmpty else { continue }
+            steps.append(NavRouteStep(instructions: leg.instructions, distanceMeters: 0))
+        }
+        self.init(points: points, steps: steps, expectedTravelTime: expectedTravelTime)
+    }
+
+    /// Where each step starts, in distance along the drawn line. Step
+    /// distances are scaled onto the line so a small disagreement between
+    /// the two cannot skew the maneuvers.
+    func stepStarts(cumulative: [Double]) -> [Double] {
+        let polylineTotal = cumulative.last ?? 0
+        let stepsTotal = steps.reduce(0) { $0 + $1.distanceMeters }
+        var starts: [Double] = []
+        var running = 0.0
+        for step in steps {
+            starts.append(stepsTotal > 0 ? running / stepsTotal * polylineTotal : running)
+            running += step.distanceMeters
+        }
+        return starts
+    }
+
+    /// The shape of the road at each step's maneuver, for its icon.
+    public var maneuvers: [NavManeuver] {
+        let cumulative = NavGeometry.cumulativeLengths(of: points)
+        let total = cumulative.last ?? 0
+        return stepStarts(cumulative: cumulative).enumerated().map { index, start in
+            if index == 0 { return .depart }
+            // The arrival ends the line, so there is no bend to read.
+            if index == steps.count - 1, total - start < 1 { return .arrive }
+            return NavManeuver(turnDegrees: NavGeometry.maneuverBendDegrees(near: start, points: points, cumulative: cumulative))
+        }
+    }
+}
+
+/// A maneuver's direction, read from the bend in the route line. The line is
+/// used rather than the instruction because MapKit localizes the text.
+public enum NavManeuver: String, Equatable, Sendable {
+    case depart, straight, slightLeft, slightRight, left, right, uTurn, arrive
+
+    /// - Parameter turnDegrees: change of heading; right is positive.
+    public init(turnDegrees: Double?) {
+        guard let turnDegrees else {
+            self = .straight
+            return
+        }
+        switch abs(turnDegrees) {
+        case ..<20: self = .straight
+        case ..<50: self = turnDegrees < 0 ? .slightLeft : .slightRight
+        case ..<150: self = turnDegrees < 0 ? .left : .right
+        default: self = .uTurn
+        }
+    }
+
+    public var symbolName: String {
+        switch self {
+        case .depart: return "location.north.line.fill"
+        case .straight: return "arrow.up"
+        case .slightLeft: return "arrow.up.left"
+        case .slightRight: return "arrow.up.right"
+        case .left: return "arrow.turn.up.left"
+        case .right: return "arrow.turn.up.right"
+        case .uTurn: return "arrow.uturn.down"
+        case .arrive: return "flag.checkered"
+        }
+    }
+}
+
+extension NavGeometry {
+    /// The bend for a maneuver placed at `distance`. Step distances and the
+    /// drawn line can disagree by some meters, which puts the maneuver just
+    /// off its corner, where the road reads as straight. So when it does,
+    /// use the sharpest bend within `slack` meters. A bend at the point
+    /// itself always wins, so closely spaced turns keep their own.
+    static func maneuverBendDegrees(
+        near distance: Double,
+        points: [NavCoordinate],
+        cumulative: [Double],
+        slack: Double = 40
+    ) -> Double? {
+        let here = bendDegrees(at: distance, points: points, cumulative: cumulative)
+        guard NavManeuver(turnDegrees: here) == .straight else { return here }
+        let nearby = cumulative
+            .filter { abs($0 - distance) <= slack }
+            .compactMap { bendDegrees(at: $0, points: points, cumulative: cumulative) }
+        return nearby.max { abs($0) < abs($1) } ?? here
+    }
+
+    /// Heading change across a point on the line, degrees in -180...180 with
+    /// right positive. Headings are taken over `span` meters on each side so
+    /// a rounded corner drawn as several short segments reads as one turn.
+    static func bendDegrees(
+        at distance: Double,
+        points: [NavCoordinate],
+        cumulative: [Double],
+        span: Double = 25
+    ) -> Double? {
+        guard let total = cumulative.last, points.count == cumulative.count,
+              let before = point(at: max(0, distance - span), points: points, cumulative: cumulative),
+              let here = point(at: distance, points: points, cumulative: cumulative),
+              let after = point(at: min(total, distance + span), points: points, cumulative: cumulative),
+              distanceMeters(from: before, to: here) > 1, distanceMeters(from: here, to: after) > 1
+        else { return nil }
+        var turn = bearingDegrees(from: here, to: after) - bearingDegrees(from: before, to: here)
+        while turn > 180 { turn -= 360 }
+        while turn < -180 { turn += 360 }
+        return turn
+    }
+
+    static func point(at distance: Double, points: [NavCoordinate], cumulative: [Double]) -> NavCoordinate? {
+        guard let next = cumulative.firstIndex(where: { $0 >= distance }) else { return points.last }
+        guard next > 0 else { return points.first }
+        let length = cumulative[next] - cumulative[next - 1]
+        let t = length > 0 ? (distance - cumulative[next - 1]) / length : 0
+        let a = points[next - 1], b = points[next]
+        var dLon = b.longitude - a.longitude
+        if dLon > 180 { dLon -= 360 }
+        if dLon < -180 { dLon += 360 }
+        return NavCoordinate(latitude: a.latitude + (b.latitude - a.latitude) * t, longitude: a.longitude + dLon * t)
+    }
+
+    static func bearingDegrees(from a: NavCoordinate, to b: NavCoordinate) -> Double {
+        let lat1 = a.latitude * .pi / 180, lat2 = b.latitude * .pi / 180
+        let dLon = (b.longitude - a.longitude) * .pi / 180
+        return atan2(sin(dLon) * cos(lat2), cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon)) * 180 / .pi
+    }
+}
+
+// MARK: - Spoken prompts
+
+/// What a spoken prompt is for, which decides how it treats the one being read.
+public enum NavVoicePriority: Int, Equatable, Sendable {
+    /// "In 500 feet, …"
+    case advance
+    /// Departure and arrival.
+    case notice
+    /// "Turn left …" now, and "Re-routing".
+    case urgent
+
+    /// True when a new prompt should cut off the one being spoken; false
+    /// when it should wait its turn. An urgent prompt always goes first, and
+    /// a newer advance notice replaces an older one, but an advance notice
+    /// must never cut off the turn the driver is making.
+    public func interrupts(_ speaking: NavVoicePriority) -> Bool {
+        self == .urgent || (self == .advance && speaking == .advance)
+    }
+}
+
 // MARK: - Guidance engine
 
 public struct NavigationEngine: Equatable, Sendable {
@@ -178,7 +343,8 @@ public struct NavigationEngine: Equatable, Sendable {
         /// threshold that fired (1000/400/150), so the app can speak the
         /// rounded band distance instead of a jittery live figure.
         case announce(stepIndex: Int, bandMeters: Double)
-        /// The maneuver point has been reached; its instruction is now.
+        /// The maneuver is at hand (within `maneuverLeadMeters`), or a fix
+        /// jumped past it. Fires once per maneuver.
         case maneuverNow(stepIndex: Int)
         case offRoute
         case arrived
@@ -191,6 +357,9 @@ public struct NavigationEngine: Equatable, Sendable {
     public static let offRouteFixCount = 3
     /// Remaining distance at or below this is arrival.
     public static let arrivalRadiusMeters = 30.0
+    /// "Turn now" fires this far before the maneuver. At 1 Hz fixes, waiting
+    /// for the point itself spoke the turn after the driver had passed it.
+    public static let maneuverLeadMeters = 40.0
     /// Advance-notice bands, meters to the maneuver, ascending.
     public static let announceBandsMeters: [Double] = [150, 400, 1_000]
 
@@ -204,23 +373,17 @@ public struct NavigationEngine: Equatable, Sendable {
     private let route: NavRoutePlan
     private let cumulative: [Double]
     private let stepStarts: [Double]
+    private let maneuvers: [NavManeuver]
     private var offRouteFixes = 0
     private var announced: Set<String> = []
+    /// Highest step whose "now" prompt has fired.
+    private var lastManeuverNow = 0
 
     public init(route: NavRoutePlan) {
         self.route = route
         cumulative = NavGeometry.cumulativeLengths(of: route.points)
-        // Step boundaries in polyline-distance space: scale the step
-        // distances onto the drawn line's length.
-        let polylineTotal = cumulative.last ?? 0
-        let stepsTotal = route.steps.reduce(0) { $0 + $1.distanceMeters }
-        var starts: [Double] = []
-        var running = 0.0
-        for step in route.steps {
-            starts.append(stepsTotal > 0 ? running / stepsTotal * polylineTotal : running)
-            running += step.distanceMeters
-        }
-        stepStarts = starts
+        stepStarts = route.stepStarts(cumulative: cumulative)
+        maneuvers = route.maneuvers
     }
 
     public var totalDistanceMeters: Double { cumulative.last ?? 0 }
@@ -248,6 +411,15 @@ public struct NavigationEngine: Equatable, Sendable {
 
     public var nextStep: NavRouteStep? {
         nextStepIndex.map { route.steps[$0] }
+    }
+
+    /// The shape of the next maneuver, for the banner's arrow.
+    public var nextManeuver: NavManeuver? {
+        nextStepIndex.flatMap { maneuver(at: $0) }
+    }
+
+    public func maneuver(at index: Int) -> NavManeuver? {
+        maneuvers.indices.contains(index) ? maneuvers[index] : nil
     }
 
     public var currentStep: NavRouteStep? {
@@ -298,11 +470,21 @@ public struct NavigationEngine: Equatable, Sendable {
         // Advance through every maneuver point this fix has passed.
         while let next = nextStepIndex, stepStarts.indices.contains(next), distanceAlongMeters >= stepStarts[next] {
             currentStepIndex = next
+            if next > lastManeuverNow {
+                lastManeuverNow = next
+                prompts.append(.maneuverNow(stepIndex: next))
+            }
+        }
+
+        if let next = nextStepIndex, next > lastManeuverNow,
+           let distance = distanceToNextManeuverMeters, distance <= Self.maneuverLeadMeters {
+            lastManeuverNow = next
             prompts.append(.maneuverNow(stepIndex: next))
         }
 
-        // Advance notice for the maneuver ahead, one band at a time.
-        if let next = nextStepIndex, let distance = distanceToNextManeuverMeters {
+        // Advance notice for the maneuver ahead, one band at a time. Once
+        // "now" has been said, "in 500 feet" would contradict it.
+        if let next = nextStepIndex, next > lastManeuverNow, let distance = distanceToNextManeuverMeters {
             for band in Self.announceBandsMeters where distance <= band {
                 let key = "\(next)-\(band)"
                 guard !announced.contains(key) else { continue }

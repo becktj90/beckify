@@ -48,6 +48,9 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         /// onDisappear, so sharing one identity would let the outgoing
         /// surface detach the session out from under the visible one.
         case phoneMap
+        /// An active route. Held for the length of the guidance, so changing
+        /// tabs or locking the phone does not stop the fixes it runs on.
+        case guidance
         case carPlay
     }
 
