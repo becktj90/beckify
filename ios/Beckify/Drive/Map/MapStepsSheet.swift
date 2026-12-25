@@ -15,6 +15,7 @@ struct MapStepsSheet: View {
         let instructions: String
         let distanceMeters: Double
         let isCurrent: Bool
+        let symbol: String
     }
 
     private var rows: [Row] {
@@ -22,19 +23,24 @@ struct MapStepsSheet: View {
             var result: [Row] = []
             if let current = engine.currentStep {
                 result.append(Row(id: engine.currentStepIndex, instructions: current.instructions,
-                                  distanceMeters: 0, isCurrent: true))
+                                  distanceMeters: 0, isCurrent: true, symbol: "location.north.line.fill"))
             }
             for (offset, item) in engine.upcomingSteps.enumerated() {
-                result.append(Row(id: engine.currentStepIndex + 1 + offset, instructions: item.step.instructions,
-                                  distanceMeters: item.distanceMeters, isCurrent: false))
+                let index = engine.currentStepIndex + 1 + offset
+                result.append(Row(id: index, instructions: item.step.instructions,
+                                  distanceMeters: item.distanceMeters, isCurrent: false,
+                                  symbol: (engine.maneuver(at: index) ?? .straight).symbolName))
             }
             return result
         }
         guard let plan = model.selectedRoute?.plan else { return [] }
         var at = 0.0
-        return plan.steps.enumerated().map { index, step in
-            defer { at += step.distanceMeters }
-            return Row(id: index, instructions: step.instructions, distanceMeters: at, isCurrent: false)
+        return zip(plan.steps, plan.maneuvers).enumerated().compactMap { index, item in
+            defer { at += item.0.distanceMeters }
+            // The drive to the first turn has no instruction of its own.
+            guard !item.0.instructions.isEmpty else { return nil }
+            return Row(id: index, instructions: item.0.instructions, distanceMeters: at,
+                       isCurrent: false, symbol: item.1.symbolName)
         }
     }
 
@@ -51,7 +57,7 @@ struct MapStepsSheet: View {
                 } else {
                     ForEach(rows) { row in
                         HStack(spacing: 12) {
-                            Image(systemName: row.isCurrent ? "location.north.line.fill" : "arrow.turn.up.right")
+                            Image(systemName: row.symbol)
                                 .foregroundStyle(row.isCurrent ? DriveTheme.accent : DriveTheme.muted)
                                 .frame(width: 22)
                             VStack(alignment: .leading, spacing: 2) {

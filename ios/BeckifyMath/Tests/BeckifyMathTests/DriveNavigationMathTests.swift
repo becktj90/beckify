@@ -228,4 +228,119 @@ final class DriveNavigationMathTests: XCTestCase {
         XCTAssertEqual(engine.phase, .arrived)
         XCTAssertTrue(prompts.contains(.arrived))
     }
+
+    // MARK: MapKit step convention
+
+    /// `MKRoute.steps` as MapKit really returns them: an empty zero-length
+    /// first step, then steps whose instruction applies at their END.
+    private var mapKitLegs: [NavRouteStep] {
+        [
+            NavRouteStep(instructions: "", distanceMeters: 0),
+            NavRouteStep(instructions: "Turn left onto Babcock St", distanceMeters: legEast),
+            NavRouteStep(instructions: "Arrive at the destination", distanceMeters: legNorth),
+        ]
+    }
+
+    func testMapKitLegsShiftInstructionsToTheirManeuver() {
+        let plan = NavRoutePlan(points: [start, corner, end], mapKitLegs: mapKitLegs, expectedTravelTime: 600)
+        XCTAssertEqual(plan.steps, [
+            NavRouteStep(instructions: "", distanceMeters: legEast),
+            NavRouteStep(instructions: "Turn left onto Babcock St", distanceMeters: legNorth),
+            NavRouteStep(instructions: "Arrive at the destination", distanceMeters: 0),
+        ])
+        XCTAssertEqual(plan.maneuvers, [.depart, .left, .arrive])
+    }
+
+    /// The defect this guards: the left turn was spoken at departure and the
+    /// banner then showed the arrival instruction all the way to the turn.
+    func testTurnIsAnnouncedAtTheTurnNotAtDeparture() {
+        var engine = NavigationEngine(route: NavRoutePlan(
+            points: [start, corner, end], mapKitLegs: mapKitLegs, expectedTravelTime: 600
+        ))
+        XCTAssertFalse(engine.update(coordinate: start).contains(.maneuverNow(stepIndex: 1)))
+        XCTAssertEqual(engine.nextStep?.instructions, "Turn left onto Babcock St")
+        XCTAssertEqual(engine.nextManeuver, .left)
+        XCTAssertEqual(engine.distanceToNextManeuverMeters ?? -1, legEast, accuracy: 2)
+        XCTAssertTrue(engine.update(coordinate: east(legEast - 20)).contains(.maneuverNow(stepIndex: 1)))
+        _ = engine.update(coordinate: north(100))
+        XCTAssertEqual(engine.nextStep?.instructions, "Arrive at the destination")
+    }
+
+    func testEmptyInstructionLegsOnlyAddDistance() {
+        let plan = NavRoutePlan(points: [start, corner, end], mapKitLegs: [
+            NavRouteStep(instructions: "Turn left", distanceMeters: 100),
+            NavRouteStep(instructions: "", distanceMeters: 40),
+            NavRouteStep(instructions: "Arrive", distanceMeters: 60),
+        ], expectedTravelTime: 1)
+        XCTAssertEqual(plan.steps.map(\.distanceMeters), [100, 100, 0])
+        XCTAssertEqual(plan.steps.map(\.instructions), ["", "Turn left", "Arrive"])
+        XCTAssertTrue(NavRoutePlan(points: [], mapKitLegs: [], expectedTravelTime: 0).steps.isEmpty)
+    }
+
+    // MARK: Turn-now timing
+
+    func testManeuverNowFiresOnceBeforeTheTurn() {
+        var engine = makeEngine()
+        _ = engine.update(coordinate: east(legEast - 100))
+        XCTAssertEqual(engine.update(coordinate: east(legEast - 30)), [.maneuverNow(stepIndex: 1)])
+        // Still short of the corner: the banner keeps showing this turn.
+        XCTAssertEqual(engine.currentStepIndex, 0)
+        XCTAssertTrue(engine.update(coordinate: east(legEast - 10)).isEmpty)
+        XCTAssertFalse(engine.update(coordinate: north(20)).contains(.maneuverNow(stepIndex: 1)))
+        XCTAssertEqual(engine.currentStepIndex, 1)
+    }
+
+    func testNoAdvanceNoticeOnceTheTurnIsAtHand() {
+        var engine = makeEngine()
+        // First fix is already 30 m out: "now", without "in 500 feet" after it.
+        XCTAssertEqual(engine.update(coordinate: east(legEast - 30)), [.maneuverNow(stepIndex: 1)])
+    }
+
+    // MARK: Prompt priority
+
+    func testNextTurnsNoticeDoesNotCutOffTheTurnBeingSpoken() {
+        XCTAssertFalse(NavVoicePriority.advance.interrupts(.urgent))
+        XCTAssertFalse(NavVoicePriority.advance.interrupts(.notice))
+        XCTAssertFalse(NavVoicePriority.notice.interrupts(.urgent))
+        XCTAssertTrue(NavVoicePriority.advance.interrupts(.advance))
+        for speaking in [NavVoicePriority.advance, .notice, .urgent] {
+            XCTAssertTrue(NavVoicePriority.urgent.interrupts(speaking))
+        }
+    }
+
+    // MARK: Maneuver shape
+
+    func testManeuverFromBend() {
+        XCTAssertEqual(NavManeuver(turnDegrees: nil), .straight)
+        XCTAssertEqual(NavManeuver(turnDegrees: 5), .straight)
+        XCTAssertEqual(NavManeuver(turnDegrees: 30), .slightRight)
+        XCTAssertEqual(NavManeuver(turnDegrees: -30), .slightLeft)
+        XCTAssertEqual(NavManeuver(turnDegrees: 90), .right)
+        XCTAssertEqual(NavManeuver(turnDegrees: -90), .left)
+        XCTAssertEqual(NavManeuver(turnDegrees: 178), .uTurn)
+        XCTAssertEqual(NavManeuver(turnDegrees: -178), .uTurn)
+    }
+
+    /// Step distances that put the maneuver ~30 m short of the drawn corner
+    /// must still give the left arrow.
+    func testManeuverSurvivesStepDistancesThatMissTheCorner() {
+        let plan = NavRoutePlan(points: [start, corner, end], mapKitLegs: [
+            NavRouteStep(instructions: "Turn left", distanceMeters: legEast - 30),
+            NavRouteStep(instructions: "Arrive", distanceMeters: legNorth + 30),
+        ], expectedTravelTime: 1)
+        XCTAssertEqual(plan.maneuvers, [.depart, .left, .arrive])
+    }
+
+    func testBendReadsRightTurnAcrossARoundedCorner() throws {
+        // East, a short diagonal cutting the corner, then south.
+        let points = [
+            NavCoordinate(latitude: 28.0, longitude: -82.0),
+            NavCoordinate(latitude: 28.0, longitude: -81.99),
+            NavCoordinate(latitude: 27.99995, longitude: -81.98995),
+            NavCoordinate(latitude: 27.99, longitude: -81.98995),
+        ]
+        let cumulative = NavGeometry.cumulativeLengths(of: points)
+        let bend = try XCTUnwrap(NavGeometry.bendDegrees(at: cumulative[1], points: points, cumulative: cumulative))
+        XCTAssertEqual(NavManeuver(turnDegrees: bend), .right)
+    }
 }

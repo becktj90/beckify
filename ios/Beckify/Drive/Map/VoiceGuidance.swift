@@ -1,22 +1,36 @@
 import AVFoundation
+import BeckifyMath
 
 /// Spoken guidance prompts. Uses the voice-prompt audio mode so prompts
 /// duck music and podcasts instead of talking over them at full volume,
-/// and each new prompt interrupts the previous one — a maneuver now always
-/// wins over a distance announcement still being read.
+/// and `NavVoicePriority` decides whether a new prompt cuts off the one being
+/// read or waits: "turn left" now always wins, and is never cut off by the
+/// distance notice for the turn after it.
 final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
     private let synthesizer = AVSpeechSynthesizer()
     private var sessionConfigured = false
+    /// The most important prompt being read or waiting.
+    private var speaking: NavVoicePriority?
 
     override init() {
         super.init()
         synthesizer.delegate = self
     }
 
-    func speak(_ text: String) {
+    func speak(_ text: String, priority: NavVoicePriority) {
         guard !text.isEmpty else { return }
         configureSessionIfNeeded()
-        synthesizer.stopSpeaking(at: .immediate)
+        if !synthesizer.isSpeaking { speaking = nil }
+        if let current = speaking {
+            if priority.interrupts(current) {
+                synthesizer.stopSpeaking(at: .immediate)
+                speaking = priority
+            } else if priority.rawValue > current.rawValue {
+                speaking = priority
+            }
+        } else {
+            speaking = priority
+        }
         let utterance = AVSpeechUtterance(string: text)
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
         synthesizer.speak(utterance)
@@ -24,6 +38,7 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
 
     func stop() {
         synthesizer.stopSpeaking(at: .immediate)
+        speaking = nil
         deactivateSession()
     }
 
