@@ -362,20 +362,28 @@ struct CarPlayGaugeClusterView: View {
     private var w: CGFloat { size.width }
     private var h: CGFloat { size.height }
     private var unit: CGFloat { min(w, h) }
-    private var pad: CGFloat { unit * 0.04 }
+    private var pad: CGFloat { unit * 0.035 }
     private var tint: Color { VFDStyle.tint(tile.tone) }
     private var thickness: CGFloat { max(4, unit * 0.095) }
 
     var body: some View {
         ZStack {
             VFDPanel(tint: tint, cornerRadius: unit * 0.1, side: unit)
-            VStack(spacing: h * 0.012) {
+            // Zone budget, rebalanced Dec 24 (UI revamp): the gauge zone
+            // took 64% of the card and left the three readout lines ~9 pt
+            // each, so their 10 pt values were crushed by minimumScaleFactor
+            // into the illegible microtext in the head-unit photos. The
+            // dial gives up 6 points of height (digits 0.40 of the dial
+            // instead of 0.38 of a taller one, ~5% smaller) and the readout
+            // panel gains ~50% more room, so every line now renders at its
+            // full designed size.
+            VStack(spacing: h * 0.014) {
                 header
-                    .frame(height: h * 0.08)
+                    .frame(height: h * 0.07)
                 gaugeZone
-                    .frame(height: h * 0.64)
+                    .frame(height: h * 0.58)
                 scaleRow
-                    .frame(height: h * 0.04)
+                    .frame(height: h * 0.045)
                 readoutPanel
                     .frame(maxHeight: .infinity)
             }
@@ -389,9 +397,9 @@ struct CarPlayGaugeClusterView: View {
     private var header: some View {
         HStack(spacing: unit * 0.03) {
             Image(systemName: tile.symbol)
-                .font(.system(size: h * 0.06, weight: .bold))
+                .font(.system(size: h * 0.058, weight: .bold))
             Text(tile.title.uppercased())
-                .font(VFDStyle.mono(h * 0.06, .heavy))
+                .font(VFDStyle.mono(h * 0.058, .heavy))
                 .tracking(unit * 0.008)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -420,26 +428,26 @@ struct CarPlayGaugeClusterView: View {
     // MARK: Gauge
 
     @ViewBuilder private var gaugeZone: some View {
-        let zone = CGSize(width: w - pad * 2, height: h * 0.64)
+        let zone = CGSize(width: w - pad * 2, height: h * 0.58)
         let dial = min(zone.width, zone.height)
         switch tile.gauge {
         case .ring(let fraction)?:
             ZStack {
                 SegmentedArc(style: .ring, fraction: fraction, tint: tint, thickness: thickness, segments: 40)
                     .frame(width: dial, height: dial)
-                readout(height: dial * 0.38, maxWidth: dial * 0.74)
+                readout(height: dial * 0.40, maxWidth: dial * 0.74)
             }
         case .arc(let fraction)?:
             ZStack {
                 SegmentedArc(style: .arc, fraction: fraction, tint: tint, thickness: thickness, segments: 36)
                     .frame(width: dial, height: dial)
-                readout(height: dial * 0.38, maxWidth: dial * 0.74)
+                readout(height: dial * 0.40, maxWidth: dial * 0.74)
             }
         case .bipolar(let fraction)?:
             VStack(spacing: zone.height * 0.03) {
                 SegmentedArc(style: .bipolar, fraction: fraction, tint: tint, thickness: thickness, segments: 30)
                     .frame(width: min(zone.width, zone.height * 1.15), height: zone.height * 0.5)
-                readout(height: zone.height * 0.34, maxWidth: zone.width * 0.9)
+                readout(height: zone.height * 0.36, maxWidth: zone.width * 0.9)
             }
         case .bar(let fraction)?:
             VStack(spacing: zone.height * 0.08) {
@@ -483,7 +491,7 @@ struct CarPlayGaugeClusterView: View {
                 Spacer(minLength: 0)
                 Text(labels.high)
             }
-            .font(VFDStyle.mono(h * 0.04, .bold))
+            .font(VFDStyle.mono(h * 0.042, .bold))
             .foregroundStyle(tint.opacity(0.75))
             .lineLimit(1)
         } else {
@@ -501,13 +509,13 @@ struct CarPlayGaugeClusterView: View {
                 }
                 HStack(spacing: unit * 0.02) {
                     Text(line.label)
-                        .font(VFDStyle.mono(h * 0.038, .semibold))
+                        .font(VFDStyle.mono(h * 0.042, .semibold))
                         .foregroundStyle(DriveTheme.muted)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                     Spacer(minLength: 0)
                     Text(line.value)
-                        .font(VFDStyle.mono(h * 0.05, .heavy))
+                        .font(VFDStyle.mono(h * 0.058, .heavy))
                         .foregroundStyle(line.value == DriveCarPlayTiles.missing ? DriveTheme.muted : tint)
                         .shadow(color: tint.opacity(line.value == DriveCarPlayTiles.missing ? 0 : 0.7), radius: unit * 0.012)
                         .lineLimit(1)
@@ -555,21 +563,26 @@ struct CarPlayPaceClusterView: View {
             VFDPanel(tint: tint, cornerRadius: unit * 0.08, side: unit)
             VStack(spacing: h * 0.012) {
                 Text(headline.uppercased())
-                    .font(VFDStyle.mono(h * 0.038, .bold))
+                    .font(VFDStyle.mono(h * 0.04, .bold))
                     .foregroundStyle(tint.opacity(0.85))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                    .frame(height: h * 0.06)
+                    .frame(height: h * 0.055)
                 HStack(spacing: w * 0.03) {
                     if let speed { dial(speed) }
                     if let returns { dial(returns) }
                     if speed == nil, returns == nil { waitingForGPS }
                 }
                 .frame(maxHeight: .infinity)
+                // Extras row, UI revamp Dec 24: the labels were 0.028 of
+                // the card (~5.6 pt) — the illegible microtext under the
+                // dials in the head-unit photos. The row is taller and the
+                // type bigger; the dials give up a few points of height
+                // and keep their dominance through digit size, not area.
                 HStack(spacing: w * 0.025) {
                     ForEach(extras) { extra($0) }
                 }
-                .frame(height: h * 0.18)
+                .frame(height: h * 0.22)
             }
             .padding(.horizontal, pad)
             .padding(.top, pad)
@@ -607,7 +620,7 @@ struct CarPlayPaceClusterView: View {
             let dial = min(geo.size.width, geo.size.height * 0.92)
             VStack(spacing: geo.size.height * 0.02) {
                 Text(tile.title.uppercased())
-                    .font(VFDStyle.mono(h * 0.034, .semibold))
+                    .font(VFDStyle.mono(h * 0.037, .semibold))
                     .foregroundStyle(DriveTheme.muted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -622,7 +635,7 @@ struct CarPlayPaceClusterView: View {
                     default:
                         EmptyView()
                     }
-                    VFDReadout(tile: tile, digitHeight: dial * 0.28, maxWidth: dial * 0.62, showUnit: true)
+                    VFDReadout(tile: tile, digitHeight: dial * 0.31, maxWidth: dial * 0.62, showUnit: true)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -637,12 +650,12 @@ struct CarPlayPaceClusterView: View {
         let reading = missing ? DriveCarPlayTiles.missing : (tile.unit.isEmpty ? tile.value : "\(tile.value) \(tile.unit)")
         return VStack(spacing: 0) {
             Text(tile.title.uppercased())
-                .font(VFDStyle.mono(h * 0.028, .semibold))
+                .font(VFDStyle.mono(h * 0.034, .semibold))
                 .foregroundStyle(DriveTheme.muted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             Text(tile.isEstimate && !missing ? "~\(reading)" : reading)
-                .font(VFDStyle.mono(h * 0.055, .heavy))
+                .font(VFDStyle.mono(h * 0.062, .heavy))
                 .foregroundStyle(color)
                 .shadow(color: color.opacity(missing ? 0 : 0.7), radius: unit * 0.01)
                 .lineLimit(1)
@@ -819,6 +832,16 @@ struct CarPlayTilesPreview: View {
                 Text("CarPlay preview")
                     .font(.title2.weight(.bold))
                     .foregroundStyle(DriveTheme.text)
+                Text("Gauges screen at the Bolt's window (1,113 pt wide)")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(DriveTheme.text)
+                CarPlayGaugesScreenPreview(
+                    tiles: DriveCarPlayTiles.makePhoneFirst(Self.samples[0].input, units: Self.us),
+                    headline: Self.samples[0].headline
+                )
+                Text("Composition, not a CarPlay render: the cards are the app's own full-size renders, laid out by the production packing math at the Bolt's measured window, pace cluster first. CarPlay owns final placement and scrolling; lower rows continue below the fold, as on the car.")
+                    .font(.caption)
+                    .foregroundStyle(DriveTheme.muted)
                 ForEach(Array(Self.samples.enumerated()), id: \.offset) { _, sample in
                     let tiles = DriveCarPlayTiles.makePhoneFirst(sample.input, units: Self.us)
                     VStack(alignment: .leading, spacing: 10) {
@@ -883,6 +906,136 @@ struct CarPlayTilesPreview: View {
         }
         .background(DriveTheme.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
+    }
+}
+
+/// The Gauges screen composed at the Bolt's measured window size: the real
+/// card renders (CarPlayTileRenderer at full card size) laid out by the
+/// production packing math (CarPlayCardPacking), pace cluster first, over a
+/// dark backdrop with the app rail and tab pill sketched in. It is a
+/// composition, not a CarPlay render — CarPlay owns final placement, insets
+/// and scrolling — but the cards, their sizes and the row breaks are the
+/// app's own, so the width fill and the fold can be judged off-device.
+private struct CarPlayGaugesScreenPreview: View {
+    let tiles: [DriveCarPlayTile]
+    let headline: String
+
+    private static let window = CGSize(width: 1113, height: 600)
+    private static let cardSize = CGSize(width: 168, height: 200)
+    /// App rail plus list insets, measured from the Dec 24 head-unit photos.
+    private static let contentLeading: CGFloat = 145
+    private static let firstRowTop: CGFloat = 84
+    private static let rowSpacing: CGFloat = 12
+
+    private var chunks: [Int] {
+        let perRow = CarPlayCardPacking.cardsPerRow(
+            windowWidth: Double(Self.window.width),
+            cardWidth: Double(Self.cardSize.width),
+            systemCap: 6
+        )
+        return CarPlayCardPacking.chunks(
+            count: tiles.count + 1, maxRows: 12, maxPerRow: perRow, systemCap: 6
+        )
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let scale = geo.size.width / Self.window.width
+            canvas
+                .frame(width: Self.window.width, height: Self.window.height, alignment: .topLeading)
+                .scaleEffect(scale, anchor: .topLeading)
+                .frame(width: geo.size.width, height: Self.window.height * scale, alignment: .topLeading)
+                .clipped()
+        }
+        .aspectRatio(Self.window.width / Self.window.height, contentMode: .fit)
+    }
+
+    private var canvas: some View {
+        let images = [CarPlayTileRenderer.paceClusterImage(tiles, headline: headline, size: Self.cardSize, scale: 3)]
+            + tiles.map { CarPlayTileRenderer.clusterImage($0, size: Self.cardSize, scale: 3) }
+        var rows: [[UIImage]] = []
+        var start = 0
+        for count in chunks {
+            rows.append(Array(images[start..<(start + count)]))
+            start += count
+        }
+        // No .position anywhere in here: a positioned child sizes itself to
+        // the ZStack's proposal, which under the preview's GeometryReader
+        // can exceed the canvas, and the fixed frame then centre-crops the
+        // stack — the first CI capture came out shifted up with the tab
+        // pill cropped away. Everything is laid out from the top-leading
+        // corner with plain frames and offsets instead.
+        return ZStack(alignment: .topLeading) {
+            LinearGradient(
+                colors: [Color(red: 0.04, green: 0.13, blue: 0.16), Color(red: 0.01, green: 0.04, blue: 0.10)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
+            .frame(width: Self.window.width, height: Self.window.height)
+            rail
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                tabPill
+                Spacer(minLength: 0)
+            }
+            .frame(width: Self.window.width)
+            .padding(.top, 12)
+            .offset(x: 50)
+            VStack(alignment: .leading, spacing: Self.rowSpacing) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    HStack(spacing: Self.rowSpacing) {
+                        ForEach(Array(row.enumerated()), id: \.offset) { _, image in
+                            Image(uiImage: image)
+                                .resizable()
+                                .frame(width: Self.cardSize.width, height: Self.cardSize.height)
+                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        }
+                    }
+                }
+            }
+            .offset(x: Self.contentLeading, y: Self.firstRowTop)
+        }
+    }
+
+    private var rail: some View {
+        VStack(spacing: 26) {
+            Text("9:41")
+                .font(.system(size: 21, weight: .semibold))
+                .foregroundStyle(.white)
+            ForEach(["phone.fill", "music.note", "map.fill", "message.fill"], id: \.self) { symbol in
+                Image(systemName: symbol)
+                    .font(.system(size: 26))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(width: 56, height: 56)
+                    .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "square.grid.2x2.fill")
+                .font(.system(size: 26))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: 56, height: 56)
+                .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .padding(.vertical, 22)
+        .frame(width: 100, height: Self.window.height)
+        .background(Color.black.opacity(0.35))
+    }
+
+    private var tabPill: some View {
+        HStack(spacing: 4) {
+            Text("Gauges")
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(.black)
+                .padding(.horizontal, 26)
+                .padding(.vertical, 9)
+                .background(Color.white, in: Capsule())
+            Text("Readings")
+                .font(.system(size: 19, weight: .regular))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 26)
+                .padding(.vertical, 9)
+        }
+        .padding(4)
+        .background(Color.black.opacity(0.45), in: Capsule())
     }
 }
 #endif
