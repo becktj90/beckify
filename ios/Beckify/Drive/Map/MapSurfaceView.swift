@@ -7,6 +7,7 @@ struct MapRouteLine: Identifiable {
     let id: Int
     let polyline: MKPolyline
     let isSelected: Bool
+    var revision: Int = 0
 }
 
 /// MKMapView host for Beckify Map. SwiftUI's `Map` cannot yet give guidance
@@ -68,7 +69,9 @@ struct MapSurfaceView: UIViewRepresentable {
         }
 
         func syncOverlays(on map: MKMapView, routeLines: [MapRouteLine], destination: CLLocationCoordinate2D?) {
-            let signature = routeLines.map { "\($0.id):\($0.isSelected)" }.joined(separator: ",")
+            let signature = routeLines.map {
+                "\($0.id):\($0.isSelected):\($0.revision):\($0.polyline.pointCount):\($0.polyline.boundingMapRect.origin.x):\($0.polyline.boundingMapRect.origin.y)"
+            }.joined(separator: ",")
                 + "|" + (destination.map { "\($0.latitude),\($0.longitude)" } ?? "none")
             guard signature != syncedSignature else { return }
             syncedSignature = signature

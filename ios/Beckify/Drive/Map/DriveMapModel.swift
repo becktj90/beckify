@@ -54,11 +54,17 @@ final class DriveMapModel: ObservableObject {
     @Published var routeError: String?
     private var destinationItem: MKMapItem?
     private var currentCoordinate: DriveGeoPoint?
+    /// Bumped on every successful route calculation so the map redraws even
+    /// when the new alternatives reuse the same IDs and selection.
+    @Published private(set) var routeRevision = 0
 
     private let completer: MKLocalSearchCompleter
     private var completerDelegate: CompleterDelegate?
     private var directions: MKDirections?
     private var routingTask: Task<Void, Never>?
+    private var searchTask: Task<Void, Never>?
+    private var activeSearch: MKLocalSearch?
+    private var searchGeneration = 0
 
     init() {
         completer = MKLocalSearchCompleter()
@@ -87,18 +93,25 @@ final class DriveMapModel: ObservableObject {
     /// Resolve a tapped completion to a place, then route to it.
     func choose(completion: MKLocalSearchCompletion) {
         showingSearch = false
+        searchGeneration += 1
+        let generation = searchGeneration
+        searchTask?.cancel()
+        activeSearch?.cancel()
         let request = MKLocalSearch.Request(completion: completion)
         let search = MKLocalSearch(request: request)
-        Task { [weak self] in
+        activeSearch = search
+        searchTask = Task { [weak self] in
             do {
                 let response = try await search.start()
+                guard let self, generation == self.searchGeneration, !Task.isCancelled else { return }
                 guard let item = response.mapItems.first else {
-                    self?.routeError = "That place could not be found."
+                    self.routeError = "That place could not be found."
                     return
                 }
-                self?.setDestination(item)
+                self.setDestination(item)
             } catch {
-                self?.routeError = "Search failed. Check your connection and try again."
+                guard let self, generation == self.searchGeneration, !Task.isCancelled else { return }
+                self.routeError = "Search failed. Check your connection and try again."
             }
         }
     }
@@ -126,6 +139,7 @@ final class DriveMapModel: ObservableObject {
                 }
                 self.routes = built
                 self.selectedRouteID = built.first?.id
+                self.routeRevision += 1
                 self.isRouting = false
                 if self.phase == .browsing { self.phase = .planning }
             } catch {
@@ -172,7 +186,14 @@ final class DriveMapModel: ObservableObject {
 
     /// Lines for the surface: alternatives under the selected route.
     var routeLines: [MapRouteLine] {
-        routes.map { MapRouteLine(id: $0.id, polyline: $0.route.polyline, isSelected: $0.id == selectedRoute?.id) }
+        routes.map {
+            MapRouteLine(
+                id: $0.id,
+                polyline: $0.route.polyline,
+                isSelected: $0.id == selectedRoute?.id,
+                revision: routeRevision
+            )
+        }
     }
 
     var destinationCoordinate: CLLocationCoordinate2D? {
@@ -180,6 +201,9 @@ final class DriveMapModel: ObservableObject {
     }
 
     func cancelPlanning() {
+        searchGeneration += 1
+        searchTask?.cancel()
+        activeSearch?.cancel()
         routingTask?.cancel()
         directions?.cancel()
         routes = []
@@ -187,6 +211,7 @@ final class DriveMapModel: ObservableObject {
         destinationItem = nil
         destinationName = nil
         isRouting = false
+        routeRevision += 1
         phase = .browsing
     }
 }
