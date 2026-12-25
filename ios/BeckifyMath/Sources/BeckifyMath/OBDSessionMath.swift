@@ -33,6 +33,9 @@ public enum VehicleProfile: String, CaseIterable, Sendable, Codable {
     case boltEUV
     /// 2026 Ram 1500, any trim or engine. ICE pickup: standard Mode 01 only.
     case ram1500_2026
+    /// 2026 Tesla Model Y. GPS-only: Tesla exposes no OBD PID set this app
+    /// decodes, so nothing is polled from the car (see `summary`).
+    case teslaModelY
 
     public var title: String {
         switch self {
@@ -41,23 +44,26 @@ public enum VehicleProfile: String, CaseIterable, Sendable, Codable {
         case .boltEV: return "Bolt EV"
         case .boltEUV: return "Bolt EUV"
         case .ram1500_2026: return "Ram 1500 2026"
+        case .teslaModelY: return "Tesla Model Y"
         }
     }
 
     public var usesBoltPIDs: Bool {
         switch self {
-        case .generic, .genericEV, .ram1500_2026: return false
+        case .generic, .genericEV, .ram1500_2026, .teslaModelY: return false
         case .boltEV, .boltEUV: return true
         }
     }
 
-    /// GM nominal pack energy for planning only. Not a measurement.
+    /// Nominal pack energy for planning only. Not a measurement.
     /// 2017–2019 Bolt EV is 60 kWh; 2020–2023 Bolt EV and Bolt EUV are 65 kWh.
+    /// The Model Y figure is the Cheapest Arrival spec's ~75 kWh usable.
     public var nominalPackChoicesKWh: [Double] {
         switch self {
         case .generic, .genericEV, .ram1500_2026: return []
         case .boltEV: return [60, 65]
         case .boltEUV: return [65]
+        case .teslaModelY: return [75]
         }
     }
 
@@ -73,6 +79,8 @@ public enum VehicleProfile: String, CaseIterable, Sendable, Codable {
             return "2017–2023 Bolt EV. Mode 01 speed and 12 V, plus published displayed SoC, pack temp, capacity, HV current, and motor temp. 60 kWh (2017–2019) or 65 kWh (2020–2023) is a planning assumption you type, not a reading."
         case .boltEUV:
             return "2022–2023 Bolt EUV uses the same public PID set as Bolt EV here. 65 kWh nominal is a planning assumption, not a measurement. This app does not invent a separate EUV battery-health PID."
+        case .teslaModelY:
+            return "2026 Tesla Model Y, GPS-only in this app: Tesla exposes no OBD PID set Beckify decodes, so speed and position come from the phone and charge is never read from the car. Range and efficiency run on planning defaults (about 75 kWh usable, 250 Wh/mi) or figures you type, and stay labeled as estimates — never as readings. No torque or power: those need a measured pack current this car does not provide here."
         }
     }
 }
@@ -410,6 +418,10 @@ public enum DrivePlanning {
         case .boltEV: return Defaults(usableKWh: 65, whPerMile: 251, source: "65 kWh, EPA 259 mi")
         // 2022–23 Bolt EUV: 65 kWh usable, EPA 247 mi → 263 Wh/mi.
         case .boltEUV: return Defaults(usableKWh: 65, whPerMile: 263, source: "65 kWh, EPA 247 mi")
+        // Model Y: ~75 kWh usable per the Cheapest Arrival spec; 250 Wh/mi is
+        // a planning estimate for a GPS-only profile, shown as a default and
+        // never as measured. The driver can type over both.
+        case .teslaModelY: return Defaults(usableKWh: 75, whPerMile: 250, source: "75 kWh usable (est.), 250 Wh/mi default")
         case .generic, .genericEV, .ram1500_2026: return nil
         }
     }
@@ -522,7 +534,7 @@ extension VehicleProfile {
     public var dashboardLayout: DriveLayout {
         switch self {
         case .generic, .ram1500_2026: return .powertrain
-        case .genericEV: return .evStandard
+        case .genericEV, .teslaModelY: return .evStandard
         case .boltEV, .boltEUV: return .ev
         }
     }
