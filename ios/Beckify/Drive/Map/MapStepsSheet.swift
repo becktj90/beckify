@@ -79,6 +79,7 @@ struct MapStepsSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .preferredColorScheme(.dark) // Part of the always-dark map surface.
     }
 
     private func distanceText(_ meters: Double) -> String {

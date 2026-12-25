@@ -14,6 +14,10 @@
 		BED1000000000000000000C4 /* DriveMapModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000C7 /* DriveMapModel.swift */; };
 		BED1000000000000000000C6 /* VoiceGuidance.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000CB /* VoiceGuidance.swift */; };
 		BED1000000000000000000C8 /* VehicleSelectionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000CF /* VehicleSelectionStore.swift */; };
+		BED1000000000000000000CA /* MapFixtureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000D3 /* MapFixtureView.swift */; };
+		BED1000000000000000000CB /* MapRetroChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000D5 /* MapRetroChrome.swift */; };
+		BDCF000000000000000000D6 /* MapRetroChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000D5 /* MapRetroChrome.swift */; };
+		BDCF000000000000000000D4 /* MapFixtureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000D3 /* MapFixtureView.swift */; };
 		BED1000000000000000000C9 /* VehicleSelectionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000D0 /* VehicleSelectionSheet.swift */; };
 		BDCF000000000000000000D1 /* VehicleSelectionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000CF /* VehicleSelectionStore.swift */; };
 		BDCF000000000000000000D2 /* VehicleSelectionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000D0 /* VehicleSelectionSheet.swift */; };
@@ -331,6 +335,8 @@
 		BDCF000000000000000000C7 /* DriveMapModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveMapModel.swift; sourceTree = "<group>"; };
 		BDCF000000000000000000CB /* VoiceGuidance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceGuidance.swift; sourceTree = "<group>"; };
 		BDCF000000000000000000CF /* VehicleSelectionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleSelectionStore.swift; sourceTree = "<group>"; };
+		BDCF000000000000000000D3 /* MapFixtureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapFixtureView.swift; sourceTree = "<group>"; };
+		BDCF000000000000000000D5 /* MapRetroChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapRetroChrome.swift; sourceTree = "<group>"; };
 		BDCF000000000000000000D0 /* VehicleSelectionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleSelectionSheet.swift; sourceTree = "<group>"; };
 		BDCF000000000000000000CC /* MapStepsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapStepsSheet.swift; sourceTree = "<group>"; };
 		BDCF000000000000000000C8 /* MapSearchSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSearchSheet.swift; sourceTree = "<group>"; };
@@ -503,6 +509,8 @@
 				BDCF000000000000000000CC /* MapStepsSheet.swift */,
 				BDCF000000000000000000CF /* VehicleSelectionStore.swift */,
 				BDCF000000000000000000D0 /* VehicleSelectionSheet.swift */,
+				BDCF000000000000000000D3 /* MapFixtureView.swift */,
+				BDCF000000000000000000D5 /* MapRetroChrome.swift */,
 			);
 			path = Map;
 			sourceTree = "<group>";
@@ -964,6 +972,8 @@
 				BED1000000000000000000C4 /* DriveMapModel.swift in Sources */,
 				BED1000000000000000000C6 /* VoiceGuidance.swift in Sources */,
 				BED1000000000000000000C8 /* VehicleSelectionStore.swift in Sources */,
+				BED1000000000000000000CA /* MapFixtureView.swift in Sources */,
+				BED1000000000000000000CB /* MapRetroChrome.swift in Sources */,
 				BED1000000000000000000C9 /* VehicleSelectionSheet.swift in Sources */,
 				BED1000000000000000000C7 /* MapStepsSheet.swift in Sources */,
 				BED1000000000000000000C5 /* MapSearchSheet.swift in Sources */,
@@ -1007,6 +1017,8 @@
 				BDCF000000000000000000C9 /* DriveMapModel.swift in Sources */,
 				BDCF000000000000000000CD /* VoiceGuidance.swift in Sources */,
 				BDCF000000000000000000D1 /* VehicleSelectionStore.swift in Sources */,
+				BDCF000000000000000000D4 /* MapFixtureView.swift in Sources */,
+				BDCF000000000000000000D6 /* MapRetroChrome.swift in Sources */,
 				BDCF000000000000000000D2 /* VehicleSelectionSheet.swift in Sources */,
 				BDCF000000000000000000CE /* MapStepsSheet.swift in Sources */,
 				BDCF000000000000000000CA /* MapSearchSheet.swift in Sources */,

@@ -41,6 +41,13 @@ xcrun simctl launch "$udid" com.beckify.drive -BeckifyDriveCarPlayPreview YES
 sleep 5
 xcrun simctl io "$udid" screenshot "$out/carplay-tiles.png"
 
+# Beckify Map mid-guidance, retro reskin over the muted MapKit base.
+xcrun simctl ui "$udid" appearance dark
+xcrun simctl terminate "$udid" com.beckify.drive 2>/dev/null || true
+xcrun simctl launch "$udid" com.beckify.drive -BeckifyDriveMapPreview YES
+sleep 8
+xcrun simctl io "$udid" screenshot "$out/map-guidance.png"
+
 if [ "$set_name" = "full" ]; then
   shoot boltDriving dark phone
   shoot fullBolt dark

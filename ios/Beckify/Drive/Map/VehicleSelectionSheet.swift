@@ -73,6 +73,7 @@ struct VehicleSelectionSheet: View {
             }
         }
         .presentationDetents([.large])
+        .preferredColorScheme(.dark) // Part of the always-dark map surface.
     }
 
     private func vehicleRow(_ vehicle: CatalogVehicle) -> some View {
