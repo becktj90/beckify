@@ -130,6 +130,8 @@ final class DriveMapModel: ObservableObject {
             dashboard.detach(.guidance)
         }
         UIApplication.shared.isIdleTimerDisabled = guiding
+        dashboard.cabinAir.isGuiding = guiding
+        if !guiding { dashboard.cabinAir.tunnelAheadMeters = nil }
     }
 
     /// Every GPS fix the sensor store publishes lands here (about 1 Hz
@@ -146,6 +148,7 @@ final class DriveMapModel: ObservableObject {
             coordinate: NavCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude)
         )
         engine = activeEngine
+        dashboard?.cabinAir.tunnelAheadMeters = activeEngine.tunnelAheadMeters
         for prompt in prompts {
             handle(prompt)
         }

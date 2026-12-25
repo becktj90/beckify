@@ -54,6 +54,7 @@ private struct DashboardContent: View {
                                 .padding(.vertical, 8)
                                 ScrollView {
                                     VStack(alignment: .leading, spacing: 14) {
+                                        CabinAirBanner(air: model.cabinAir)
                                         if model.isLive {
                                             if model.layout == .ev {
                                                 PowerHero(model: model, units: preferences.units)
@@ -71,6 +72,7 @@ private struct DashboardContent: View {
                             ScrollView {
                                 VStack(alignment: .leading, spacing: 14) {
                                     linkPill
+                                    CabinAirBanner(air: model.cabinAir)
                                     if model.isLive {
                                         heroes
                                         sections
@@ -142,7 +144,7 @@ private struct DashboardContent: View {
                 TripReviewSheet(model: model, units: preferences.units)
             }
             .sheet(isPresented: $showSettings) {
-                DashboardSettingsSheet(preferences: preferences, layout: model.layout)
+                DashboardSettingsSheet(preferences: preferences, layout: model.layout, cabinAir: model.cabinAir)
             }
             #if DEBUG
             .sheet(isPresented: $showInspector) {

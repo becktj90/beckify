@@ -370,9 +370,9 @@ public struct NavigationEngine: Equatable, Sendable {
     public private(set) var distanceAlongMeters = 0.0
     public private(set) var crossTrackMeters = 0.0
 
-    private let route: NavRoutePlan
+    let route: NavRoutePlan
     private let cumulative: [Double]
-    private let stepStarts: [Double]
+    let stepStarts: [Double]
     private let maneuvers: [NavManeuver]
     private var offRouteFixes = 0
     private var announced: Set<String> = []

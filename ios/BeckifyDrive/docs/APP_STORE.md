@@ -45,7 +45,7 @@ Every value shows whether it is live, a few seconds old, or not reported. A blan
 
 Planning range uses displayed state of charge only after you type a pack size and Wh/mi. The 60 kWh and 65 kWh shortcuts are GM nominal assumptions, not a reading from the car.
 
-Vehicle readings stay on the phone. The only network call is a weather lookup with your location rounded to about 1 km. Design aid only — not a scan tool, not a warranty battery report, and not the vehicle’s own range estimate.
+Vehicle readings stay on the phone. The only network calls are weather, air quality, and US smoke alert lookups with your location rounded to about 1 km. Design aid only — not a scan tool, not a warranty battery report, and not the vehicle’s own range estimate.
 
 **Keywords:**
 obd,elm327,bolt,ev,carplay,soc,gauge,regen,torque,g-force
@@ -68,13 +68,13 @@ The repo already contains the entitlement. A signed build fails with a provision
 7. If automatic signing errors with “provisioning profile doesn’t include the CarPlay entitlement,” the capability is not on the App ID yet. Stop there and finish steps 4–5 (the entitlement is already granted; do not request it again). Do not strip the entitlement to unblock Toolbox; Toolbox does not use this file.
 8. In App Store Connect, create the Beckify Drive record (bundle `com.beckify.drive`, SKU `beckify-drive`). Privacy URL `https://beckify.com/privacy`. Price free, no IAP. Create version **1.0**.
 9. Archive scheme **BeckifyDrive** (not Beckify or KestrelHeavy). Upload **1.0 (1)**. Attach screenshots from a Mac simulator or device. This checkout did not capture them.
-10. In App Review notes, say: design aid; Bluetooth is the user’s OBD adapter; no cloud upload of vehicle data; the only network call is Open-Meteo weather with a location rounded to about 1 km; power and torque are labeled estimates; CarPlay templates refresh at most every 10 seconds; missing manufacturer PIDs show “Not read” rather than a guessed battery health. CarPlay must be usable without telling the driver to pick up the phone — connection is established before the drive, and the CarPlay screen shows status only.
+10. In App Review notes, say: design aid; Bluetooth is the user’s OBD adapter; no cloud upload of vehicle data; the only network calls are Open-Meteo weather and air quality and, in the US, National Weather Service smoke alerts, each with a location rounded to about 1 km; power and torque are labeled estimates; CarPlay templates refresh at most every 10 seconds; missing manufacturer PIDs show “Not read” rather than a guessed battery health. CarPlay must be usable without telling the driver to pick up the phone — connection is established before the drive, and the CarPlay screen shows status only.
 
 CarPlay Simulator is in Additional Tools for Xcode (Hardware folder), or use a head unit. The iOS Simulator alone does not draw the CarPlay templates.
 
 ## App privacy
 
-Nutrition label: **Data Not Linked to You → Location → Coarse Location**, used for **App Functionality**, not for tracking. This changed from "Data Not Collected" when the weather lookup was added: it sends a location rounded to about 1 km to Open-Meteo, a third party. If Apple's reading of their questionnaire changes, revisit this. Bluetooth and vehicle readings stay on device. The privacy manifest `BeckifyDrive/PrivacyInfo.xcprivacy` declares UserDefaults reason `CA92.1` and `NSPrivacyCollectedDataTypeCoarseLocation` (not linked, no tracking, App Functionality). `NSPrivacyTracking` is false, and there are no tracking domains.
+Nutrition label: **Data Not Linked to You → Location → Coarse Location**, used for **App Functionality**, not for tracking. This changed from "Data Not Collected" when the weather lookup was added: it sends a location rounded to about 1 km to Open-Meteo, a third party. The air quality lookup sends the same, and the smoke check sends it to the National Weather Service. If Apple's reading of their questionnaire changes, revisit this. Bluetooth and vehicle readings stay on device. The privacy manifest `BeckifyDrive/PrivacyInfo.xcprivacy` declares UserDefaults reason `CA92.1` and `NSPrivacyCollectedDataTypeCoarseLocation` (not linked, no tracking, App Functionality). `NSPrivacyTracking` is false, and there are no tracking domains.
 
 Usage strings: Bluetooth Always and Bluetooth Peripheral are build settings (Debug and Release). `NSLocationWhenInUseUsageDescription` and `NSMotionUsageDescription` are in `BeckifyDrive/Info.plist`. Location is When In Use only, for GPS speed, altitude, heading, trip, and lining up the G-force plot. Motion & Fitness covers the barometer. Both are requested lazily from a card, not at launch. Motion is processed on device. Location is processed on device, except the rounded coordinate sent for weather. No microphone or camera.
 

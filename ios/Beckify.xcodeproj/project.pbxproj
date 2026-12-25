@@ -42,6 +42,7 @@
 		BED100000000000000000030 /* TripReviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000060 /* TripReviewSheet.swift */; };
 		BED100000000000000000010 /* AdapterSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000039 /* AdapterSheet.swift */; };
 		BED100000000000000000011 /* DashboardSettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF0000000000000000003A /* DashboardSettingsSheet.swift */; };
+		CA81A1000000000000000004 /* CabinAirViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA81A1000000000000000006 /* CabinAirViews.swift */; };
 		BED100000000000000000012 /* PIDInspectorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF0000000000000000003B /* PIDInspectorSheet.swift */; };
 		BED100000000000000000013 /* DashboardPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF0000000000000000003C /* DashboardPreviews.swift */; };
 		BED100000000000000000014 /* PowerHero.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000054 /* PowerHero.swift */; };
@@ -50,6 +51,7 @@
 		BED100000000000000000017 /* InsightCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000056 /* InsightCards.swift */; };
 		BED100000000000000000018 /* PhoneSensorStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF0000000000000000003D /* PhoneSensorStore.swift */; };
 		BED100000000000000000019 /* WeatherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000057 /* WeatherService.swift */; };
+		CA81A1000000000000000001 /* CabinAirService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA81A1000000000000000003 /* CabinAirService.swift */; };
 		BED100000000000000000020 /* DriveTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000003 /* DriveTheme.swift */; };
 		BED100000000000000000021 /* OBDBluetoothSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000004 /* OBDBluetoothSession.swift */; };
 		BED100000000000000000022 /* CarPlayDriveScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000005 /* CarPlayDriveScene.swift */; };
@@ -175,6 +177,7 @@
 		BDCF00000000000000000059 /* TripReviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000060 /* TripReviewSheet.swift */; };
 		BDCF00000000000000000029 /* AdapterSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000039 /* AdapterSheet.swift */; };
 		BDCF0000000000000000002A /* DashboardSettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF0000000000000000003A /* DashboardSettingsSheet.swift */; };
+		CA81A1000000000000000005 /* CabinAirViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA81A1000000000000000006 /* CabinAirViews.swift */; };
 		BDCF0000000000000000002B /* PIDInspectorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF0000000000000000003B /* PIDInspectorSheet.swift */; };
 		BDCF0000000000000000002C /* DashboardPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF0000000000000000003C /* DashboardPreviews.swift */; };
 		BDCF0000000000000000002D /* PhoneSensorStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF0000000000000000003D /* PhoneSensorStore.swift */; };
@@ -183,6 +186,7 @@
 		BDCF000000000000000009A1 /* GaugeLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000009A2 /* GaugeLayout.swift */; };
 		BDCF00000000000000000052 /* InsightCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000056 /* InsightCards.swift */; };
 		BDCF00000000000000000053 /* WeatherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000057 /* WeatherService.swift */; };
+		CA81A1000000000000000002 /* CabinAirService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA81A1000000000000000003 /* CabinAirService.swift */; };
 		BDCF0000000000000000000C /* DriveTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000003 /* DriveTheme.swift */; };
 		BDCF0000000000000000000D /* OBDBluetoothSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000004 /* OBDBluetoothSession.swift */; };
 		BDCF0000000000000000000E /* CarPlayDriveScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000005 /* CarPlayDriveScene.swift */; };
@@ -352,6 +356,7 @@
 		BDCF00000000000000000060 /* TripReviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripReviewSheet.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000039 /* AdapterSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdapterSheet.swift; sourceTree = "<group>"; };
 		BDCF0000000000000000003A /* DashboardSettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardSettingsSheet.swift; sourceTree = "<group>"; };
+		CA81A1000000000000000006 /* CabinAirViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CabinAirViews.swift; sourceTree = "<group>"; };
 		BDCF0000000000000000003B /* PIDInspectorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PIDInspectorSheet.swift; sourceTree = "<group>"; };
 		BDCF0000000000000000003C /* DashboardPreviews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardPreviews.swift; sourceTree = "<group>"; };
 		BDCF0000000000000000003D /* PhoneSensorStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSensorStore.swift; sourceTree = "<group>"; };
@@ -360,6 +365,7 @@
 		BDCF000000000000000009A2 /* GaugeLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GaugeLayout.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000056 /* InsightCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightCards.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000057 /* WeatherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherService.swift; sourceTree = "<group>"; };
+		CA81A1000000000000000003 /* CabinAirService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CabinAirService.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000003 /* DriveTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveTheme.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000004 /* OBDBluetoothSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OBDBluetoothSession.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000005 /* CarPlayDriveScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayDriveScene.swift; sourceTree = "<group>"; };
@@ -443,6 +449,7 @@
 				BDCF00000000000000000060 /* TripReviewSheet.swift */,
 				BDCF00000000000000000039 /* AdapterSheet.swift */,
 				BDCF0000000000000000003A /* DashboardSettingsSheet.swift */,
+				CA81A1000000000000000006 /* CabinAirViews.swift */,
 				BDCF0000000000000000003B /* PIDInspectorSheet.swift */,
 				BDCF0000000000000000003C /* DashboardPreviews.swift */,
 				BDCF00000000000000000054 /* PowerHero.swift */,
@@ -465,6 +472,7 @@
 			isa = PBXGroup;
 			children = (
 				BDCF00000000000000000057 /* WeatherService.swift */,
+				CA81A1000000000000000003 /* CabinAirService.swift */,
 			);
 			path = Net;
 			sourceTree = "<group>";
@@ -955,6 +963,7 @@
 				BED100000000000000000030 /* TripReviewSheet.swift in Sources */,
 				BED100000000000000000010 /* AdapterSheet.swift in Sources */,
 				BED100000000000000000011 /* DashboardSettingsSheet.swift in Sources */,
+				CA81A1000000000000000004 /* CabinAirViews.swift in Sources */,
 				BED100000000000000000012 /* PIDInspectorSheet.swift in Sources */,
 				BED100000000000000000013 /* DashboardPreviews.swift in Sources */,
 				BED100000000000000000014 /* PowerHero.swift in Sources */,
@@ -963,6 +972,7 @@
 				BED100000000000000000017 /* InsightCards.swift in Sources */,
 				BED100000000000000000018 /* PhoneSensorStore.swift in Sources */,
 				BED100000000000000000019 /* WeatherService.swift in Sources */,
+				CA81A1000000000000000001 /* CabinAirService.swift in Sources */,
 				BED100000000000000000020 /* DriveTheme.swift in Sources */,
 				BED100000000000000000021 /* OBDBluetoothSession.swift in Sources */,
 				BED100000000000000000022 /* CarPlayDriveScene.swift in Sources */,
@@ -1005,6 +1015,7 @@
 				BDCF00000000000000000059 /* TripReviewSheet.swift in Sources */,
 				BDCF00000000000000000029 /* AdapterSheet.swift in Sources */,
 				BDCF0000000000000000002A /* DashboardSettingsSheet.swift in Sources */,
+				CA81A1000000000000000005 /* CabinAirViews.swift in Sources */,
 				BDCF0000000000000000002B /* PIDInspectorSheet.swift in Sources */,
 				BDCF0000000000000000002C /* DashboardPreviews.swift in Sources */,
 				BDCF0000000000000000002D /* PhoneSensorStore.swift in Sources */,
@@ -1013,6 +1024,7 @@
 				BDCF000000000000000009A1 /* GaugeLayout.swift in Sources */,
 				BDCF00000000000000000052 /* InsightCards.swift in Sources */,
 				BDCF00000000000000000053 /* WeatherService.swift in Sources */,
+				CA81A1000000000000000002 /* CabinAirService.swift in Sources */,
 				BDCF000000000000000000C4 /* DriveMapView.swift in Sources */,
 				BDCF000000000000000000C9 /* DriveMapModel.swift in Sources */,
 				BDCF000000000000000000CD /* VoiceGuidance.swift in Sources */,
@@ -1123,7 +1135,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Beckify scans for nearby Bluetooth Low Energy devices so you can note name, identifier, RSSI, and advertised services. Scanning stays on this device and is not uploaded.";
 				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "Beckify scans for nearby Bluetooth Low Energy devices so you can note name, identifier, RSSI, and advertised services. Scanning stays on this device and is not uploaded.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Beckify uses location in the Position tool, Wi-Fi Path (SSID, Apple 0–1 signalStrength, optional GPS coverage sketch), the Drive dashboard for GPS speed and heading, and optionally in the Solar Design Wizard for latitude. Location is not used at launch. It is not uploaded, except that the Drive weather card sends your location rounded to about 1 km to Open-Meteo for local weather.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Beckify uses location in the Position tool, Wi-Fi Path (SSID, Apple 0–1 signalStrength, optional GPS coverage sketch), the Drive dashboard for GPS speed and heading, and optionally in the Solar Design Wizard for latitude. Location is not used at launch. It is not uploaded, except that Drive sends your location rounded to about 1 km to Open-Meteo for local weather and air quality, and in the US may send it to the National Weather Service for smoke alerts, and the Map tab sends your location to Apple Maps for search and directions.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Beckify measures TCP round-trip time from the Wi-Fi Path or Cellular Path tool to a host you choose, including a LAN address. This is latency, not RF signal strength. Nothing is uploaded.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Beckify uses the camera to take a picture of a motor nameplate or a panel schedule for on-device text recognition. Nameplate and panel photos stay on this device until you tap Analyze.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Beckify uses the microphone for relative sound level (Noise Meter, Acoustic Imager, RigScope, Stillness) and for Crew Talk speech. Manual Crew Talk modes prefer on-device speech recognition without uploading audio. Auto-detect mode sends a short audio clip to api.beckify.com for transcription and deletes it immediately after. Generated speech can be copied or shared as a temporary audio file. Recognized text may be sent to the Beckify translate API only when you stop recording or tap Translate. In Crew Talk Conversation with two phones, the text you say or type is relayed to the other person through api.beckify.com and is not saved. This is not a calibrated sound level meter.";
@@ -1168,7 +1180,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Beckify scans for nearby Bluetooth Low Energy devices so you can note name, identifier, RSSI, and advertised services. Scanning stays on this device and is not uploaded.";
 				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "Beckify scans for nearby Bluetooth Low Energy devices so you can note name, identifier, RSSI, and advertised services. Scanning stays on this device and is not uploaded.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Beckify uses location in the Position tool, Wi-Fi Path (SSID, Apple 0–1 signalStrength, optional GPS coverage sketch), the Drive dashboard for GPS speed and heading, and optionally in the Solar Design Wizard for latitude. Location is not used at launch. It is not uploaded, except that the Drive weather card sends your location rounded to about 1 km to Open-Meteo for local weather.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Beckify uses location in the Position tool, Wi-Fi Path (SSID, Apple 0–1 signalStrength, optional GPS coverage sketch), the Drive dashboard for GPS speed and heading, and optionally in the Solar Design Wizard for latitude. Location is not used at launch. It is not uploaded, except that Drive sends your location rounded to about 1 km to Open-Meteo for local weather and air quality, and in the US may send it to the National Weather Service for smoke alerts, and the Map tab sends your location to Apple Maps for search and directions.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Beckify measures TCP round-trip time from the Wi-Fi Path or Cellular Path tool to a host you choose, including a LAN address. This is latency, not RF signal strength. Nothing is uploaded.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Beckify uses the camera to take a picture of a motor nameplate or a panel schedule for on-device text recognition. Nameplate and panel photos stay on this device until you tap Analyze.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Beckify uses the microphone for relative sound level (Noise Meter, Acoustic Imager, RigScope, Stillness) and for Crew Talk speech. Manual Crew Talk modes prefer on-device speech recognition without uploading audio. Auto-detect mode sends a short audio clip to api.beckify.com for transcription and deletes it immediately after. Generated speech can be copied or shared as a temporary audio file. Recognized text may be sent to the Beckify translate API only when you stop recording or tap Translate. In Crew Talk Conversation with two phones, the text you say or type is relayed to the other person through api.beckify.com and is not saved. This is not a calibrated sound level meter.";
