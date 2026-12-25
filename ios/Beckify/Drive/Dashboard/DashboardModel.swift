@@ -49,6 +49,9 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         /// surface detach the session out from under the visible one.
         case phoneMap
         case carPlay
+        /// The CarPlay Dashboard card is its own scene. Sharing `.carPlay`
+        /// let whichever scene closed first stop the sensors under the other.
+        case carPlayDashboard
     }
 
     @Published private(set) var profile: VehicleProfile

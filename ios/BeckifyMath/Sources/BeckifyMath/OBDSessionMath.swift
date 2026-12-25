@@ -514,7 +514,10 @@ public enum CarPlayPublishPolicy {
 
     public static func shouldPublish(since last: Date?, now: Date) -> Bool {
         guard let last else { return true }
-        return now.timeIntervalSince(last) >= minimumInterval
+        let elapsed = now.timeIntervalSince(last)
+        // Negative means the phone's clock was set back (a time zone does not
+        // do this). Waiting for it to catch up would freeze the screen.
+        return elapsed < 0 || elapsed >= minimumInterval
     }
 }
 
