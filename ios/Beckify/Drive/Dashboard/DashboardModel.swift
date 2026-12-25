@@ -42,6 +42,12 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
     /// Who is showing the dashboard's data right now.
     enum Client: Hashable {
         case phone
+        /// The Map tab. A distinct identity from the dashboard's `.phone`:
+        /// attach/detach are identity-keyed, and a tab switch can run the
+        /// incoming surface's onAppear before the outgoing one's
+        /// onDisappear, so sharing one identity would let the outgoing
+        /// surface detach the session out from under the visible one.
+        case phoneMap
         case carPlay
     }
 
