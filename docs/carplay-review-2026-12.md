@@ -4,17 +4,18 @@ The single record for this review. Line numbers refer to `main` at `83d2b9e`.
 
 **Not verified on a car display.** Everything here comes from the code, unit tests, replays of real MapKit routes, and the iPhone simulator. No CarPlay display, simulated or real, was used. The Bolt still needs the test drive at the end of this page.
 
-App Store Connect, signing, entitlements and `Info.plist` were not touched.
+App Store Connect, signing, entitlements and background modes were not touched. The location permission text changes in 585.
 
 ## Pull requests
 
-All are drafts waiting for Glimmer's review. Merged in the order 581, 582, 583, they have no conflicts. The combined branch builds and its 1,638 `BeckifyMath` tests pass.
+All are drafts waiting for Glimmer's review. Merge in the order 581, 582, 583, 585; 585 contains the other three. That combined branch builds and its 1,669 `BeckifyMath` tests pass.
 
 | PR | What it does |
 |---|---|
 | [581](https://github.com/becktj90/beckify/pull/581) | Stops Beckify Drive crashing at launch once Location is allowed |
 | [582](https://github.com/becktj90/beckify/pull/582) | Correct turn directions, and guidance that continues off the Map tab |
 | [583](https://github.com/becktj90/beckify/pull/583) | CarPlay updates as soon as Apple's 10-second floor allows |
+| [585](https://github.com/becktj90/beckify/pull/585) | Outdoor air quality card, recirculation and fresh-air suggestions, cabin filter log |
 
 ## Decisions for Trevor
 
@@ -25,7 +26,9 @@ All are drafts waiting for Glimmer's review. Merged in the order 581, 582, 583, 
 | Live Activity on the CarPlay Dashboard | Best next step for a faster surface | Needs a widget extension with its own App ID and provisioning. |
 | Switch to the navigation entitlement | Do not | Replaces the driving-task entitlement and would remove the gauges. |
 | Add background audio so prompts play with the phone locked | Decide after the test drive | Changes `Info.plist` and draws App Review attention. |
-| Rewrite the location permission text | Do it before the next submission | It omits the map and weather uses. `ios/docs/PRIVACY.md:90` already notes this. |
+| New location permission text (585) | Accept, or reword before the next submission | App Review reads it. It already named the weather lookup; it now adds air quality, smoke alerts and Apple Maps. |
+| Air lookups on by default for every vehicle (585) | Accept | More drivers' rounded locations go to Open-Meteo, and in US areas with poor air to the National Weather Service. Turning off Air suggestions stops both. |
+| Air suggestions under the driving-task entitlement (585) | Accept | They are short, need no interaction and relate to driving. Apple has not reviewed them, so rejection is possible. |
 | Add the `location` background mode to Beckify Drive | Only if that app will ship | Changes `Info.plist`. Without it, GPS stops in the background. |
 
 ## Refresh rate
@@ -60,6 +63,59 @@ These come from replaying both timers on a Mac, not from a car.
 Asking for it could put the working driving-task entitlement in question.
 
 **Dead ends.** A second scene, the dashboard shortcuts or a different template do not avoid the limit. All are part of "the CarPlay UI".
+
+## Cabin air (585)
+
+Drive shows outdoor air quality near the car and suggests when to recirculate and when to let fresh air in. Beckify cannot change or see the car's climate settings, so cards ask ("RECIRC?") and never report a status.
+
+![Four cabin air cards: clean air, AQI 120, tunnel approach and fresh-air break](images/carplay-cabin-air-2026-12.png)
+
+*Simulator preview of the CarPlay cards. The production suggestion code chose each state. This is not a CarPlay display.*
+
+### Data sources
+
+| Source | Used for | Limits |
+|---|---|---|
+| Open-Meteo air quality (CAMS) | AQI, PM2.5, PM10, ozone, pollen | A model, not a measurement. The grid is about 45 km outside Europe, so it cannot see smog on one road. Fetched at most every 30 minutes or 15 km. |
+| US National Weather Service | Smoke alerts | Asked only in US areas when PM2.5 pushes AQI above 100. |
+| Car or GPS speed | Slow traffic | Infers exhaust from low speed. |
+| Route instructions | Tunnels | Finds only tunnels the directions name. MapKit does not mark tunnels. |
+
+Both services are free and need no key. Open-Meteo's free tier is for non-commercial use and allows tip jars; **recheck this if Beckify ever charges or shows ads.** Settings credits Open-Meteo and Copernicus.
+
+### Thresholds
+
+All but the off levels and the smoke pattern can be changed in Drive settings, Cabin Air.
+
+| Setting | Default | Why |
+|---|---|---|
+| AQI | On above 100, off at 85 | 100 is where the EPA scale becomes unhealthy for sensitive groups. The gap stops flapping. |
+| PM2.5 | On above 35 µg/m³, off at 28 | Top of the EPA moderate band |
+| Slow traffic | 10 mph or less on average for 4 minutes | Ignores red lights and parking. The value is a judgment; tune it in the car. |
+| Tunnel | Within 800 m (fixed) | About 30 seconds at highway speed |
+| Smoke | AQI above 150, mostly fine particles, or an alert that mentions smoke | Heavy city haze can look the same, so the text says "likely" |
+| Fresh air | 25 minutes after the suggestion, if the air has cleared | From the brief |
+| Repeat limit | 20 minutes | Prevents nagging |
+| Pollen | Grass 20, trees 90, ragweed 50 grains/m³ | Start of "high" on the US National Allergy Bureau scale |
+| Cabin filter | 22,500 miles or 24 months | Bolt manual. Miles count up to 6 times more in dirty air; that weighting is an estimate. |
+
+### Decisions
+
+- **A brief fresh-air suggestion comes at 50 minutes even if the air never clears.** Beckify suggested closing the cabin, so it should not leave it closed indefinitely.
+- **Overlapping reasons are announced once.** Slow traffic during an AQI warning adds nothing, because the advice is the same. Smoke is the exception.
+- **The card keeps a fixed place** instead of jumping forward, so other cards do not move under a driver's finger.
+- **Voice is off by default** and stays silent during route guidance.
+- **No carbon monoxide figure is requested or shown**, and Settings says Beckify cannot warn about it.
+- **A future in-car sensor plugs into `CabinAirSensing`.** CO₂, PM2.5, humidity and temperature readings then replace the estimates.
+
+### Cut or inactive
+
+- **Pollen in the US:** the source covers Europe only. No free US source was found in this work.
+- **Defog and hot-cabin suggestions:** the logic is tested, but no supported car reports cabin humidity or temperature, so they never appear.
+
+### Not tested
+
+A live smoke alert, spoken suggestions and a live drive. The simulator gave no valid GPS speed. A live air lookup did work and appeared on the phone card.
 
 ## Findings: defects fixed
 
@@ -116,7 +172,7 @@ Asking for it could put the working driving-task entitlement in question.
 
 ## Bolt test drive
 
-Have a passenger do the checks, or do them parked. Use a build that contains all three PRs.
+Have a passenger do the checks, or do them parked. Use a build that contains all four PRs.
 
 **Parked**
 
@@ -138,5 +194,9 @@ Have a passenger do the checks, or do them parked. Use a build that contains all
 13. Miss a turn on purpose. The route updates, and old prompts stop.
 14. Play music. It gets quieter for each prompt and then recovers.
 15. End the route. The phone's location indicator behaves as it did before the route.
+16. The Outdoor air card appears and its AQI is close to a local report for the area.
+17. In Drive settings, Cabin Air, set "AQI above" to 50 on a day above that. One "RECIRC?" card appears once you are moving, and it does not repeat. Set it back to 100.
+18. In stop-and-go traffic, a "RECIRC?" card appears after several minutes, and none appears at an ordinary red light.
+19. Route through a tunnel the directions name. The card appears before the entrance.
 
 Record the iOS version, whether CarPlay was wired or wireless, and a photo of anything wrong.
