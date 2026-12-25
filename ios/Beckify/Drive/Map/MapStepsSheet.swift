@@ -21,12 +21,12 @@ struct MapStepsSheet: View {
         if let engine = model.engine {
             var result: [Row] = []
             if let current = engine.currentStep {
-                result.append(Row(id: current.index, instructions: current.instructions,
-                                  distanceMeters: current.distanceToManeuverMeters, isCurrent: true))
+                result.append(Row(id: engine.currentStepIndex, instructions: current.instructions,
+                                  distanceMeters: 0, isCurrent: true))
             }
-            for step in engine.upcomingSteps {
-                result.append(Row(id: step.index, instructions: step.instructions,
-                                  distanceMeters: step.distanceToManeuverMeters, isCurrent: false))
+            for (offset, item) in engine.upcomingSteps.enumerated() {
+                result.append(Row(id: engine.currentStepIndex + 1 + offset, instructions: item.step.instructions,
+                                  distanceMeters: item.distanceMeters, isCurrent: false))
             }
             return result
         }
