@@ -115,7 +115,7 @@ public struct CatalogVehicle: Identifiable, Equatable, Sendable {
         return parts.joined(separator: " · ")
     }
 
-    static func trimmed(_ value: Double) -> String {
+    public static func trimmed(_ value: Double) -> String {
         guard value.isFinite else { return String(value) }
         if value.rounded() == value, let whole = Int(exactly: value.rounded()) {
             return String(whole)
