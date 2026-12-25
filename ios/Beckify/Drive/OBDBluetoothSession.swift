@@ -475,6 +475,20 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
         notify()
     }
 
+    /// Core Bluetooth invalidates every peripheral when the radio goes off.
+    /// Holding on to the old one kept `restoreAdapterIfNeeded` from
+    /// reconnecting when Bluetooth came back.
+    private func releaseInvalidatedAdapter() {
+        timeout?.cancel()
+        inflight = nil
+        queue = []
+        live = []
+        buffer = ""
+        writeCharacteristic = nil
+        notifyCharacteristic = nil
+        connected = nil
+    }
+
     private func rememberAdapter(_ id: UUID) {
         defaults.set(id.uuidString, forKey: Key.adapter)
     }
@@ -502,6 +516,7 @@ extension OBDBluetoothSession: CBCentralManagerDelegate {
             restoreAdapterIfNeeded()
         default:
             stopScan()
+            releaseInvalidatedAdapter()
             describe(central.state)
         }
         notify()
@@ -544,6 +559,12 @@ extension OBDBluetoothSession: CBCentralManagerDelegate {
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
+        // With the radio off there is nothing to retry; the reconnect happens
+        // in `centralManagerDidUpdateState` when it comes back on.
+        guard central.state == .poweredOn else {
+            releaseInvalidatedAdapter()
+            return
+        }
         let shouldRetry = !retryConnect && error != nil
         writeCharacteristic = nil
         notifyCharacteristic = nil

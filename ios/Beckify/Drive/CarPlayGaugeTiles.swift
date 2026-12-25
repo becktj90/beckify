@@ -30,7 +30,28 @@ enum CarPlayTileRenderer {
     /// Full-bleed card for the Gauges screen: big gauge plus a readout panel.
     static func clusterImage(_ tile: DriveCarPlayTile, size: CGSize, scale: CGFloat) -> UIImage {
         let size = CGSize(width: max(1, size.width), height: max(1, size.height))
-        return render(CarPlayGaugeClusterView(tile: tile, size: size).frame(width: size.width, height: size.height), scale: scale)
+        if let drawn = drawnCards[tile.kind], drawn.tile == tile, drawn.size == size, drawn.scale == scale {
+            return drawn.image
+        }
+        let image = render(CarPlayGaugeClusterView(tile: tile, size: size).frame(width: size.width, height: size.height), scale: scale)
+        drawnCards[tile.kind] = DrawnCard(tile: tile, size: size, scale: scale, image: image)
+        return image
+    }
+
+    /// The last card drawn for each gauge. Cards are drawn on the main thread
+    /// and most readings do not change between updates, and the home and
+    /// gauge screens show the same cards, so unchanged ones are reused.
+    private struct DrawnCard {
+        let tile: DriveCarPlayTile
+        let size: CGSize
+        let scale: CGFloat
+        let image: UIImage
+    }
+
+    private static var drawnCards: [DriveCarPlayTile.Kind: DrawnCard] = [:]
+
+    static func clearCache() {
+        drawnCards = [:]
     }
 
     /// Home glance: speed and the diminishing-return gauge at the largest size the card allows.

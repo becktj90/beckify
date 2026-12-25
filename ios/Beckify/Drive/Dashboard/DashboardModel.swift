@@ -52,6 +52,9 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         /// tabs or locking the phone does not stop the fixes it runs on.
         case guidance
         case carPlay
+        /// The CarPlay Dashboard card is its own scene. Sharing `.carPlay`
+        /// let whichever scene closed first stop the sensors under the other.
+        case carPlayDashboard
     }
 
     @Published private(set) var profile: VehicleProfile

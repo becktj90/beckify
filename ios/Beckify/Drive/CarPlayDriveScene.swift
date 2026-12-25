@@ -3,6 +3,45 @@ import CarPlay
 import SwiftUI
 import UIKit
 
+/// One-shot main-thread timer aimed at a date. CarPlay screens re-arm it for
+/// the exact moment their next update is allowed.
+private final class CarPlayRefreshTimer {
+    private var timer: Timer?
+
+    func schedule(at date: Date, _ action: @escaping () -> Void) {
+        timer?.invalidate()
+        let timer = Timer(fire: date, interval: 0, repeats: false) { _ in action() }
+        timer.tolerance = 0.02
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    func cancel() {
+        timer?.invalidate()
+        timer = nil
+    }
+}
+
+/// Everything one CarPlay screen shows, taken at one moment.
+private struct CarPlaySnapshot: Equatable {
+    let copy: DriveCarPlayCopy
+    let tiles: [DriveCarPlayTile]
+    let readings: [DriveCarPlayReadingSection]
+    let headline: String
+
+    static func current() -> CarPlaySnapshot {
+        let units = DriveUnitPreference.region
+        let copy = CarPlayCopySource.current().copy
+        let inputs = CarPlayCopySource.tileInputs()
+        return CarPlaySnapshot(
+            copy: copy,
+            tiles: DriveCarPlayTiles.makePhoneFirst(inputs, units: units),
+            readings: DriveCarPlayReadings.makePhoneFirst(inputs, units: units, link: copy.link),
+            headline: DriveCarPlayTiles.headline(flow: DashboardModel.shared.flow, link: copy.link, speedSource: inputs.speedSource)
+        )
+    }
+}
+
 /// Driving-task CarPlay scene. Templates only — no WKWebView, no custom map.
 /// Data items refresh at most once every 10 seconds (Apple driving-task rule).
 /// Attaches to the shared dashboard model so the trip, regen, efficiency, and
@@ -23,17 +62,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     /// Per-tile detail screen (iOS 26 card row) and which tile it opened on.
     private var gaugeTemplate: CPListTemplate?
     private var gaugeFocus: DriveCarPlayTile.Kind?
-    private var lastPublish: Date?
-    private var lastCopy: DriveCarPlayCopy?
-    private var lastReadings: [DriveCarPlayReadingSection]?
-    private var lastTiles: [DriveCarPlayTile]?
-    private var lastHeadline: String?
+    /// The tabs, and the screen a tap opens on top of them.
+    private enum Surface { case home, detail }
+    private var clock = CarPlayPublishClock<Surface>()
+    private var lastHome: CarPlaySnapshot?
+    private var lastDetail: CarPlaySnapshot?
     /// GPS speed, weather range and timer-based efficiency change without an
-    /// OBD callback, so a 1 s tick republishes too. The tick only re-checks:
-    /// `CarPlayPublishPolicy` still gates real publishes to CarPlay's 10 s
-    /// driving-task floor, and the 1 s cadence just keeps the phase lag
-    /// behind that gate under a second instead of up to 2 s.
-    private var refreshTimer: Timer?
+    /// OBD callback, so a timer republishes too. `CarPlayPublishClock` holds
+    /// every screen to CarPlay's 10 s driving-task floor.
+    private let refreshTimer = CarPlayRefreshTimer()
 
     func templateApplicationScene(
         _ templateApplicationScene: CPTemplateApplicationScene,
@@ -50,15 +87,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         // No-ops unless authorization is still .notAsked.
         DashboardModel.shared.sensors.requestLocation()
         publish(force: true)
-        startRefresh()
     }
 
     func templateApplicationScene(
         _ templateApplicationScene: CPTemplateApplicationScene,
         didDisconnectInterfaceController interfaceController: CPInterfaceController
     ) {
-        refreshTimer?.invalidate()
-        refreshTimer = nil
+        refreshTimer.cancel()
         OBDBluetoothSession.shared.removeObserver(self)
         DashboardModel.shared.detach(.carPlay)
         self.interfaceController = nil
@@ -69,57 +104,62 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         detailsTemplate = nil
         gaugeTemplate = nil
         gaugeFocus = nil
-        lastPublish = nil
-        lastCopy = nil
-        lastReadings = nil
-        lastTiles = nil
-        lastHeadline = nil
+        clock = CarPlayPublishClock()
+        lastHome = nil
+        lastDetail = nil
+        CarPlayTileRenderer.clearCache()
     }
 
     func obdSessionDidUpdate() {
         publish(force: false)
     }
 
-    private func startRefresh() {
-        guard refreshTimer == nil else { return }
-        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+    private var gaugeIsOpen: Bool {
+        guard let gaugeTemplate else { return false }
+        return interfaceController?.templates.contains(gaugeTemplate) ?? false
+    }
+
+    private var detailsAreOpen: Bool {
+        guard let detailsTemplate else { return false }
+        return interfaceController?.templates.contains(detailsTemplate) ?? false
+    }
+
+    private func armTimer() {
+        let surfaces: [Surface] = gaugeIsOpen || detailsAreOpen ? [.home, .detail] : [.home]
+        refreshTimer.schedule(at: clock.nextCheck(for: surfaces, now: Date())) { [weak self] in
             self?.publish(force: false)
+            self?.armTimer()
         }
-        timer.tolerance = 0.25
-        RunLoop.main.add(timer, forMode: .common)
-        refreshTimer = timer
     }
 
     private func publish(force: Bool) {
         guard let interfaceController else { return }
         let now = Date()
-        guard force || CarPlayPublishPolicy.shouldPublish(since: lastPublish, now: now) else { return }
-        let units = DriveUnitPreference.region
-        let copy = CarPlayCopySource.current().copy
-        let inputs = CarPlayCopySource.tileInputs()
-        let tiles = DriveCarPlayTiles.makePhoneFirst(inputs, units: units)
-        let readings = DriveCarPlayReadings.makePhoneFirst(inputs, units: units, link: copy.link)
-        let headline = DriveCarPlayTiles.headline(flow: DashboardModel.shared.flow, link: copy.link, speedSource: inputs.speedSource)
-        guard force || copy != lastCopy || readings != lastReadings || tiles != lastTiles || headline != lastHeadline else { return }
-        lastCopy = copy
-        lastReadings = readings
-        lastTiles = tiles
-        lastHeadline = headline
-        lastPublish = now
+        let homeDue = force || clock.isDue(.home, now: now)
+        let detailDue = clock.isDue(.detail, now: now) && (gaugeIsOpen || detailsAreOpen)
+        guard homeDue || detailDue else { return }
+        let snapshot = CarPlaySnapshot.current()
+        let homeChanged = homeDue && (force || snapshot != lastHome)
+        let detailChanged = detailDue && snapshot != lastDetail
+        guard homeChanged || detailChanged else { return }
+        if homeChanged {
+            lastHome = snapshot
+            clock.mark(.home, at: now)
+            updateHome(snapshot, interfaceController: interfaceController)
+        }
+        if detailChanged {
+            lastDetail = snapshot
+            clock.mark(.detail, at: now)
+            updateDetail(snapshot)
+        }
+        armTimer()
+    }
 
-        let sections = readingSections(readings, usedItems: 0, usedSections: 0, linkWhenTruncated: false)
-        if rootTemplate != nil || summaryTemplate != nil {
-            if let rootTemplate {
-                rootTemplate.updateTitle(headline)
-                rootTemplate.updateGridButtons(gridButtons(tiles: tiles, interfaceController: interfaceController))
-            }
-            #if compiler(>=6.2)
-            if #available(iOS 26.0, *), let summaryTemplate {
-                summaryTemplate.updateSections(summarySections(tiles: tiles, headline: headline, interfaceController: interfaceController))
-            }
-            #endif
-            readingsTemplate?.updateSections(sections)
-        } else {
+    private func updateHome(_ snapshot: CarPlaySnapshot, interfaceController: CPInterfaceController) {
+        let tiles = snapshot.tiles
+        let headline = snapshot.headline
+        let sections = readingSections(snapshot.readings, usedItems: 0, usedSections: 0, linkWhenTruncated: false)
+        guard rootTemplate != nil || summaryTemplate != nil else {
             let home = makeHome(tiles: tiles, headline: headline, interfaceController: interfaceController)
             let list = CPListTemplate(title: "All readings", sections: sections)
             list.tabTitle = "Readings"
@@ -127,9 +167,36 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             readingsTemplate = list
             let tabs = CPTabBarTemplate(templates: [home, list])
             interfaceController.setRootTemplate(tabs, animated: false) { _, _ in }
+            return
         }
-        detailsTemplate?.updateSections(readingSections(readings, usedItems: 0, usedSections: 0, linkWhenTruncated: false))
-        refreshGauge(tiles: tiles, readings: readings)
+        if let rootTemplate {
+            rootTemplate.updateTitle(headline)
+            rootTemplate.updateGridButtons(gridButtons(tiles: tiles, interfaceController: interfaceController))
+        }
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *), let summaryTemplate {
+            summaryTemplate.updateSections(summarySections(tiles: tiles, headline: headline, interfaceController: interfaceController))
+        }
+        #endif
+        readingsTemplate?.updateSections(sections)
+    }
+
+    private func updateDetail(_ snapshot: CarPlaySnapshot) {
+        if detailsAreOpen {
+            detailsTemplate?.updateSections(readingSections(snapshot.readings, usedItems: 0, usedSections: 0, linkWhenTruncated: false))
+        }
+        if gaugeIsOpen {
+            refreshGauge(tiles: snapshot.tiles, readings: snapshot.readings)
+        }
+    }
+
+    /// Data for a screen the driver just opened: read now, not left over from
+    /// the last publish up to 10 s ago. The screen then waits its own 10 s.
+    private func snapshotForOpening() -> CarPlaySnapshot {
+        let snapshot = CarPlaySnapshot.current()
+        lastDetail = snapshot
+        clock.mark(.detail, at: Date())
+        return snapshot
     }
 
     // MARK: Gauges
@@ -336,13 +403,18 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     /// image rows, so it opens the text list.
     private func showGauge(_ kind: DriveCarPlayTile.Kind) {
         #if compiler(>=6.2)
-        if #available(iOS 26.0, *), let interfaceController, let tiles = lastTiles, !tiles.isEmpty {
-            if let gaugeTemplate, interfaceController.templates.contains(gaugeTemplate) { return }
+        if #available(iOS 26.0, *), let interfaceController {
+            if gaugeIsOpen { return }
+            let snapshot = snapshotForOpening()
+            guard !snapshot.tiles.isEmpty else {
+                showDetails()
+                return
+            }
             gaugeFocus = kind
-            let sections = gaugeSections(tiles: tiles, readings: lastReadings ?? [], focus: kind, interfaceController: interfaceController)
+            let sections = gaugeSections(tiles: snapshot.tiles, readings: snapshot.readings, focus: kind, interfaceController: interfaceController)
             let template = CPListTemplate(title: "Gauges", sections: sections)
             gaugeTemplate = template
-            interfaceController.pushTemplate(template, animated: true) { _, _ in }
+            interfaceController.pushTemplate(template, animated: true) { [weak self] _, _ in self?.armTimer() }
             return
         }
         #endif
@@ -450,25 +522,32 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func showDetails() {
         guard let interfaceController else { return }
-        if let detailsTemplate, interfaceController.templates.contains(detailsTemplate) { return }
-        let readings = lastReadings ?? DriveCarPlayReadings.make(
-            CarPlayCopySource.tileInputs(),
-            units: DriveUnitPreference.region,
-            link: CarPlayCopySource.current().copy.link
-        )
+        if detailsAreOpen { return }
+        let readings = snapshotForOpening().readings
         let template = CPListTemplate(
             title: "All readings",
             sections: readingSections(readings, usedItems: 0, usedSections: 0, linkWhenTruncated: false)
         )
         detailsTemplate = template
-        interfaceController.pushTemplate(template, animated: true) { _, _ in }
+        let push = { [weak self] in
+            interfaceController.pushTemplate(template, animated: true) { _, _ in self?.armTimer() }
+        }
+        // Driving-task apps may stack two templates through iOS 26.3 and
+        // three from 26.4, counting the root. From a gauge screen this would
+        // be the third, so on older systems it takes the gauge's place.
+        if #unavailable(iOS 26.4), gaugeIsOpen {
+            interfaceController.popToRootTemplate(animated: false) { _, _ in push() }
+        } else {
+            push()
+        }
     }
 }
 
 /// CarPlay Dashboard shortcuts. Same 10-second cadence as the main scene.
 final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDashboardSceneDelegate, OBDSessionObserving {
     private var dashboardController: CPDashboardController?
-    private var lastPublish: Date?
+    private enum Surface { case shortcuts }
+    private var clock = CarPlayPublishClock<Surface>()
     private var lastCopy: DriveCarPlayCopy?
     /// The button titles as last published. The change check compares
     /// these — the phone-derived values actually on the buttons — and not
@@ -477,9 +556,9 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
     /// frozen at their first values.
     private var lastShown: [String]?
     /// GPS speed and the phone estimators change without an OBD callback,
-    /// so a 1 s tick republishes too (still gated to 10 s by
-    /// `CarPlayPublishPolicy`), mirroring the main scene's refresh timer.
-    private var refreshTimer: Timer?
+    /// so a timer republishes too (still held to 10 s by
+    /// `CarPlayPublishClock`), mirroring the main scene's.
+    private let refreshTimer = CarPlayRefreshTimer()
 
     func templateApplicationDashboardScene(
         _ templateApplicationDashboardScene: CPTemplateApplicationDashboardScene,
@@ -489,12 +568,11 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
         self.dashboardController = dashboardController
         OBDBluetoothSession.shared.addObserver(self)
         OBDBluetoothSession.shared.activate()
-        DashboardModel.shared.attach(.carPlay)
+        DashboardModel.shared.attach(.carPlayDashboard)
         // Same CarPlay-first location ask as the main scene: the prompt
         // surfaces on the iPhone. No-ops unless still .notAsked.
         DashboardModel.shared.sensors.requestLocation()
         publish(force: true)
-        startRefresh()
     }
 
     func templateApplicationDashboardScene(
@@ -502,12 +580,11 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
         didDisconnect dashboardController: CPDashboardController,
         from window: UIWindow
     ) {
-        refreshTimer?.invalidate()
-        refreshTimer = nil
+        refreshTimer.cancel()
         OBDBluetoothSession.shared.removeObserver(self)
-        DashboardModel.shared.detach(.carPlay)
+        DashboardModel.shared.detach(.carPlayDashboard)
         self.dashboardController = nil
-        lastPublish = nil
+        clock = CarPlayPublishClock()
         lastCopy = nil
         lastShown = nil
     }
@@ -516,20 +593,17 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
         publish(force: false)
     }
 
-    private func startRefresh() {
-        guard refreshTimer == nil else { return }
-        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+    private func armTimer() {
+        refreshTimer.schedule(at: clock.nextCheck(for: [.shortcuts], now: Date())) { [weak self] in
             self?.publish(force: false)
+            self?.armTimer()
         }
-        timer.tolerance = 0.25
-        RunLoop.main.add(timer, forMode: .common)
-        refreshTimer = timer
     }
 
     private func publish(force: Bool) {
         guard let dashboardController else { return }
         let now = Date()
-        guard force || CarPlayPublishPolicy.shouldPublish(since: lastPublish, now: now) else { return }
+        guard force || clock.isDue(.shortcuts, now: now) else { return }
         let copy = CarPlayCopySource.current().copy
         // Rebuild (Dec 20, 2026): the dashboard shortcuts are the phone-first
         // pair — GPS speed and the diminishing-return gauge — so they work
@@ -545,7 +619,7 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
         guard force || copy != lastCopy || shown != lastShown else { return }
         lastCopy = copy
         lastShown = shown
-        lastPublish = now
+        clock.mark(.shortcuts, at: now)
         let speedButton = CPDashboardButton(
             titleVariants: [speedTitle],
             subtitleVariants: ["Speed"],
@@ -557,6 +631,7 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
             image: Self.symbol("hourglass")
         )
         dashboardController.shortcutButtons = [speedButton, returnButton]
+        armTimer()
     }
 
     private static func symbol(_ name: String) -> UIImage {
