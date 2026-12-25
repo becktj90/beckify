@@ -80,10 +80,23 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
 
     private enum Key {
         static let profile = "beckify.drive.profile"
+        /// Legacy shared keys from before planning inputs were scoped per vehicle.
         static let pack = "beckify.drive.packKWh"
         static let wh = "beckify.drive.whPerMile"
         static let adapter = "beckify.drive.adapter"
+
+        static func pack(for profile: VehicleProfile) -> String {
+            "beckify.drive.packKWh.\(profile.rawValue)"
+        }
+
+        static func wh(for profile: VehicleProfile) -> String {
+            "beckify.drive.whPerMile.\(profile.rawValue)"
+        }
     }
+
+    /// Skip persist while swapping vehicles so one car's typed figures cannot
+    /// land on the other car's keys.
+    private var isSwitchingProfile = false
 
     var planning: PlanningInputs {
         PlanningInputs(usableKWh: parse(packKWhText), whPerMile: parse(whPerMileText))
@@ -102,14 +115,15 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
 
     override init() {
         let stored = defaults.string(forKey: Key.profile) ?? VehicleProfile.boltEUV.rawValue
-        let storedPack = defaults.string(forKey: Key.pack)
-        profile = VehicleProfile(rawValue: stored) ?? .boltEUV
-        packKWhText = storedPack ?? ""
-        whPerMileText = defaults.string(forKey: Key.wh) ?? ""
+        let resolved = VehicleProfile(rawValue: stored) ?? .boltEUV
+        profile = resolved
+        // Leave the fields empty when the driver has not typed a figure for
+        // this vehicle. DrivePlanning.effective then applies that vehicle's
+        // defaults instead of treating a seeded Bolt 65 kWh as a typed override.
+        let storedPlanning = Self.storedPlanning(defaults: defaults, profile: resolved, migrateLegacy: true)
+        packKWhText = storedPlanning.pack
+        whPerMileText = storedPlanning.wh
         super.init()
-        if storedPack == nil, profile == .boltEUV {
-            packKWhText = "65"
-        }
     }
 
     func activate() {
@@ -171,10 +185,16 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
     }
 
     func select(profile next: VehicleProfile) {
+        guard next != profile else { return }
+        persistPlanning(for: profile)
+        isSwitchingProfile = true
         profile = next
-        if packKWhText.isEmpty, let only = next.nominalPackChoicesKWh.first, next.nominalPackChoicesKWh.count == 1 {
-            packKWhText = String(Int(only))
-        }
+        let stored = Self.storedPlanning(defaults: defaults, profile: next, migrateLegacy: false)
+        packKWhText = stored.pack
+        whPerMileText = stored.wh
+        isSwitchingProfile = false
+        persist()
+        notify()
     }
 
     private func parse(_ text: String) -> Double? {
@@ -184,9 +204,39 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
     }
 
     private func persist() {
+        guard !isSwitchingProfile else { return }
         defaults.set(profile.rawValue, forKey: Key.profile)
-        defaults.set(packKWhText, forKey: Key.pack)
-        defaults.set(whPerMileText, forKey: Key.wh)
+        persistPlanning(for: profile)
+    }
+
+    private func persistPlanning(for profile: VehicleProfile) {
+        defaults.set(packKWhText, forKey: Key.pack(for: profile))
+        defaults.set(whPerMileText, forKey: Key.wh(for: profile))
+    }
+
+    /// Per-vehicle typed pack / Wh/mi. Legacy shared keys migrate onto the
+    /// vehicle that was selected when they were written, never onto a later car.
+    private static func storedPlanning(
+        defaults: UserDefaults,
+        profile: VehicleProfile,
+        migrateLegacy: Bool
+    ) -> (pack: String, wh: String) {
+        let packKey = Key.pack(for: profile)
+        let whKey = Key.wh(for: profile)
+        if defaults.object(forKey: packKey) != nil || defaults.object(forKey: whKey) != nil {
+            return (
+                defaults.string(forKey: packKey) ?? "",
+                defaults.string(forKey: whKey) ?? ""
+            )
+        }
+        guard migrateLegacy else { return ("", "") }
+        let pack = defaults.string(forKey: Key.pack) ?? ""
+        let wh = defaults.string(forKey: Key.wh) ?? ""
+        if !pack.isEmpty || !wh.isEmpty {
+            defaults.set(pack, forKey: packKey)
+            defaults.set(wh, forKey: whKey)
+        }
+        return (pack, wh)
     }
 
     private func notify() {

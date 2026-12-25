@@ -475,6 +475,62 @@ final class RamProfileTests: XCTestCase {
     }
 }
 
+final class TeslaModelYProfileTests: XCTestCase {
+    func testModelYIsGPSOnlyEVStandard() {
+        let tesla = VehicleProfile.teslaModelY
+        XCTAssertEqual(tesla.title, "Tesla Model Y")
+        XCTAssertTrue(VehicleProfile.allCases.contains(tesla))
+        XCTAssertEqual(VehicleProfile(rawValue: "teslaModelY"), .teslaModelY)
+        XCTAssertEqual(tesla.dashboardLayout, .evStandard)
+        XCTAssertFalse(tesla.usesBoltPIDs)
+        XCTAssertEqual(tesla.nominalPackChoicesKWh, [75])
+        XCTAssertNil(tesla.facts)
+    }
+
+    /// No spec means no power, torque, regen, or energy estimates can run:
+    /// those all need a measured pack current the Model Y does not provide
+    /// to this app. GPS speed and trip stats are unaffected.
+    func testModelYHasNoSpecSoNoOBDEstimates() {
+        XCTAssertNil(VehicleProfile.teslaModelY.spec)
+        XCTAssertNil(DriveEstimates.packPowerKW(amps: nil, volts: VehicleSpec.bolt.nominalPackVolts))
+        XCTAssertNil(DriveEstimates.wheelTorqueNm(powerKW: nil, speedKph: 50))
+    }
+
+    func testModelYPollsStandardPIDsOnly() {
+        let cycle = OBDCommandPlan.liveCycle(profile: .teslaModelY, support: OBDSupportMap())
+        XCTAssertEqual(cycle, OBDCommandPlan.liveCycle(profile: .generic, support: OBDSupportMap()))
+        XCTAssertFalse(cycle.contains { $0.hasPrefix("22") || $0.hasPrefix("ATSH") })
+    }
+
+    func testModelYPlanningDefaultsDifferFromBolt() throws {
+        let tesla = try XCTUnwrap(DrivePlanning.defaults(for: .teslaModelY))
+        XCTAssertEqual(tesla.usableKWh, 75)
+        XCTAssertEqual(tesla.whPerMile, 250)
+        let bolt = try XCTUnwrap(DrivePlanning.defaults(for: .boltEV))
+        XCTAssertEqual(bolt.usableKWh, 65)
+        XCTAssertNotEqual(tesla.usableKWh, bolt.usableKWh)
+        XCTAssertNotEqual(tesla.whPerMile, bolt.whPerMile)
+
+        // With nothing typed and nothing measured, the Model Y's range math
+        // runs on its own defaults, flagged as defaults — never the Bolt's.
+        let typed = PlanningInputs(usableKWh: nil, whPerMile: nil)
+        let effective = DrivePlanning.effective(typed: typed, profile: .teslaModelY, measuredWhPerMile: nil)
+        XCTAssertEqual(effective.inputs.usableKWh, 75)
+        XCTAssertEqual(effective.inputs.whPerMile, 250)
+        XCTAssertTrue(effective.usesDefaults)
+        // 80% of 75 kWh at 250 Wh/mi is 240 miles of planning range.
+        XCTAssertEqual(DrivePlanning.rangeMiles(socPercent: 80, usableKWh: tesla.usableKWh, whPerMile: tesla.whPerMile), 240)
+    }
+
+    func testTypedValuesOverrideModelYDefaults() {
+        let typed = PlanningInputs(usableKWh: 78, whPerMile: 270)
+        let effective = DrivePlanning.effective(typed: typed, profile: .teslaModelY, measuredWhPerMile: nil)
+        XCTAssertEqual(effective.inputs.usableKWh, 78)
+        XCTAssertEqual(effective.inputs.whPerMile, 270)
+        XCTAssertFalse(effective.usesDefaults)
+    }
+}
+
 final class GaugeLayoutMathTests: XCTestCase {
     func testPortraitHeroFillsWidth() {
         // iPhone 15 Pro portrait viewport.

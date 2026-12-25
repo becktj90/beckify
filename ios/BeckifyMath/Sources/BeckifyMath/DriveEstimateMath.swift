@@ -105,7 +105,7 @@ extension VehicleProfile {
     public var spec: VehicleSpec? {
         switch self {
         case .boltEV, .boltEUV: return .bolt
-        case .generic, .genericEV, .ram1500_2026: return nil
+        case .generic, .genericEV, .ram1500_2026, .teslaModelY: return nil
         }
     }
 
@@ -113,7 +113,7 @@ extension VehicleProfile {
     public var facts: VehicleFacts? {
         switch self {
         case .ram1500_2026: return .ram1500_2026
-        case .generic, .genericEV, .boltEV, .boltEUV: return nil
+        case .generic, .genericEV, .boltEV, .boltEUV, .teslaModelY: return nil
         }
     }
 }
