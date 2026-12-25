@@ -52,6 +52,10 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
     @Published private(set) var carPlayLink: String
     @Published private(set) var isScanning: Bool
     @Published private(set) var planning: PlanningInputs
+    /// Planning defaults from the driver's selected vehicle (catalog or
+    /// custom), gated on the active profile in `pull()` — see
+    /// `VehicleSelectionStore.planningDefaults(matching:)`.
+    @Published private(set) var vehicleDefaults: DrivePlanning.Defaults?
     @Published private(set) var now: Date
     @Published private(set) var trip = DriveTripStats()
     @Published private(set) var journal = DriveTripJournal()
@@ -101,6 +105,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         carPlayLink = session.carPlayLink
         isScanning = session.isScanning
         planning = session.planning
+        vehicleDefaults = VehicleSelectionStore.shared.planningDefaults(matching: session.profile)
         journal = DriveTripJournal(data: defaults.data(forKey: Self.journalKey))
         capacityLog = CapacityLog.decoded(from: defaults.data(forKey: Self.capacityKey))
         now = Date()
@@ -186,6 +191,16 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         timer?.invalidate()
         timer = nil
         sensors.stop()
+    }
+
+    /// Catalog / custom selection can change while the OBD profile stays
+    /// the same (Mach-E → Leaf). Refresh planning defaults immediately.
+    func refreshVehicleSelection() {
+        if let session {
+            planning = session.planning
+            profile = session.profile
+        }
+        vehicleDefaults = VehicleSelectionStore.shared.planningDefaults(matching: profile)
     }
 
     func obdSessionDidUpdate() {
@@ -318,9 +333,10 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         )
     }
 
-    /// Pack size: typed, else the profile's published figure (Bolt: 65 kWh).
+    /// Pack size: typed, else the selected vehicle's figure, else the
+    /// profile's published figure (Bolt: 65 kWh).
     var effectivePackKWh: Double? {
-        planning.usableKWh ?? DrivePlanning.defaults(for: profile)?.usableKWh
+        planning.usableKWh ?? vehicleDefaults?.usableKWh ?? DrivePlanning.defaults(for: profile)?.usableKWh
     }
 
     /// This trip's Wh/mi, an estimate: displayed-charge burn over distance once
@@ -333,9 +349,15 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         return energy.netKWh * 1_000 / miles
     }
 
-    /// Typed pack and Wh/mi, else this trip's Wh/mi, else the profile defaults.
+    /// Typed pack and Wh/mi, else this trip's Wh/mi, else the selected
+    /// vehicle's published defaults, else the profile defaults.
     var effectivePlanning: DrivePlanning.Effective {
-        DrivePlanning.effective(typed: planning, profile: profile, measuredWhPerMile: tripWhPerMile)
+        DrivePlanning.effective(
+            typed: planning,
+            profile: profile,
+            vehicleDefaults: vehicleDefaults,
+            measuredWhPerMile: tripWhPerMile
+        )
     }
 
     /// Planning range in miles. Needs displayed charge actually read; pack size and
@@ -413,6 +435,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         carPlayLink = session.carPlayLink
         isScanning = session.isScanning
         planning = session.planning
+        vehicleDefaults = VehicleSelectionStore.shared.planningDefaults(matching: session.profile)
         #if DEBUG
         rawReplies = session.rawReplies
         #endif
