@@ -37,6 +37,11 @@ final class DashboardPreferences: ObservableObject {
         didSet { defaults?.set(appearance.rawValue, forKey: Key.appearance) }
     }
 
+    /// A voice pack's id, or `NavVoiceLibrary.systemID`.
+    @Published var navigationVoice: String = NavVoiceLibrary.defaultID {
+        didSet { defaults?.set(navigationVoice, forKey: Key.navigationVoice) }
+    }
+
     private let defaults: UserDefaults?
 
     private enum Key {
@@ -46,6 +51,7 @@ final class DashboardPreferences: ObservableObject {
         static let power = "beckify.drive.units.power"
         static let torque = "beckify.drive.units.torque"
         static let appearance = "beckify.drive.appearance"
+        static let navigationVoice = "beckify.drive.navigationVoice"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -59,6 +65,7 @@ final class DashboardPreferences: ObservableObject {
             torque: defaults.string(forKey: Key.torque).flatMap(DriveTorqueUnit.init(rawValue:)) ?? system.torque
         )
         appearance = defaults.string(forKey: Key.appearance).flatMap(DriveAppearance.init(rawValue:)) ?? .dark
+        navigationVoice = defaults.string(forKey: Key.navigationVoice) ?? NavVoiceLibrary.defaultID
     }
 
     /// In-memory preferences for previews.

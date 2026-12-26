@@ -1,0 +1,137 @@
+import XCTest
+@testable import BeckifyMath
+
+final class NavVoicePackTests: XCTestCase {
+    /// The pack that ships, read from the app's own folder.
+    private static let folder = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Beckify/Drive/VoicePacks/ray-delgado")
+
+    private func ray() throws -> NavVoicePack {
+        try JSONDecoder().decode(NavVoicePack.self, from: Data(contentsOf: Self.folder.appendingPathComponent("pack.json")))
+    }
+
+    private func said(_ announcement: NavAnnouncement, _ pack: NavVoicePack, variation: Int = 0) -> [String]? {
+        NavVoicePlanner.pieces(for: announcement, pack: pack, variation: variation)?.map {
+            switch $0 {
+            case .clip(let file): return file.replacingOccurrences(of: ".m4a", with: "")
+            case .speech(let text): return "“\(text)”"
+            }
+        }
+    }
+
+    private func advance(_ instruction: String, _ meters: Double = 150, _ unit: DriveSpeedUnit = .mph) -> NavAnnouncement {
+        .maneuver(instruction: instruction, distance: NavSpokenDistance(meters: meters, speedUnit: unit))
+    }
+
+    func testShippedPackIsCompleteAndMatchesItsFiles() throws {
+        let pack = try ray()
+        XCTAssertEqual(pack.formatVersion, NavVoicePack.supportedFormat)
+        let onDisk = try FileManager.default.contentsOfDirectory(atPath: Self.folder.path).filter { $0.hasSuffix(".m4a") }
+        XCTAssertEqual(Set(onDisk), pack.files)
+        for number in 0...1_000 {
+            let words = try XCTUnwrap(NavVoicePlanner.numberPhrases(number))
+            XCTAssertTrue(words.allSatisfy { pack.fragments[$0] != nil }, "\(number)")
+        }
+        XCTAssertEqual(pack.lines["departure"]?.count, 2)
+        XCTAssertEqual(pack.lines["offRoute"]?.count, 2)
+        for name in ["arrival", "traffic", "airBad", "airClear", "pollen", "tunnel"] {
+            XCTAssertEqual(pack.lines[name]?.count, 1, name)
+        }
+        XCTAssertNotEqual(pack.fragments["fifteen"], pack.fragments["fifty"])
+    }
+
+    /// Every band guidance announces is one recording, in both unit systems.
+    func testEveryBandHasItsOwnRecording() throws {
+        let pack = try ray()
+        let expected: [DriveSpeedUnit: [String]] = [
+            .mph: ["in-five-hundred-feet", "in-a-quarter-mile", "in-six-tenths-of-a-mile"],
+            .kmh: ["in-one-hundred-fifty-meters", "in-four-hundred-meters", "in-one-kilometer"],
+        ]
+        for (unit, clips) in expected {
+            for (band, clip) in zip(NavigationEngine.announceBandsMeters, clips) {
+                XCTAssertEqual(said(advance("Turn left", band, unit), pack), [clip, "turn-left"])
+            }
+        }
+    }
+
+    func testStreetNameFollowsTheRecordingUntilTheTurnItself() throws {
+        let pack = try ray()
+        XCTAssertEqual(said(advance("Turn left onto S Patrick Dr"), pack),
+                       ["in-five-hundred-feet", "turn-left", "onto", "“S Patrick Dr”"])
+        XCTAssertEqual(said(.maneuver(instruction: "Turn left onto S Patrick Dr", distance: nil), pack), ["turn-left"])
+        var quiet = pack
+        quiet.speaksStreetNames = false
+        XCTAssertEqual(said(advance("Turn left onto S Patrick Dr"), quiet), ["in-five-hundred-feet", "turn-left"])
+    }
+
+    func testManeuverWordings() throws {
+        let pack = try ray()
+        let now: [String: [String]] = [
+            "Turn right onto Main St": ["turn-right"],
+            "Slight left onto Oak Ave": ["turn-slightly-left"],
+            "Bear right": ["turn-slightly-right"],
+            "Sharp right onto 5th St": ["make-a-sharp-right"],
+            "Keep left at the fork": ["keep-left"],
+            "Merge onto I-95 S": ["merge"],
+            "Take the exit onto FL-404": ["take-the-exit"],
+            "Take exit 42 toward Rockledge": ["take-exit", "forty", "two"],
+            "Take exit 201 onto FL-520": ["take-exit", "two-hundred", "one"],
+            "Take exit 24A-B onto I-10": ["take-exit", "“24A-B”"],
+            "At the roundabout, take the 2nd exit onto Pineda Cswy": ["at-the-roundabout-take-the-second-exit"],
+            "Make a U-turn": ["make-a-u-turn"],
+            "Head northeast on Palm Bay Rd": ["head-northeast"],
+        ]
+        for (instruction, clips) in now {
+            XCTAssertEqual(said(.maneuver(instruction: instruction, distance: nil), pack), clips, instruction)
+        }
+    }
+
+    /// Anything not fully understood goes to the system voice whole.
+    func testFallsBackRatherThanDropWords() throws {
+        let pack = try ray()
+        for instruction in ["Proceed to the route", "Take the ferry", "Turn left, then turn right", "Turn leftward",
+                            "Keep right to take exit 9", "At the roundabout, take the 5th exit", "Gira a la izquierda", "", "Take exit"] {
+            XCTAssertNil(said(.maneuver(instruction: instruction, distance: nil), pack), instruction)
+        }
+        XCTAssertEqual(said(advance("Turn left, then turn right"), pack)?.last, "“then turn right”")
+        XCTAssertNil(said(advance("Turn left", 2_400), pack), "1.5 miles has no recording")
+        for file in ["turn left", "in five hundred feet"] {
+            var missing = pack
+            missing.fragments[file] = nil
+            let result = said(advance("Turn left"), missing)
+            if file == "turn left" { XCTAssertNil(result) } else { XCTAssertEqual(result, ["in", "five-hundred", "feet", "turn-left"]) }
+        }
+        var noLines = pack
+        noLines.lines = [:]
+        XCTAssertNil(said(.departure(instruction: nil), noLines))
+        XCTAssertNil(said(.offRoute, noLines))
+        XCTAssertEqual(said(.arrival(instruction: nil), noLines), ["you-have-arrived"])
+    }
+
+    func testFramingLinesRotateAndArrivalNamesTheSide() throws {
+        let pack = try ray()
+        let departure = NavAnnouncement.departure(instruction: nil)
+        let first = said(departure, pack), second = said(departure, pack, variation: 1)
+        XCTAssertNotEqual(first, second)
+        XCTAssertEqual(first, said(departure, pack, variation: 2))
+        XCTAssertEqual(said(.arrival(instruction: "The destination is on your left"), pack)?.first, "your-destination-is-on-the-left")
+        XCTAssertEqual(said(.arrival(instruction: "Arrive at Melbourne Beach"), pack)?.first, "you-have-arrived")
+        XCTAssertEqual(said(.arrival(instruction: nil), pack)?.count, 2)
+        XCTAssertEqual(said(.departure(instruction: "Head east on Eau Gallie Blvd"), pack)?.suffix(2), ["head-east", "“on Eau Gallie Blvd”"])
+    }
+
+    func testAirLinesOnlyWhereTheySayTheSameThing() throws {
+        let pack = try ray()
+        for kind in [CabinAirSuggestion.Kind.outdoorAir, .freshAir, .pollen, .tunnel] {
+            XCTAssertNotNil(said(.air(kind, tunnelAhead: true), pack), kind.rawValue)
+        }
+        XCTAssertNil(said(.air(.tunnel, tunnelAhead: false), pack))
+        // The fresh-air recording alone drops the instruction, so the
+        // plan ends with the system voice giving it.
+        XCTAssertEqual(said(.air(.freshAir, tunnelAhead: true), pack)?.last, "\u{201C}If recirculating, switch to fresh air.\u{201D}")
+        for kind in [CabinAirSuggestion.Kind.smoke, .traffic, .longRecirculation, .fogRisk, .hotCabin] {
+            XCTAssertNil(said(.air(kind, tunnelAhead: false), pack), kind.rawValue)
+        }
+    }
+}

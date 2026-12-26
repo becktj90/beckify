@@ -169,7 +169,12 @@ final class DriveMapModel: ObservableObject {
         engine = NavigationEngine(route: route.plan)
         phase = .guiding
         followsUser = true
-        speak("Starting route to \(destinationName ?? "your destination").", priority: .notice)
+        announceDeparture()
+    }
+
+    private func announceDeparture() {
+        speak("Starting route to \(destinationName ?? "your destination").", priority: .notice,
+              as: .departure(instruction: engine?.route.steps.first?.instructions))
     }
 
     func endGuidance() {
@@ -190,25 +195,26 @@ final class DriveMapModel: ObservableObject {
     }
 
     private func handle(_ prompt: NavigationEngine.Prompt) {
-        guard let plan = guidedRoute?.plan else { return }
+        guard let plan = engine?.route else { return }
         switch prompt {
         case .announce(let stepIndex, let bandMeters):
             guard plan.steps.indices.contains(stepIndex) else { return }
-            speak("In \(spokenDistance(bandMeters)), \(plan.steps[stepIndex].instructions)", priority: .advance)
+            let distance = NavSpokenDistance(meters: bandMeters, speedUnit: units.speed)
+            let instruction = plan.steps[stepIndex].instructions
+            speak("In \(distance.text), \(instruction)", priority: .advance,
+                  as: .maneuver(instruction: instruction, distance: distance))
         case .maneuverNow(let stepIndex):
             // The final step's instruction is the arrival itself; the
             // .arrived prompt speaks it, so don't say it twice.
             guard plan.steps.indices.contains(stepIndex), stepIndex < plan.steps.count - 1 else { return }
-            speak(plan.steps[stepIndex].instructions, priority: .urgent)
+            let instruction = plan.steps[stepIndex].instructions
+            speak(instruction, priority: .urgent, as: .maneuver(instruction: instruction, distance: nil))
         case .offRoute:
-            speak("Re-routing", priority: .urgent)
+            speak("Re-routing", priority: .urgent, as: .offRoute)
             startReroute()
         case .arrived:
-            if let destinationName {
-                speak("You've arrived at \(destinationName).", priority: .notice)
-            } else {
-                speak("You've arrived.", priority: .notice)
-            }
+            speak(destinationName.map { "You've arrived at \($0)." } ?? "You've arrived.", priority: .notice,
+                  as: .arrival(instruction: plan.steps.last?.instructions))
         }
     }
 
@@ -245,27 +251,9 @@ final class DriveMapModel: ObservableObject {
         }
     }
 
-    private func speak(_ text: String, priority: NavVoicePriority) {
+    private func speak(_ text: String, priority: NavVoicePriority, as announcement: NavAnnouncement) {
         guard voiceEnabled else { return }
-        voice.speak(text, priority: priority)
-    }
-
-    /// Spoken form of a prompt band, matching the banner's unit system:
-    /// "500 feet", "0.6 miles", "400 meters", "1 kilometer".
-    private func spokenDistance(_ meters: Double) -> String {
-        switch units.speed {
-        case .mph:
-            let feet = meters / 0.3048
-            if feet >= 1_000 {
-                return String(format: "%.1f miles", meters / 1_609.344)
-            }
-            return "\(Int((feet / 100).rounded()) * 100) feet"
-        case .kmh:
-            if meters >= 1_000 {
-                return String(format: "%.1f kilometers", meters / 1_000)
-            }
-            return "\(Int(meters)) meters"
-        }
+        voice.speak(text, priority: priority, as: announcement)
     }
 
     // MARK: Search
@@ -415,6 +403,10 @@ final class DriveMapModel: ObservableObject {
         model.fixtureRouteLines = [MapRouteLine(id: 0, polyline: MKPolyline(coordinates: &coordinates, count: coordinates.count), isSelected: true)]
         model.fixtureDestination = coordinates.last
         model.destinationName = "Melbourne Beach"
+        if UserDefaults.standard.bool(forKey: "BeckifyDriveVoiceScript") {
+            model.runVoiceScript(start: start)
+            return model
+        }
         model.voiceEnabled = false
         var engine = NavigationEngine(route: plan)
         // About 900 m into the first leg: banner shows ~1,530 m to the turn.
@@ -423,6 +415,59 @@ final class DriveMapModel: ObservableObject {
         model.phase = .guiding
         model.followsUser = true
         return model
+    }
+
+    /// A scripted drive for listening to guidance: departure, every announce
+    /// band, one off-route event, the replacement route and arrival. Launch
+    /// with `-BeckifyDriveVoiceScript YES`. The fixes are fed to the same
+    /// `locationUpdated` the GPS uses.
+    private func runVoiceScript(start: NavCoordinate) {
+        let east = 1.0 / (111_320 * cos(start.latitude * .pi / 180))
+        let north = 1.0 / 111_320
+        func at(_ eastMeters: Double, _ northMeters: Double) -> NavCoordinate {
+            NavCoordinate(latitude: start.latitude + northMeters * north, longitude: start.longitude + eastMeters * east)
+        }
+        func plan(_ points: [NavCoordinate], _ steps: [(String, Double)]) -> NavRoutePlan {
+            NavRoutePlan(points: points, steps: steps.map { NavRouteStep(instructions: $0.0, distanceMeters: $0.1) },
+                         expectedTravelTime: 540)
+        }
+        let first = plan([at(0, 0), at(1_500, 0), at(1_500, 3_000)], [
+            ("Head east on Eau Gallie Blvd NE", 1_500),
+            ("Turn left onto S Patrick Dr", 3_000),
+            ("Arrive at Melbourne Beach", 0),
+        ])
+        let replacement = plan([at(1_700, 600), at(1_500, 600), at(1_500, 2_200), at(3_000, 2_200)], [
+            ("Head west on Pinetree Dr", 200),
+            ("Turn right onto S Patrick Dr", 1_600),
+            ("Turn right onto Pineda Cswy", 1_500),
+            ("The destination is on your right", 0),
+        ])
+        voiceEnabled = true
+        Task { @MainActor [weak self] in
+            @MainActor func pause(_ seconds: Double = 8) async { try? await Task.sleep(for: .seconds(seconds)) }
+            @MainActor func drive(_ fixes: [NavCoordinate]) async {
+                for fix in fixes {
+                    self?.locationUpdated(DriveGeoPoint(latitude: fix.latitude, longitude: fix.longitude))
+                    await pause()
+                }
+            }
+            @MainActor func begin(_ route: NavRoutePlan) {
+                self?.engine = NavigationEngine(route: route)
+                self?.phase = .guiding
+            }
+            await pause(3)
+            begin(first)
+            self?.announceDeparture()
+            await pause()
+            // 1000, 400 and 150 m before the left turn, then the turn.
+            await drive([at(520, 0), at(1_120, 0), at(1_365, 0), at(1_470, 0)])
+            // Past the turn, then well off the line.
+            await drive([at(1_500, 250), at(1_750, 500), at(1_800, 560), at(1_850, 600)])
+            begin(replacement)
+            await drive([at(1_690, 600), at(1_500, 640), at(1_500, 1_250), at(1_500, 1_850), at(1_500, 2_075), at(1_500, 2_175)])
+            await drive([at(1_900, 2_200), at(2_500, 2_200), at(2_900, 2_200), at(2_990, 2_200)])
+            NSLog("NavVoice script finished")
+        }
     }
     #endif
 

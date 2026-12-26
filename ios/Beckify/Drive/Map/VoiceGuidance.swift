@@ -1,60 +1,306 @@
 import AVFoundation
 import BeckifyMath
 
+/// The recorded voices shipped with the app: each folder in `VoicePacks` with a
+/// readable `pack.json`. Adding a voice means adding a folder.
+enum NavVoiceLibrary {
+    static let systemID = "system"
+    static let defaultID = "ray-delgado"
+
+    static let packs: [(pack: NavVoicePack, folder: URL)] = {
+        guard let root = Bundle.main.url(forResource: "VoicePacks", withExtension: nil),
+              let folders = try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+        else { return [] }
+        return folders.compactMap { folder in
+            guard let data = try? Data(contentsOf: folder.appendingPathComponent("pack.json")),
+                  let pack = try? JSONDecoder().decode(NavVoicePack.self, from: data),
+                  pack.formatVersion == NavVoicePack.supportedFormat
+            else { return nil }
+            return (pack, folder)
+        }
+        .sorted { $0.pack.name < $1.pack.name }
+    }()
+}
+
 /// Spoken guidance prompts. Uses the voice-prompt audio mode so prompts
 /// duck music and podcasts instead of talking over them at full volume,
 /// and `NavVoicePriority` decides whether a new prompt cuts off the one being
 /// read or waits: "turn left" now always wins, and is never cut off by the
 /// distance notice for the turn after it.
+///
+/// A prompt is played from the chosen voice pack when every word of it is
+/// recorded, with the system voice for street names. Otherwise, or if playback
+/// fails, the system voice reads the whole prompt.
 final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
+    private enum Step {
+        case audio(AVAudioPCMBuffer)
+        case speech(String)
+    }
+
+    private struct Job {
+        var steps: [Step]
+        /// The whole prompt, for when recordings cannot be played.
+        var text: String
+        var priority: NavVoicePriority
+    }
+
     private let synthesizer = AVSpeechSynthesizer()
+    private let engine = AVAudioEngine()
+    private let player = AVAudioPlayerNode()
+    private var playerAttached = false
     private var sessionConfigured = false
-    /// The most important prompt being read or waiting.
-    private var speaking: NavVoicePriority?
+    private var current: Job?
+    private var waiting: [Job] = []
+    /// Changes whenever a step starts or is abandoned, so late callbacks are ignored.
+    private var token = 0
+    private var utterance: AVSpeechUtterance?
 
     override init() {
         super.init()
         synthesizer.delegate = self
     }
 
-    func speak(_ text: String, priority: NavVoicePriority) {
+    /// - Parameters:
+    ///   - text: what the system voice says.
+    ///   - announcement: the same prompt, for a recorded voice.
+    func speak(_ text: String, priority: NavVoicePriority, as announcement: NavAnnouncement? = nil) {
         guard !text.isEmpty else { return }
-        configureSessionIfNeeded()
-        if !synthesizer.isSpeaking { speaking = nil }
-        if let current = speaking {
-            if priority.interrupts(current) {
-                synthesizer.stopSpeaking(at: .immediate)
-                speaking = priority
-            } else if priority.rawValue > current.rawValue {
-                speaking = priority
-            }
-        } else {
-            speaking = priority
+        let steps = announcement.flatMap(recordedSteps) ?? [.speech(text)]
+        let job = Job(steps: steps, text: text, priority: priority)
+        guard let current else {
+            start(job)
+            return
         }
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
-        synthesizer.speak(utterance)
+        let highest = ([current] + waiting).map(\.priority).max { $0.rawValue < $1.rawValue } ?? current.priority
+        if priority.interrupts(highest) {
+            waiting = []
+            abandonStep()
+            start(job)
+        } else {
+            waiting.append(job)
+        }
     }
 
     func stop() {
-        synthesizer.stopSpeaking(at: .immediate)
-        speaking = nil
+        waiting = []
+        current = nil
+        abandonStep()
+        engine.stop()
         deactivateSession()
     }
 
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        if !synthesizer.isSpeaking {
-            deactivateSession()
+    // MARK: Playing
+
+    private func start(_ job: Job) {
+        configureSessionIfNeeded()
+        current = job
+        advance()
+    }
+
+    private func advance() {
+        guard var job = current else { return }
+        guard !job.steps.isEmpty else {
+            current = nil
+            if waiting.isEmpty {
+                engine.stop()
+                deactivateSession()
+            } else {
+                start(waiting.removeFirst())
+            }
+            return
+        }
+        let step = job.steps.removeFirst()
+        current = job
+        token += 1
+        switch step {
+        case .audio(let buffer):
+            play(buffer)
+        case .speech(let text):
+            say(text)
         }
     }
 
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        // A replacement prompt may already be speaking; only release the
-        // session once nothing is left in the queue.
-        if !synthesizer.isSpeaking {
-            deactivateSession()
+    private func say(_ text: String) {
+        #if DEBUG
+        NSLog("NavVoice system: %@", text)
+        #endif
+        let next = AVSpeechUtterance(string: text)
+        next.rate = AVSpeechUtteranceDefaultSpeechRate
+        utterance = next
+        synthesizer.speak(next)
+        // A lost callback must not leave later prompts waiting forever.
+        watch(seconds: 8 + Double(text.count) / 6) { [weak self] in
+            guard let self else { return }
+            // Invalidate first: stopSpeaking delivers a late didCancel for
+            // this utterance, and finished() must not accept it as the end
+            // of the step the watchdog is about to start.
+            self.utterance = nil
+            self.synthesizer.stopSpeaking(at: .immediate)
+            self.advance()
         }
     }
+
+    private func play(_ buffer: AVAudioPCMBuffer) {
+        if !playerAttached {
+            engine.attach(player)
+            playerAttached = true
+        }
+        engine.connect(player, to: engine.mainMixerNode, format: buffer.format)
+        #if DEBUG
+        installCapture()
+        #endif
+        do {
+            if !engine.isRunning { try engine.start() }
+        } catch {
+            fallBack()
+            return
+        }
+        let started = token
+        player.scheduleBuffer(buffer, at: nil, options: [], completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            DispatchQueue.main.async {
+                guard let self, self.token == started else { return }
+                self.advance()
+            }
+        }
+        player.play()
+        // A route change or interruption can stop the engine without a callback.
+        watch(seconds: Double(buffer.frameLength) / buffer.format.sampleRate + 2) { [weak self] in
+            self?.fallBack()
+        }
+    }
+
+    #if DEBUG
+    private var capture: AVAudioFile?
+
+    /// `-BeckifyNavVoiceCapture YES` writes what the recorded voice played to
+    /// Documents/navvoice.caf. The system voice does not pass through here.
+    private func installCapture() {
+        guard capture == nil, UserDefaults.standard.bool(forKey: "BeckifyNavVoiceCapture") else { return }
+        let format = engine.mainMixerNode.outputFormat(forBus: 0)
+        let url = URL.documentsDirectory.appendingPathComponent("navvoice.caf")
+        guard let file = try? AVAudioFile(forWriting: url, settings: format.settings) else { return }
+        capture = file
+        engine.mainMixerNode.installTap(onBus: 0, bufferSize: 4_096, format: format) { buffer, _ in
+            try? file.write(from: buffer)
+        }
+    }
+    #endif
+
+    private func watch(seconds: Double, then act: @escaping () -> Void) {
+        let started = token
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            if self?.token == started { act() }
+        }
+    }
+
+    /// The recording could not be played: say the whole prompt instead.
+    private func fallBack() {
+        guard let job = current else { return }
+        abandonStep()
+        current = Job(steps: [.speech(job.text)], text: job.text, priority: job.priority)
+        advance()
+    }
+
+    private func abandonStep() {
+        token += 1
+        utterance = nil
+        synthesizer.stopSpeaking(at: .immediate)
+        if playerAttached { player.stop() }
+    }
+
+    // MARK: Recordings
+
+    private func recordedSteps(_ announcement: NavAnnouncement) -> [Step]? {
+        let choice = DashboardPreferences.shared.navigationVoice
+        guard let voice = NavVoiceLibrary.packs.first(where: { $0.pack.id == choice }),
+              // Directions and names come in the phone's language.
+              voice.pack.speaks(Locale.preferredLanguages.first),
+              let pieces = NavVoicePlanner.pieces(for: announcement, pack: voice.pack, variation: variation(for: announcement))
+        else { return nil }
+        #if DEBUG
+        NSLog("NavVoice pack: %@", pieces.map { "\($0)" }.joined(separator: " | "))
+        #endif
+        var steps: [Step] = []
+        var clips: [AVAudioPCMBuffer] = []
+        func flush() -> Bool {
+            guard !clips.isEmpty else { return true }
+            guard let joined = Self.joined(clips) else { return false }
+            steps.append(.audio(joined))
+            clips = []
+            return true
+        }
+        for piece in pieces {
+            switch piece {
+            case .clip(let file):
+                guard let buffer = Self.load(voice.folder.appendingPathComponent(file)) else { return nil }
+                clips.append(buffer)
+            case .speech(let text):
+                guard flush() else { return nil }
+                steps.append(.speech(text))
+            }
+        }
+        return flush() ? steps : nil
+    }
+
+    /// Takes the next alternate each time a line is used, across launches.
+    private func variation(for announcement: NavAnnouncement) -> Int {
+        let name: String
+        switch announcement {
+        case .departure: name = "departure"
+        case .offRoute: name = "offRoute"
+        default: return 0
+        }
+        let key = "beckify.drive.navigationVoice.\(name)"
+        let count = UserDefaults.standard.integer(forKey: key)
+        UserDefaults.standard.set(count + 1, forKey: key)
+        return count
+    }
+
+    private static func load(_ url: URL) -> AVAudioPCMBuffer? {
+        guard let file = try? AVAudioFile(forReading: url), file.length > 0,
+              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+              (try? file.read(into: buffer)) != nil
+        else { return nil }
+        return buffer
+    }
+
+    /// One buffer, so words run together with no scheduling gap. The clips
+    /// were trimmed and matched in loudness when they were rendered.
+    private static func joined(_ clips: [AVAudioPCMBuffer]) -> AVAudioPCMBuffer? {
+        guard let format = clips.first?.format,
+              clips.allSatisfy({ $0.format == format }),
+              let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: clips.reduce(0) { $0 + $1.frameLength }),
+              let target = out.floatChannelData
+        else { return nil }
+        for clip in clips {
+            guard let source = clip.floatChannelData else { return nil }
+            for channel in 0..<Int(format.channelCount) {
+                (target[channel] + Int(out.frameLength)).update(from: source[channel], count: Int(clip.frameLength))
+            }
+            out.frameLength += clip.frameLength
+        }
+        return out
+    }
+
+    // MARK: Speech callbacks
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        finished(utterance)
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        finished(utterance)
+    }
+
+    private func finished(_ ended: AVSpeechUtterance) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.utterance === ended else { return }
+            self.utterance = nil
+            self.advance()
+        }
+    }
+
+    // MARK: Session
 
     private func configureSessionIfNeeded() {
         let session = AVAudioSession.sharedInstance()

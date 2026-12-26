@@ -98,7 +98,8 @@ final class CabinAirService: ObservableObject {
             smokeAlert: smokeAlert, outsideC: outsideC, cabin: sensor?.cabin ?? CabinAirState(), temperatureUnit: unit
         )
         if let new = advisor.update(input, settings: settings), settings.voiceEnabled, !isGuiding {
-            voice.speak(new.text, priority: .notice)
+            voice.speak(new.text, priority: .notice,
+                        as: .air(new.kind, tunnelAhead: (input.tunnelAheadMeters ?? 0) > 0))
         }
         let current = advisor.advice(for: input, settings: settings)
         if current != advice { advice = current }
