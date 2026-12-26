@@ -5,6 +5,7 @@ import SwiftUI
 struct DashboardSettingsSheet: View {
     @ObservedObject var preferences: DashboardPreferences
     let layout: DriveLayout
+    let cabinAir: CabinAirService
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -47,6 +48,12 @@ struct DashboardSettingsSheet: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                }
+
+                Section {
+                    NavigationLink("Cabin Air") {
+                        CabinAirSettingsView(air: cabinAir, units: preferences.units)
+                    }
                 }
 
                 ForEach(DashboardSection.sections(for: layout), id: \.self) { section in

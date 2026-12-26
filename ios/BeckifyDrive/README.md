@@ -163,6 +163,7 @@ BeckifyDrive/
                                  PIDInspectorSheet (debug), DashboardPreviews (debug)
   Sensors/PhoneSensorStore.swift Core Location, Core Motion, altimeter, battery
   Net/WeatherService.swift       Open-Meteo, cached, offline-tolerant
+  Net/CabinAirService.swift      Outdoor air, suggestions, cabin filter log
 BeckifyMath/Sources/BeckifyMath/
   DriveSignalTable.swift  DriveDashboardMath.swift  DriveMotionMath.swift  DashboardLayoutMath.swift
   DriveEstimateMath.swift DriveInsightMath.swift
@@ -180,7 +181,7 @@ Trevor has to turn the capability on before a signed device build will succeed. 
 
 ## Privacy
 
-No account, no analytics, no OBD upload, and no location history. The latest GPS fix is saved on the device for the weather fallback above. The one network call is the Open-Meteo weather lookup, which sends a location rounded to about 1 km. Location and Motion & Fitness are optional and requested from a card. See [`docs/PRIVACY.md`](docs/PRIVACY.md).
+No account, no analytics, no OBD upload, and no location history. The latest GPS fix is saved on the device for the weather fallback above. The network calls are the Open-Meteo weather and air quality lookups and the US National Weather Service smoke check, which send a location rounded to about 1 km. Location and Motion & Fitness are optional and requested from a card. See [`docs/PRIVACY.md`](docs/PRIVACY.md).
 
 ## Mac
 

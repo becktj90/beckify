@@ -50,6 +50,8 @@ public struct DriveCarPlayTile: Equatable, Sendable, Identifiable {
         /// trip stats (OBD preferred, GPS fallback). Present only once the
         /// timer has seen a speed signal.
         case zeroToSixty
+        /// Outdoor air quality and the one thing to do about it, if any.
+        case cabinAir
     }
 
     /// How the tile draws its reading.
@@ -96,6 +98,8 @@ public struct DriveCarPlayTile: Equatable, Sendable, Identifiable {
     public var readouts: [Readout]
     /// Words at the two ends of the gauge, e.g. REGEN / DRIVE or E / F.
     public var scaleLabels: ScaleLabels?
+    /// A full sentence for VoiceOver, when title and value do not read well.
+    public var spokenText: String?
 
     /// One line of the detail card's readout panel. Value is "—" when not read.
     public struct Readout: Equatable, Sendable {
@@ -122,6 +126,7 @@ public struct DriveCarPlayTile: Equatable, Sendable, Identifiable {
 
     /// "65 %" style text for the fallback image titles and VoiceOver.
     public var spoken: String {
+        if let spokenText { return spokenText }
         guard gauge != nil || value != DriveCarPlayTiles.missing else { return "\(title), not read" }
         let reading = unit.isEmpty ? value : "\(value) \(unit)"
         return isEstimate ? "\(title) \(reading) est." : "\(title) \(reading)"
@@ -138,7 +143,8 @@ public struct DriveCarPlayTile: Equatable, Sendable, Identifiable {
         symbol: String,
         isEstimate: Bool,
         readouts: [Readout] = [],
-        scaleLabels: ScaleLabels? = nil
+        scaleLabels: ScaleLabels? = nil,
+        spokenText: String? = nil
     ) {
         self.kind = kind
         self.title = title
@@ -151,6 +157,7 @@ public struct DriveCarPlayTile: Equatable, Sendable, Identifiable {
         self.isEstimate = isEstimate
         self.readouts = readouts
         self.scaleLabels = scaleLabels
+        self.spokenText = spokenText
     }
 }
 
@@ -228,6 +235,7 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
     /// The moment the timer snapshot was taken; the running tile reads
     /// its live elapsed against this. Nil falls back to build time.
     public var zeroToSixtyNow: Date?
+    public var cabinAir: CabinAirGlance?
 
     public init(
         layout: DriveLayout,
@@ -280,7 +288,8 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
         remainingLifePercent: Double? = nil,
         capacityAh: Double? = nil,
         zeroToSixty: ZeroToSixtyTimer? = nil,
-        zeroToSixtyNow: Date? = nil
+        zeroToSixtyNow: Date? = nil,
+        cabinAir: CabinAirGlance? = nil
     ) {
         self.layout = layout
         self.socPercent = socPercent
@@ -333,6 +342,7 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
         self.capacityAh = capacityAh
         self.zeroToSixty = zeroToSixty
         self.zeroToSixtyNow = zeroToSixtyNow
+        self.cabinAir = cabinAir
     }
 }
 
@@ -387,6 +397,7 @@ public enum DriveCarPlayTiles {
             tripKm: input.tripKm,
             averageMovingSpeedKph: input.avgSpeedKph,
             zeroToSixtyActive: input.zeroToSixty.map { $0.phase != .waiting } ?? false,
+            airKnown: input.cabinAir?.outdoor != nil || input.cabinAir?.advice != nil,
             whPerMile: input.whPerMile,
             planningUsesDefaults: input.planningUsesDefaults,
             obdSpeedKph: input.speedSource == "GPS" ? nil : input.speedKph,
@@ -411,6 +422,7 @@ public enum DriveCarPlayTiles {
             case .diminishingReturn: tile = diminishingReturnPhoneFirst(input, units: units)
             case .pace: tile = pacePhoneFirst(input, units: units)
             case .zeroToSixty: tile = zeroToSixty(input)
+            case .cabinAir: tile = cabinAir(input)
             case .gForce: tile = gForcePhoneFirst(input)
             case .trip: tile = tripTile(input, units: units)
             case .heading: tile = heading(input)
@@ -525,6 +537,39 @@ public enum DriveCarPlayTiles {
                 gauge: .symbol, tone: .accent, symbol: "stopwatch", isEstimate: false
             )
         }
+    }
+
+    /// Outdoor AQI with its band, or the one action when there is one. An area
+    /// estimate, never a reading of the air in the car.
+    static func cabinAir(_ input: DriveCarPlayTileInputs) -> DriveCarPlayTile {
+        let air = input.cabinAir?.outdoor
+        let advice = input.cabinAir?.advice
+        guard air != nil || advice != nil else {
+            return notRead(.cabinAir, title: "Outdoor air", symbol: "aqi.medium")
+        }
+        let tone: DriveCarPlayTile.Tone
+        switch air?.band {
+        case .unhealthy?, .veryUnhealthy?, .hazardous?: tone = .critical
+        case .sensitive?: tone = .caution
+        case .good?, .moderate?, nil: tone = advice == nil || advice?.kind == .freshAir ? .accent : .caution
+        }
+        if let advice {
+            return DriveCarPlayTile(
+                // A question, because Beckify can neither set nor see the
+                // car's recirculation: "RECIRC" alone would read as a status.
+                kind: .cabinAir, title: "Air tip", value: advice.action + "?", unit: "", note: advice.reason,
+                gauge: .symbol, tone: tone,
+                symbol: tone == .accent ? "wind" : "exclamationmark.triangle.fill", isEstimate: false,
+                spokenText: advice.text
+            )
+        }
+        let pollen = input.cabinAir?.highPollen.map { "\($0.title) pollen high" }
+        return DriveCarPlayTile(
+            kind: .cabinAir, title: "Outdoor air",
+            value: air.map { String(format: "%.0f", $0.aqi) } ?? missing, unit: "AQI",
+            note: pollen ?? air?.band.title ?? "",
+            gauge: .symbol, tone: tone, symbol: "aqi.medium", isEstimate: true
+        )
     }
 
     /// Combined G from the phone motion feed, as a bipolar-style magnitude
@@ -1116,6 +1161,13 @@ public enum DriveCarPlayTiles {
         case .gForce: return [peakG, gradeRead, speedNow]
         case .trip: return [avg, top]
         case .zeroToSixty: return [lastRun, bestRun, runCount]
+        case .cabinAir:
+            let air = input.cabinAir?.outdoor
+            return [
+                R(label: "AQI EST", value: air.map { "\(Int($0.aqi.rounded())) \($0.dominant?.title ?? "")" } ?? missing),
+                R(label: "PM2.5", value: format(air?.pm25, "%.0f µg")),
+                R(label: "OZONE", value: format(air?.ozone, "%.0f µg")),
+            ]
         case .heading: return [speedNow, trip]
         case .altitude: return [outside, trip]
         case .bestRangeSpeed: return [efficiency, range, weather]
@@ -1150,7 +1202,7 @@ public enum DriveCarPlayTiles {
         case .grade: return S(low: "DOWN", high: "UP")
         case .gForce: return S(low: "0", high: "1 g")
         case .bestRangeSpeed: return S(low: "0", high: String(format: "%.0f", units.speed(fromKph: speedScaleKph)))
-        case .flow, .range, .weatherRange, .efficiency, .coolant, .ambient, .trip, .heading, .altitude, .zeroToSixty: return nil
+        case .flow, .range, .weatherRange, .efficiency, .coolant, .ambient, .trip, .heading, .altitude, .zeroToSixty, .cabinAir: return nil
         }
     }
 
@@ -1394,7 +1446,7 @@ public enum DriveCarPlayReadings {
         link: String
     ) -> [DriveCarPlayReadingSection] {
         let phoneKinds: [DriveCarPlayTile.Kind] = [
-            .speed, .diminishingReturn, .pace, .zeroToSixty, .gForce, .trip, .heading, .grade, .altitude, .bestRangeSpeed,
+            .speed, .diminishingReturn, .pace, .zeroToSixty, .cabinAir, .gForce, .trip, .heading, .grade, .altitude, .bestRangeSpeed,
         ]
         let rows = DriveCarPlayTiles.makePhoneFirst(input, units: units)
             .filter { phoneKinds.contains($0.kind) }
@@ -1402,7 +1454,8 @@ public enum DriveCarPlayReadings {
                 DriveCarPlayReading(
                     title: tile.title,
                     value: tile.unit.isEmpty ? tile.value : "\(tile.value) \(tile.unit)",
-                    detail: tile.note,
+                    // The readings list has room for the reason, not just the action.
+                    detail: tile.kind == .cabinAir ? input.cabinAir?.advice?.text ?? tile.note : tile.note,
                     symbol: tile.symbol
                 )
             }

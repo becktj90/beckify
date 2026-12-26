@@ -739,7 +739,8 @@ enum CarPlayCopySource {
             // The shared 0–60 timer, snapshotted with the model's clock —
             // the same pairing the phone card renders.
             zeroToSixty: model.insights.zeroToSixty,
-            zeroToSixtyNow: model.now
+            zeroToSixtyNow: model.now,
+            cabinAir: model.cabinAir.glance(now: model.now)
         )
     }
 }

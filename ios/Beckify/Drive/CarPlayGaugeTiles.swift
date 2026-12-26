@@ -844,6 +844,58 @@ struct CarPlayTilesPreview: View {
         )),
     ]
 
+    /// Cabin air states, each reached by running the real advisor through a
+    /// drive rather than by writing the answer in.
+    private static let airStates: [(title: String, glance: CabinAirGlance)] = {
+        func run(_ title: String, minutes: Int, _ step: (Int) -> (aqi: Double, tunnel: Double?)) -> (title: String, glance: CabinAirGlance) {
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            let settings = CabinAirSettings()
+            var advisor = CabinAirAdvisor()
+            var input = CabinAirInput(now: start)
+            for second in 0...(minutes * 60) {
+                let now = start.addingTimeInterval(Double(second))
+                let (aqi, tunnel) = step(second / 60)
+                input = CabinAirInput(
+                    now: now,
+                    outdoor: OutdoorAir(aqi: aqi, dominant: .pm25, pm25: aqi * 0.34, pm10: aqi * 0.5, ozone: 48, fetchedAt: now),
+                    speedKph: 88, tunnelAheadMeters: tunnel
+                )
+                _ = advisor.update(input, settings: settings)
+            }
+            return (title, CabinAirGlance(outdoor: input.outdoor, advice: advisor.advice(for: input, settings: settings)))
+        }
+        return [
+            run("Clean air", minutes: 1) { _ in (38, nil) },
+            run("AQI 120", minutes: 1) { _ in (120, nil) },
+            run("Tunnel approach", minutes: 1) { _ in (38, 600) },
+            run("Fresh-air break", minutes: 25) { ($0 < 10 ? 120 : 45, nil) },
+        ]
+    }()
+
+    private var cabinAir: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Cabin air")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(DriveTheme.text)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: 2), spacing: 16) {
+                ForEach(Self.airStates, id: \.title) { state in
+                    let input = DriveCarPlayTileInputs(layout: .ev, speedKph: 88, speedSource: "GPS", cabinAir: state.glance)
+                    VStack(spacing: 6) {
+                        Text(state.title).font(.caption.weight(.semibold))
+                        if let tile = DriveCarPlayTiles.makePhoneFirst(input, units: Self.us).first(where: { $0.kind == .cabinAir }) {
+                            Image(uiImage: CarPlayTileRenderer.clusterImage(tile, size: Self.cardSize, scale: 3))
+                                .resizable()
+                                .frame(width: Self.cardSize.width, height: Self.cardSize.height)
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        Text(state.glance.advice?.text ?? "No suggestion").font(.caption).multilineTextAlignment(.center)
+                    }
+                    .foregroundStyle(DriveTheme.text)
+                }
+            }
+        }
+    }
+
     /// Close to the card size seen on a car's CarPlay screen.
     private static let cardSize = CGSize(width: 168, height: 200)
 
@@ -853,6 +905,7 @@ struct CarPlayTilesPreview: View {
                 Text("CarPlay preview")
                     .font(.title2.weight(.bold))
                     .foregroundStyle(DriveTheme.text)
+                cabinAir
                 Text("Gauges screen at the Bolt's window (1,113 pt wide)")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(DriveTheme.text)

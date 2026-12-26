@@ -351,6 +351,8 @@ public struct DriveSignalSet: Equatable, Sendable {
     /// The 0–60 timer has seen a speed signal: it is armed, running, or
     /// holding a recorded run. False while it still waits for a signal.
     public var zeroToSixtyActive: Bool
+    /// Outdoor air is known, or there is cabin-air advice to show.
+    public var airKnown: Bool
     // Planning / efficiency (either source)
     public var whPerMile: Double?
     public var planningUsesDefaults: Bool
@@ -378,6 +380,7 @@ public struct DriveSignalSet: Equatable, Sendable {
         tripKm: Double? = nil,
         averageMovingSpeedKph: Double? = nil,
         zeroToSixtyActive: Bool = false,
+        airKnown: Bool = false,
         whPerMile: Double? = nil,
         planningUsesDefaults: Bool = false,
         obdSpeedKph: Double? = nil,
@@ -402,6 +405,7 @@ public struct DriveSignalSet: Equatable, Sendable {
         self.tripKm = tripKm
         self.averageMovingSpeedKph = averageMovingSpeedKph
         self.zeroToSixtyActive = zeroToSixtyActive
+        self.airKnown = airKnown
         self.whPerMile = whPerMile
         self.planningUsesDefaults = planningUsesDefaults
         self.obdSpeedKph = obdSpeedKph
@@ -442,6 +446,9 @@ public enum DriveTilePlanner {
         add(.diminishingReturn, when: speed.map { $0 >= DiminishingReturnMath.minimumSpeed * 1.60934 } ?? false)
         add(.pace, when: speed != nil)
         add(.zeroToSixty, when: signals.zeroToSixtyActive)
+        // A fixed place, whether or not there is advice: a card that jumped
+        // forward would move every other card under the driver's finger.
+        add(.cabinAir, when: signals.airKnown)
         add(.gForce, when: signals.combinedG != nil)
         add(.trip, when: signals.tripKm != nil)
         add(.heading, when: signals.headingDegrees != nil)

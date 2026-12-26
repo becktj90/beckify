@@ -88,6 +88,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
     let session: OBDBluetoothSession?
     let sensors: PhoneSensorStore
     let weather: WeatherService
+    let cabinAir: CabinAirService
     private let defaults: UserDefaults?
     private var timer: Timer?
     private var lastStamp: [OBDReading: Date] = [:]
@@ -101,11 +102,13 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         session: OBDBluetoothSession = .shared,
         sensors: PhoneSensorStore = PhoneSensorStore(),
         weather: WeatherService = WeatherService(),
+        cabinAir: CabinAirService = CabinAirService(),
         defaults: UserDefaults = .standard
     ) {
         self.session = session
         self.sensors = sensors
         self.weather = weather
+        self.cabinAir = cabinAir
         self.defaults = defaults
         // Samples are stamped when they arrive; keep `now` current so a fresh
         // reply never reads as a future timestamp (which freshness rejects).
@@ -138,12 +141,14 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         capacityLog: CapacityLog = CapacityLog(),
         sensors: PhoneSensorStore,
         weather: WeatherService = WeatherService(preview: nil),
+        cabinAir: CabinAirService = CabinAirService(preview: nil),
         now: Date
     ) {
         session = nil
         defaults = nil
         self.sensors = sensors
         self.weather = weather
+        self.cabinAir = cabinAir
         self.profile = profile
         self.book = book
         self.histories = histories
@@ -533,6 +538,11 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         if layout == .ev, let point = sensors.weatherPoint(now: now) {
             weather.refreshIfNeeded(at: point, now: now)
         }
+        cabinAir.tick(
+            now: now, speedKph: speed?.kph, point: sensors.weatherPoint(now: now),
+            outsideC: liveValue(.ambientC) ?? usableWeather?.temperatureC,
+            unit: DashboardPreferences.shared.units.temperature
+        )
     }
 
     private func liveValue(_ reading: OBDReading) -> Double? {
