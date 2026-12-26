@@ -548,19 +548,27 @@ final class DriveMapModel: ObservableObject {
 
     private final class FixtureRoute: MKRoute {
         private let title: String
-        init(title: String) { self.title = title }
+        private let meters: Double
+        private let seconds: TimeInterval
+        init(title: String, meters: Double, seconds: TimeInterval) {
+            self.title = title
+            self.meters = meters
+            self.seconds = seconds
+        }
         override var name: String { title }
+        override var distance: CLLocationDistance { meters }
+        override var expectedTravelTime: TimeInterval { seconds }
     }
 
     /// Choosing between three routes, for checking the route list.
     static func planningFixture() -> DriveMapModel {
         let model = guidanceFixture()
         model.engine = nil
-        let points = [NavCoordinate(latitude: 28.0836, longitude: -80.6081), NavCoordinate(latitude: 28.1045, longitude: -80.5830)]
+        let start = NavCoordinate(latitude: 28.0836, longitude: -80.6081)
         model.routes = [("I-95 N", 48_000.0, 1_620.0), ("US-1 N", 39_000, 2_280), ("FL-A1A", 43_000, 2_700)]
             .enumerated().map { index, route in
-                MapRoute(id: index, route: FixtureRoute(title: route.0), plan: NavRoutePlan(
-                    points: points,
+                MapRoute(id: index, route: FixtureRoute(title: route.0, meters: route.1, seconds: route.2), plan: NavRoutePlan(
+                    points: [start, NavCoordinate(latitude: start.latitude + route.1 / 111_195, longitude: start.longitude)],
                     steps: [NavRouteStep(instructions: "Arrive at Melbourne Beach", distanceMeters: route.1)],
                     expectedTravelTime: route.2
                 ))
