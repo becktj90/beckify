@@ -15,7 +15,7 @@ struct DriveMapView: View {
     init(
         model: @autoclosure @escaping () -> DashboardModel = .shared,
         preferences: @autoclosure @escaping () -> DashboardPreferences = .shared,
-        mapModel: @escaping @MainActor () -> DriveMapModel = { DriveMapModel() }
+        mapModel: @escaping @MainActor () -> DriveMapModel = { .shared }
     ) {
         _model = StateObject(wrappedValue: model())
         _preferences = StateObject(wrappedValue: preferences())
@@ -25,6 +25,9 @@ struct DriveMapView: View {
     var body: some View {
         DriveMapContent(model: model, sensors: model.sensors, preferences: preferences, makeMapModel: mapModelFactory)
             .preferredColorScheme(.dark) // The map is always dark: retro green-on-black, both appearances.
+            // Inside a tab the line above does not reach the theme's colors,
+            // which left dark text on the dark cards in light mode.
+            .environment(\.colorScheme, .dark)
     }
 }
 
@@ -74,6 +77,12 @@ private struct DriveMapContent: View {
                 }
                 Spacer()
 
+                if !mapModel.followsUser, mapModel.phase != .guiding {
+                    HStack {
+                        Spacer()
+                        followButton
+                    }
+                }
                 if mapModel.isRouting, mapModel.phase != .guiding {
                     routingChip
                 }
@@ -91,18 +100,6 @@ private struct DriveMapContent: View {
             .padding(.horizontal, 12)
             .padding(.top, 8)
             .padding(.bottom, 10)
-
-            if !mapModel.followsUser, mapModel.phase != .guiding {
-                VStack {
-                    Spacer()
-                    HStack {
-                        Spacer()
-                        followButton
-                    }
-                }
-                .padding(.trailing, 12)
-                .padding(.bottom, 118)
-            }
         }
         .onAppear {
             mapModel.connect(to: model)
@@ -254,13 +251,18 @@ private struct DriveMapContent: View {
     // MARK: Route planning
 
     private var routePanel: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let insights = mapModel.routeInsights
+        return VStack(alignment: .leading, spacing: 10) {
             ForEach(mapModel.routes) { route in
+                let insight = insights.first { $0.id == route.id }
                 Button {
                     mapModel.select(route)
                 } label: {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
+                            if let insight, insight.isMostEfficient || insight.isFastest {
+                                routeBadges(insight)
+                            }
                             Text(route.summary)
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(DriveTheme.text)
@@ -268,6 +270,12 @@ private struct DriveMapContent: View {
                             Text(routeDetail(route))
                                 .font(.caption)
                                 .foregroundStyle(DriveTheme.muted)
+                            if let use = insight?.useText {
+                                Text([use, insight?.arrivalText].compactMap { $0 }.joined(separator: " · "))
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(DriveTheme.accent)
+                                    .monospacedDigit()
+                            }
                         }
                         Spacer()
                         if route.id == mapModel.selectedRouteID {
@@ -315,6 +323,20 @@ private struct DriveMapContent: View {
         }
         .padding(12)
         .retroMapCard(cornerRadius: 14)
+    }
+
+    private func routeBadges(_ insight: RouteEfficiency.Insight) -> some View {
+        HStack(spacing: 10) {
+            if insight.isMostEfficient {
+                Label("Most efficient", systemImage: "leaf.fill")
+                    .foregroundStyle(DriveTheme.accent)
+            }
+            if insight.isFastest {
+                Label("Fastest", systemImage: "bolt.fill")
+                    .foregroundStyle(DriveTheme.muted)
+            }
+        }
+        .font(.caption2.weight(.bold))
     }
 
     private func routeDetail(_ route: MapRoute) -> String {

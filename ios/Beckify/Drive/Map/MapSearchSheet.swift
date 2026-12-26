@@ -1,3 +1,4 @@
+import BeckifyMath
 import MapKit
 import SwiftUI
 
@@ -11,7 +12,9 @@ struct MapSearchSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                if model.completions.isEmpty {
+                if model.searchQuery.isEmpty, !model.recents.isEmpty {
+                    recents
+                } else if model.completions.isEmpty {
                     ContentUnavailableView(
                         model.searchQuery.isEmpty ? "Search for a place" : "No matches",
                         systemImage: "magnifyingglass",
@@ -26,16 +29,7 @@ struct MapSearchSheet: View {
                             model.choose(completion: completion)
                             dismiss()
                         } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(completion.title)
-                                    .font(.body)
-                                    .foregroundStyle(DriveTheme.text)
-                                if !completion.subtitle.isEmpty {
-                                    Text(completion.subtitle)
-                                        .font(.caption)
-                                        .foregroundStyle(DriveTheme.muted)
-                                }
-                            }
+                            label(completion.title, completion.subtitle)
                         }
                         .listRowBackground(DriveTheme.surface)
                     }
@@ -55,5 +49,42 @@ struct MapSearchSheet: View {
         }
         .presentationDetents([.medium, .large])
         .preferredColorScheme(.dark) // Part of the always-dark map surface.
+    }
+
+    private var recents: some View {
+        Section {
+            ForEach(model.recents, id: \.self) { place in
+                Button {
+                    model.choose(recent: place)
+                    dismiss()
+                } label: {
+                    label(place.name, place.address)
+                }
+                .listRowBackground(DriveTheme.surface)
+            }
+        } header: {
+            HStack {
+                Text("Recent")
+                Spacer()
+                Button("Clear") { model.clearRecents() }
+                    .font(.footnote)
+                    .accessibilityLabel("Clear recent places")
+            }
+        } footer: {
+            Text("Also shown in CarPlay. Forgotten when Beckify closes.")
+        }
+    }
+
+    private func label(_ title: String, _ subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.body)
+                .foregroundStyle(DriveTheme.text)
+            if !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(DriveTheme.muted)
+            }
+        }
     }
 }

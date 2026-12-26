@@ -1,0 +1,139 @@
+import Foundation
+
+/// A place the driver routed to, offered again until the app closes.
+public struct MapDestination: Hashable, Sendable {
+    public let name: String
+    public let address: String
+    public let latitude: Double
+    public let longitude: Double
+
+    public init(name: String, address: String, latitude: Double, longitude: Double) {
+        self.name = name
+        self.address = address
+        self.latitude = latitude
+        self.longitude = longitude
+    }
+
+    public var coordinate: NavCoordinate { NavCoordinate(latitude: latitude, longitude: longitude) }
+
+    /// Opens Apple Maps with driving directions from the current location.
+    public var directionsURL: URL? {
+        URL(string: String(format: "maps://?daddr=%.6f,%.6f&dirflg=d", locale: Locale(identifier: "en_US_POSIX"), latitude, longitude))
+    }
+
+    /// The same, going through `point`, so Apple Maps takes the chosen route
+    /// rather than its own pick. Maps treats the point as a stop. This link
+    /// form needs iOS 18.4.
+    public func directionsURL(via point: NavCoordinate) -> URL? {
+        URL(string: String(
+            format: "https://maps.apple.com/directions?destination=%.6f,%.6f&waypoint=%.6f,%.6f&mode=driving",
+            locale: Locale(identifier: "en_US_POSIX"), latitude, longitude, point.latitude, point.longitude
+        ))
+    }
+
+    /// Searching for a place twice can return slightly different coordinates.
+    func isSamePlace(as other: MapDestination) -> Bool {
+        name == other.name && NavGeometry.distanceMeters(from: coordinate, to: other.coordinate) < 50
+    }
+}
+
+/// What the CarPlay Map tab shows.
+///
+/// Driving-task apps may not draw their own map or run turn-by-turn on the
+/// car's screen. They may show Apple's map with pins, and open Apple Maps for
+/// directions, so each pin is a place with a Directions button.
+public enum CarPlayMap {
+    public struct Pin: Equatable, Sendable {
+        public let title: String
+        public let subtitle: String
+        public let coordinate: NavCoordinate
+        /// Nil for the car itself, which has nothing to open.
+        public let destination: MapDestination?
+        /// Set when this pin is one route of several to the destination.
+        public var via: NavCoordinate?
+        /// Whether to offer finding and comparing routes to this place.
+        public var offersComparison = false
+        public var note = ""
+    }
+
+    public struct RouteChoice: Equatable, Sendable {
+        public let name: String
+        public let detail: String
+        public let isFastest: Bool
+        public let isMostEfficient: Bool
+        public let pin: NavCoordinate
+        /// Nil for the route Apple Maps would take anyway.
+        public let via: NavCoordinate?
+        public let note: String
+
+        public init(name: String, detail: String, isFastest: Bool, isMostEfficient: Bool, pin: NavCoordinate, via: NavCoordinate?, note: String = "") {
+            self.note = note
+            self.name = name
+            self.detail = detail
+            self.isFastest = isFastest
+            self.isMostEfficient = isMostEfficient
+            self.pin = pin
+            self.via = via
+        }
+
+        public var title: String {
+            switch (isFastest, isMostEfficient) {
+            case (true, true): return "Fastest and most efficient"
+            case (true, false): return "Fastest"
+            case (false, true): return "Most efficient"
+            case (false, false): return name
+            }
+        }
+
+        var subtitle: String {
+            [isFastest || isMostEfficient ? name : "", detail].filter { !$0.isEmpty }.joined(separator: " · ")
+        }
+    }
+
+    /// CarPlay ignores any pins past this.
+    public static let maximumPins = 12
+    public static let recentsKept = 6
+    /// Apple's driving-task rule for refreshing pins.
+    public static let minimumInterval: TimeInterval = 60
+
+    /// Routes to choose between, or the current destination, then recent ones. With none, the car, so the
+    /// tab still shows where you are and says how to pick a place.
+    public static func pins(
+        current: MapDestination?,
+        recents: [MapDestination],
+        routes: [RouteChoice],
+        progress: String?,
+        car: NavCoordinate?
+    ) -> [Pin] {
+        let others = recents.filter { place in current.map { !place.isSamePlace(as: $0) } ?? true }
+        var pins = others.map { Pin(title: $0.name, subtitle: $0.address, coordinate: $0.coordinate, destination: $0, offersComparison: true) }
+        if let current, progress == nil, routes.count > 1 {
+            let ordered = routes.filter(\.isMostEfficient) + routes.filter { !$0.isMostEfficient }
+            pins = ordered.map {
+                Pin(title: $0.title, subtitle: $0.subtitle, coordinate: $0.pin, destination: current, via: $0.via, note: $0.note)
+            } + pins
+        } else if let current {
+            pins.insert(Pin(title: current.name, subtitle: progress ?? current.address,
+                            coordinate: current.coordinate, destination: current,
+                            offersComparison: progress == nil && routes.isEmpty), at: 0)
+        }
+        if pins.isEmpty, let car {
+            pins = [Pin(title: "You are here", subtitle: "Pick a destination in Beckify's Map on your iPhone",
+                        coordinate: car, destination: nil)]
+        }
+        return Array(pins.prefix(maximumPins))
+    }
+
+    /// Newest first, no repeats.
+    public static func recents(_ recents: [MapDestination], adding place: MapDestination) -> [MapDestination] {
+        Array(([place] + recents.filter { !$0.isSamePlace(as: place) }).prefix(recentsKept))
+    }
+
+    /// The minute applies to routine refreshes. Choosing a place is the
+    /// driver's own action and shows at once.
+    public static func shouldPublish(since last: Date?, now: Date, placesChanged: Bool) -> Bool {
+        guard let last, !placesChanged else { return true }
+        let elapsed = now.timeIntervalSince(last)
+        return elapsed < 0 || elapsed >= minimumInterval
+    }
+}

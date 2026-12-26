@@ -113,9 +113,11 @@ struct MapSurfaceView: UIViewRepresentable {
             // Frame the selected route (or the only route) when routes change,
             // but not while guiding: a re-route must not zoom out mid-drive.
             if framesRoute, let selected = routeLines.first(where: { $0.isSelected }) ?? routeLines.first {
+                // Keep the route above the panel, which grows with each route.
+                let panelInset = min(245 + 79 * CGFloat(routeLines.count), map.bounds.height * 0.6)
                 map.setVisibleMapRect(
                     selected.polyline.boundingMapRect,
-                    edgePadding: UIEdgeInsets(top: 90, left: 40, bottom: 190, right: 40),
+                    edgePadding: UIEdgeInsets(top: 90, left: 40, bottom: panelInset, right: 40),
                     animated: true
                 )
             }

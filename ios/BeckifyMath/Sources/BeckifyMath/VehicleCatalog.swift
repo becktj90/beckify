@@ -226,6 +226,13 @@ public enum VehicleSelection: Codable, Equatable, Sendable {
         }
     }
 
+    public var mpgCombined: Double? {
+        switch self {
+        case .catalog(let id): return VehicleCatalog.vehicle(id: id)?.mpgCombined
+        case .custom(let vehicle): return vehicle.mpgCombined
+        }
+    }
+
     public var detailLine: String {
         switch self {
         case .catalog(let id): return VehicleCatalog.vehicle(id: id)?.detailLine ?? ""

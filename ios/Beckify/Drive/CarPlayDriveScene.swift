@@ -1,5 +1,7 @@
 import BeckifyMath
 import CarPlay
+import Combine
+import MapKit
 import SwiftUI
 import UIKit
 
@@ -60,6 +62,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var carStep = CarPlayVehiclePicker.Step.home
     /// The choice the Car tab last showed; the phone can change it too.
     private var carShown: VehicleSelection?
+    private var mapTemplate: CPPointOfInterestTemplate?
+    private var mapPins: [CarPlayMap.Pin] = []
+    private var mapPublishedAt: Date?
+    private var mapChanges: AnyCancellable?
+    /// Opens Apple Maps on the car's screen rather than the phone's.
+    private weak var scene: CPTemplateApplicationScene?
     /// Per-tile detail screen (iOS 26 card row) and which tile it opened on.
     private var gaugeTemplate: CPListTemplate?
     private var gaugeFocus: DriveCarPlayTile.Kind?
@@ -78,6 +86,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         didConnect interfaceController: CPInterfaceController
     ) {
         self.interfaceController = interfaceController
+        scene = templateApplicationScene
         OBDBluetoothSession.shared.addObserver(self)
         OBDBluetoothSession.shared.activate()
         DashboardModel.shared.attach(.carPlay)
@@ -87,6 +96,14 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         // No-ops unless authorization is still .notAsked.
         DashboardModel.shared.sensors.requestLocation()
         publish(force: true)
+        // Published values arrive before they are stored, so read them on the
+        // next turn of the main queue.
+        let map = DriveMapModel.shared
+        map.connect(to: .shared)
+        mapChanges = map.$recents.map { _ in () }
+            .merge(with: map.$destination.map { _ in () }, map.$routes.map { _ in () }, map.$isRouting.map { _ in () })
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.updateMap() }
     }
 
     func templateApplicationScene(
@@ -103,6 +120,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         detailsTemplate = nil
         carTemplate = nil
         carStep = .home
+        mapTemplate = nil
+        mapPins = []
+        mapPublishedAt = nil
+        mapChanges = nil
         gaugeTemplate = nil
         gaugeFocus = nil
         clock = CarPlayPublishClock()
@@ -129,6 +150,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let surfaces: [Surface] = gaugeIsOpen || detailsAreOpen ? [.home, .detail] : [.home]
         refreshTimer.schedule(at: clock.nextCheck(for: surfaces, now: Date())) { [weak self] in
             self?.publish(force: false)
+            self?.updateMap()
             self?.armTimer()
         }
     }
@@ -170,7 +192,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             car.tabTitle = "Car"
             car.tabImage = UIImage(systemName: "car.fill")
             carTemplate = car
-            let tabs = CPTabBarTemplate(templates: Array([home, list, car].prefix(Int(CPTabBarTemplate.maximumTabCount))))
+            let tabs = CPTabBarTemplate(templates: Array([home, makeMap(), list, car].prefix(Int(CPTabBarTemplate.maximumTabCount))))
             interfaceController.setRootTemplate(tabs, animated: false) { _, _ in }
             return
         }
@@ -400,6 +422,115 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             + readingSections(readings, usedItems: rows.count, usedSections: 1, linkWhenTruncated: true)
     }
     #endif
+
+    // MARK: Map
+
+    /// Apple's own map with the destination and recent places pinned. A
+    /// driving-task app may not draw its route or turns here, so Directions
+    /// opens Apple Maps on this screen.
+    private func makeMap() -> CPPointOfInterestTemplate {
+        mapPins = currentPins()
+        mapPublishedAt = Date()
+        let template = CPPointOfInterestTemplate(
+            title: mapTitle(mapPins),
+            pointsOfInterest: mapPins.map(pointOfInterest),
+            selectedIndex: Self.preselected
+        )
+        template.tabTitle = "Map"
+        template.tabImage = UIImage(systemName: "map.fill")
+        mapTemplate = template
+        return template
+    }
+
+    private func updateMap() {
+        guard let mapTemplate else { return }
+        let pins = currentPins()
+        let title = mapTitle(pins)
+        if mapTemplate.title != title { mapTemplate.title = title }
+        guard pins != mapPins else { return }
+        // Times and charge move on their own; places and routes change only
+        // when the driver picks something.
+        let placesChanged = pins.map(\.destination) != mapPins.map(\.destination)
+            || pins.map(\.via) != mapPins.map(\.via)
+        guard CarPlayMap.shouldPublish(since: mapPublishedAt, now: Date(), placesChanged: placesChanged) else { return }
+        // A routine refresh keeps the place the driver has open.
+        let selected = placesChanged ? Self.preselected : mapTemplate.selectedIndex
+        mapPins = pins
+        mapPublishedAt = Date()
+        mapTemplate.setPointsOfInterest(pins.map(pointOfInterest), selectedIndex: selected)
+    }
+
+    private func currentPins() -> [CarPlayMap.Pin] {
+        let map = DriveMapModel.shared
+        return CarPlayMap.pins(
+            current: map.destination,
+            recents: map.recents,
+            routes: Self.canSendRoute ? map.carPlayRoutes : [],
+            progress: map.progressText(units: .region),
+            car: DashboardModel.shared.sensors.coordinate.map { NavCoordinate(latitude: $0.latitude, longitude: $0.longitude) }
+        )
+    }
+
+    /// A destination that is already set opens ready to start.
+    private static var preselected: Int {
+        DriveMapModel.shared.destination == nil ? NSNotFound : 0
+    }
+
+    /// Apple Maps takes a route's via point from iOS 18.4.
+    private static var canSendRoute: Bool {
+        if #available(iOS 18.4, *) { return true }
+        return false
+    }
+
+    private func mapTitle(_ pins: [CarPlayMap.Pin]) -> String {
+        if DriveMapModel.shared.isRouting { return "Finding routes…" }
+        if pins.contains(where: { $0.via != nil }) { return "Choose a route" }
+        return pins.contains { $0.destination != nil } ? "Where to?" : "Pick a place on your iPhone"
+    }
+
+    private func pointOfInterest(_ pin: CarPlayMap.Pin) -> CPPointOfInterest {
+        let coordinate = CLLocationCoordinate2D(latitude: pin.coordinate.latitude, longitude: pin.coordinate.longitude)
+        let item = MKMapItem(placemark: MKPlacemark(coordinate: coordinate))
+        item.name = pin.title
+        let point = CPPointOfInterest(
+            location: item,
+            title: pin.title,
+            subtitle: pin.subtitle.isEmpty ? nil : pin.subtitle,
+            summary: pin.note.isEmpty ? nil : pin.note,
+            detailTitle: nil,
+            detailSubtitle: nil,
+            detailSummary: nil,
+            pinImage: nil
+        )
+        if let destination = pin.destination {
+            point.primaryButton = CPTextButton(title: "Directions", textStyle: .confirm) { [weak self] _ in
+                self?.openDirections(to: destination, via: pin.via)
+            }
+            if pin.offersComparison, Self.canSendRoute {
+                point.secondaryButton = CPTextButton(title: "Compare routes", textStyle: .normal) { _ in
+                    DriveMapModel.shared.choose(recent: destination)
+                }
+            }
+        }
+        return point
+    }
+
+    private func openDirections(to destination: MapDestination, via: NavCoordinate?) {
+        guard let scene, let url = via.flatMap(destination.directionsURL(via:)) ?? destination.directionsURL else { return }
+        scene.open(url, options: nil) { [weak self] opened in
+            DispatchQueue.main.async {
+                if opened {
+                    DriveMapModel.shared.handedOffToMaps()
+                } else {
+                    let ok = CPAlertAction(title: "OK", style: .default) { _ in
+                        self?.interfaceController?.dismissTemplate(animated: true) { _, _ in }
+                    }
+                    let alert = CPAlertTemplate(titleVariants: ["Apple Maps didn't open"], actions: [ok])
+                    self?.interfaceController?.presentTemplate(alert, animated: true) { _, _ in }
+                }
+            }
+        }
+    }
 
     // MARK: Car
 

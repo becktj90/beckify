@@ -30,6 +30,9 @@ struct MapRoute: Identifiable {
 /// and in the views; all maneuver math stays in BeckifyMath.
 @MainActor
 final class DriveMapModel: ObservableObject {
+    /// One route for the whole app, so the phone and CarPlay agree on it.
+    static let shared = DriveMapModel()
+
     enum Phase: Equatable {
         case browsing
         case planning
@@ -53,11 +56,21 @@ final class DriveMapModel: ObservableObject {
     // Routing
     @Published private(set) var routes: [MapRoute] = []
     @Published private(set) var selectedRouteID: Int?
+    /// Where each route leaves the others, found once per calculation.
+    private var viaPoints: [Int: NavCoordinate] = [:]
+    /// Set while guiding on a route picked to save energy, so leaving it
+    /// finds the most efficient way back and not just the fastest.
+    private var guidingForEfficiency = false
     @Published private(set) var destinationName: String?
     @Published private(set) var isRouting = false
     @Published var routeError: String?
     private(set) var routeErrorTitle = "No route found"
     private var destinationItem: MKMapItem?
+    /// Where the driver is going, in the form CarPlay and recents use.
+    @Published private(set) var destination: MapDestination?
+    /// Places routed to before, newest first. In memory only: the
+    /// privacy policy promises that chosen places are not saved.
+    @Published private(set) var recents: [MapDestination] = []
     private var currentCoordinate: DriveGeoPoint?
     /// Bumped on every successful route calculation so the map redraws even
     /// when the new alternatives reuse the same IDs and selection.
@@ -167,6 +180,8 @@ final class DriveMapModel: ObservableObject {
     func startGuidance() {
         guard let route = selectedRoute else { return }
         guidedRoute = route
+        let insight = routeInsights.first { $0.id == route.id }
+        guidingForEfficiency = insight.map { $0.isMostEfficient && !$0.isFastest } ?? false
         engine = NavigationEngine(route: route.plan)
         phase = .guiding
         followsUser = true
@@ -231,7 +246,9 @@ final class DriveMapModel: ObservableObject {
                 let built = response.routes.enumerated().map { index, route in
                     MapRoute(id: index, route: route, plan: Self.plan(for: route))
                 }
-                guard let first = built.first else {
+                let efficient = self.guidingForEfficiency
+                    ? self.insights(for: built).first(where: \.isMostEfficient)?.id : nil
+                guard let first = built.first(where: { $0.id == efficient }) ?? built.first else {
                     self.isRerouting = false
                     self.rerouteRetryAt = Date().addingTimeInterval(15)
                     return
@@ -296,10 +313,55 @@ final class DriveMapModel: ObservableObject {
         routeError = message
     }
 
-    private func setDestination(_ item: MKMapItem) {
+    private func setDestination(_ item: MKMapItem, as known: MapDestination? = nil) {
         destinationItem = item
         destinationName = item.name
+        let coordinate = item.placemark.coordinate
+        let place = known ?? MapDestination(
+            name: item.name ?? "Destination",
+            address: item.placemark.title ?? "",
+            latitude: coordinate.latitude,
+            longitude: coordinate.longitude
+        )
+        // The last place's routes must not be offered for this one.
+        routes = []
+        selectedRouteID = nil
+        routeRevision += 1
+        destination = place
+        recents = CarPlayMap.recents(recents, adding: place)
         calculateRoutes()
+    }
+
+    /// Route to a place chosen before, without searching again.
+    func choose(recent place: MapDestination) {
+        // CarPlay can ask for a new place while the phone is guiding.
+        if phase == .guiding || phase == .arrived { endGuidance() }
+        showingSearch = false
+        searchGeneration += 1
+        searchTask?.cancel()
+        activeSearch?.cancel()
+        let coordinate = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
+        let item = MKMapItem(placemark: MKPlacemark(coordinate: coordinate))
+        item.name = place.name
+        setDestination(item, as: place)
+    }
+
+    func clearRecents() {
+        recents = []
+    }
+
+    /// "12.3 mi, arrive 3:40 PM" while guiding.
+    func progressText(units: DriveUnitPreference) -> String? {
+        guard phase == .guiding, let engine else { return nil }
+        let distance = units.distance(fromKilometers: engine.distanceRemainingMeters / 1_000)
+        let arrival = Date.now.addingTimeInterval(engine.estimatedTimeRemaining).formatted(date: .omitted, time: .shortened)
+        return "\(String(format: "%.1f", distance)) \(units.distanceLabel), arrive \(arrival)"
+    }
+
+    /// Apple Maps has taken over the directions, so stop ours: two voices
+    /// would talk over each other.
+    func handedOffToMaps() {
+        if phase == .guiding { endGuidance() }
     }
 
     func calculateRoutes() {
@@ -318,6 +380,7 @@ final class DriveMapModel: ObservableObject {
                 // Hold the route overview: while following, the next GPS fix
                 // would zoom straight back to the driver.
                 self.followsUser = false
+                self.viaPoints = Self.viaPoints(for: built)
                 self.routes = built
                 self.selectedRouteID = built.first?.id
                 self.routeRevision += 1
@@ -356,6 +419,58 @@ final class DriveMapModel: ObservableObject {
         let points = coordinates.map { NavCoordinate(latitude: $0.latitude, longitude: $0.longitude) }
         let legs = route.steps.map { NavRouteStep(instructions: $0.instructions, distanceMeters: $0.distance) }
         return NavRoutePlan(points: points, mapKitLegs: legs, expectedTravelTime: route.expectedTravelTime)
+    }
+
+    // MARK: Efficiency
+
+    /// What each route would cost in the car being driven.
+    var routeInsights: [RouteEfficiency.Insight] { insights(for: routes) }
+
+    private func insights(for routes: [MapRoute]) -> [RouteEfficiency.Insight] {
+        let dashboard = dashboard ?? .shared
+        let planning = dashboard.effectivePlanning.inputs
+        var battery: RouteEfficiency.Battery?
+        if let percent = dashboard.value(.displayedSocPercent).value, let usable = planning.usableKWh {
+            battery = .init(percent: percent, usableKWh: usable)
+        }
+        return RouteEfficiency.compare(
+            routes.map { .init(id: $0.id, distanceMeters: $0.route.distance, travelTime: $0.plan.expectedTravelTime) },
+            economy: RouteEfficiency.economy(
+                for: VehicleSelectionStore.shared.selection,
+                wattHoursPerMile: planning.whPerMile,
+                layout: dashboard.layout
+            ),
+            battery: battery
+        )
+    }
+
+    private static func viaPoints(for routes: [MapRoute]) -> [Int: NavCoordinate] {
+        var points: [Int: NavCoordinate] = [:]
+        for route in routes {
+            points[route.id] = RouteEfficiency.viaPoint(
+                of: route.plan.points,
+                others: routes.filter { $0.id != route.id }.map(\.plan.points)
+            )
+        }
+        return points
+    }
+
+    /// The routes as CarPlay offers them. Any whose roads can't be told apart
+    /// is left out, since Apple Maps could not be asked to take it.
+    var carPlayRoutes: [CarPlayMap.RouteChoice] {
+        zip(routes, routeInsights).compactMap { route, insight in
+            guard let pin = viaPoints[route.id] else { return nil }
+            let arrival = Date.now.addingTimeInterval(route.plan.expectedTravelTime).formatted(date: .omitted, time: .shortened)
+            return CarPlayMap.RouteChoice(
+                name: route.summary,
+                detail: ["arrive \(arrival)", insight.useText].compactMap { $0 }.joined(separator: " · "),
+                isFastest: insight.isFastest,
+                isMostEfficient: insight.isMostEfficient,
+                pin: pin,
+                via: insight.isFastest ? nil : pin,
+                note: insight.arrivalText ?? ""
+            )
+        }
     }
 
     // MARK: Selection and planning state
@@ -498,6 +613,7 @@ final class DriveMapModel: ObservableObject {
         selectedRouteID = nil
         destinationItem = nil
         destinationName = nil
+        destination = nil
         engine = nil
         guidedRoute = nil
         isRerouting = false
