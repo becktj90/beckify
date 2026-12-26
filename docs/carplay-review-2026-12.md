@@ -8,7 +8,7 @@ App Store Connect, signing, entitlements and background modes were not touched. 
 
 ## Pull requests
 
-All are drafts waiting for Glimmer's review. Merge in the order 581, 582, 583, 585; 585 contains the other three. That combined branch builds and its 1,669 `BeckifyMath` tests pass.
+All are drafts waiting for Glimmer's review. Merge in the order 581, 582, 583, 585, 587; 585 contains the first three, and 587 is stacked on 585. 586 is based on `main` and can merge at any point. That combined branch builds and its 1,669 `BeckifyMath` tests pass.
 
 | PR | What it does |
 |---|---|
@@ -16,6 +16,8 @@ All are drafts waiting for Glimmer's review. Merge in the order 581, 582, 583, 5
 | [582](https://github.com/becktj90/beckify/pull/582) | Correct turn directions, and guidance that continues off the Map tab |
 | [583](https://github.com/becktj90/beckify/pull/583) | CarPlay updates as soon as Apple's 10-second floor allows |
 | [585](https://github.com/becktj90/beckify/pull/585) | Outdoor air quality card, recirculation and fresh-air suggestions, cabin filter log |
+| [587](https://github.com/becktj90/beckify/pull/587) | Ray Delgado, a recorded navigation voice |
+| [586](https://github.com/becktj90/beckify/pull/586) | Ray Delgado in Crew Talk, server side only |
 
 ## Decisions for Trevor
 
@@ -30,6 +32,37 @@ All are drafts waiting for Glimmer's review. Merge in the order 581, 582, 583, 5
 | Air lookups on by default for every vehicle (585) | Accept | More drivers' rounded locations go to Open-Meteo, and in US areas with poor air to the National Weather Service. Turning off Air suggestions stops both. |
 | Air suggestions under the driving-task entitlement (585) | Accept | They are short, need no interaction and relate to driving. Apple has not reviewed them, so rejection is possible. |
 | Add the `location` background mode to Beckify Drive | Only if that app will ship | Changes `Info.plist`. Without it, GPS stops in the background. |
+
+## Ray Delgado voice pack (586, 587)
+
+| Item | Value |
+|---|---|
+| Voice ID | `DESKFuIe2uBJLpPcYIAH`, saved in ElevenLabs as "Ray Delgado" (audition A) |
+| Model | `eleven_v4` |
+| Text rendered | 6,064 characters across 30 takes, two per prompt |
+| Credits | Account use rose by 3,151 (165,116 to 168,267), voice design included. 34,992 were left afterwards. |
+| Recordings | 93: 83 fragments and 10 lines, 138 seconds |
+| Size | 1.7 MB on disk |
+| Loudness | -16.3 to -16.0 LUFS, trimmed at render time |
+
+**How it behaves.** A prompt plays from the pack only when every part of it is recorded. Otherwise, or if playback fails, the system voice reads the whole prompt. Phones not set to English always get the system voice.
+
+**Street names.** Kept: the system voice says them straight after Ray on advance notices, and the turn itself is the maneuver alone. The stitched audio transcribed correctly, but nobody has listened to it. If the change of voice sounds broken, set `speaksStreetNames` to `false` in `pack.json` for maneuver-only.
+
+**Choices to check**
+
+- Ray is the default. Settings offers "Navigation voice: Ray Delgado / System".
+- Arrival plays the fact ("you have arrived", or which side), then "There you are. Home safe. That's the whole job." at every destination, not only at home.
+- The destination's name is no longer spoken at departure or arrival when Ray is on.
+- The traffic line is recorded but unused: the app has no traffic-delay announcement, and the cabin-air traffic advice says something else.
+- Smoke, fog, hot-cabin and long-recirculation advice stays in the system voice, because no recorded line says the same thing.
+- Departure and off-route alternate between two lines.
+
+**Crew Talk.** Ray is registered on the API server, with a translator prompt that forbids military wording and added profanity. He is live only after merge and deploy, and the app's crew picker does not list him: it needs portrait and talk sprites first.
+
+**Checked.** 1,676 `BeckifyMath` tests; both app builds; API server tests and typecheck. A scripted simulator drive covered departure, the 1000, 400 and 150 m bands, the turn, one off-route event and arrival. The audio the pack played was captured and transcribed on device. The capture does not include the system voice.
+
+**Not checked.** No human listen test, no car, no CarPlay head unit, no live call to the server's Ray voice.
 
 ## Refresh rate
 
@@ -200,3 +233,5 @@ Have a passenger do the checks, or do them parked. Use a build that contains all
 19. Route through a tunnel the directions name. The card appears before the entrance.
 
 Record the iOS version, whether CarPlay was wired or wireless, and a photo of anything wrong.
+
+For Ray: listen for a clear "fifteen" against "fifty", the join between Ray and the street name, volume against music, and that prompts still come through after a phone call and after CarPlay connects.
