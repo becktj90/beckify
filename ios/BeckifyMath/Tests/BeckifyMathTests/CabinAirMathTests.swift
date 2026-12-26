@@ -100,6 +100,51 @@ final class CabinAirMathTests: XCTestCase {
         XCTAssertEqual(result[0].minute, 2)
     }
 
+    /// Between two tunnels the engine reports the distance to the next
+    /// one, not nil. The tunnel condition must clear in between, or the
+    /// recirculation advice (and the fresh-air reminder it suppresses)
+    /// sticks for the whole rest of the route.
+    func testTunnelClearsBetweenTunnels() {
+        var settings = CabinAirSettings()
+        settings.freshAirMinutes = 3
+        var advisor = CabinAirAdvisor()
+        let result = drive(minutes: 8, settings: settings, advisor: &advisor) { minute in
+            CabinAirInput(
+                now: self.start, outdoor: self.air(40), speedKph: 90,
+                tunnelAheadMeters: minute < 1 ? 500 : (minute < 2 ? 0 : 20_000)
+            )
+        }
+        XCTAssertEqual(result.map(\.kind), [.tunnel, .freshAir])
+        XCTAssertFalse(advisor.active.contains(.tunnel))
+    }
+
+    /// With no outdoor reading at all, the fresh-air timer must not claim
+    /// the air outside is fine. Unknown is not the same as clear.
+    func testFreshAirIsNotClaimedWhenOutdoorAirIsUnknown() {
+        var settings = CabinAirSettings()
+        settings.freshAirMinutes = 10
+        let result = said(minutes: 30, settings: settings) { minute in
+            CabinAirInput(
+                now: self.start, outdoor: nil, speedKph: 90,
+                tunnelAheadMeters: minute < 1 ? 300 : (minute < 2 ? 0 : nil)
+            )
+        }
+        XCTAssertEqual(result.map(\.kind), [.tunnel])
+    }
+
+    /// Creeping at 5 km/h for a quarter of an hour is still the same
+    /// drive: the advisor must not reset as if the car had parked, which
+    /// used to clear the traffic advice after ten minutes.
+    func testCreepingInTrafficKeepsTheDriveAlive() {
+        var advisor = CabinAirAdvisor()
+        let result = drive(minutes: 20, advisor: &advisor) { minute in
+            CabinAirInput(now: self.start, outdoor: self.air(40), speedKph: minute < 1 ? 60 : 5)
+        }
+        XCTAssertEqual(result.map(\.kind), [.traffic])
+        XCTAssertTrue(advisor.isDriving)
+        XCTAssertTrue(advisor.active.contains(.traffic))
+    }
+
     /// AQI 120, then congestion, then a tunnel: the advice does not change, so
     /// it is given once, followed by one fresh-air suggestion.
     func testOverlappingReasonsAreSaidOnce() {
