@@ -130,8 +130,13 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
         synthesizer.speak(next)
         // A lost callback must not leave later prompts waiting forever.
         watch(seconds: 8 + Double(text.count) / 6) { [weak self] in
-            self?.synthesizer.stopSpeaking(at: .immediate)
-            self?.advance()
+            guard let self else { return }
+            // Invalidate first: stopSpeaking delivers a late didCancel for
+            // this utterance, and finished() must not accept it as the end
+            // of the step the watchdog is about to start.
+            self.utterance = nil
+            self.synthesizer.stopSpeaking(at: .immediate)
+            self.advance()
         }
     }
 

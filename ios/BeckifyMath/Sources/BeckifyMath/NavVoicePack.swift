@@ -154,7 +154,15 @@ public enum NavVoicePlanner {
         case .air(let kind, let tunnelAhead):
             switch kind {
             case .outdoorAir: return line("airBad", pack, variation)
-            case .freshAir: return line("airClear", pack, variation)
+            case .freshAir:
+                // The recorded line marks the moment, but it does not tell
+                // the driver to switch back to fresh air, which is the
+                // advice itself (and the advisor stops counting
+                // recirculation time once it is given). Ray first, then
+                // the instruction in the system voice.
+                return line("airClear", pack, variation).map {
+                    $0 + [.speech("If recirculating, switch to fresh air.")]
+                }
             case .pollen: return line("pollen", pack, variation)
             case .tunnel: return tunnelAhead ? line("tunnel", pack, variation) : nil
             // These carry advice the recorded lines don't.

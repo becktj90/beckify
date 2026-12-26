@@ -127,6 +127,9 @@ final class NavVoicePackTests: XCTestCase {
             XCTAssertNotNil(said(.air(kind, tunnelAhead: true), pack), kind.rawValue)
         }
         XCTAssertNil(said(.air(.tunnel, tunnelAhead: false), pack))
+        // The fresh-air recording alone drops the instruction, so the
+        // plan ends with the system voice giving it.
+        XCTAssertEqual(said(.air(.freshAir, tunnelAhead: true), pack)?.last, "\u{201C}If recirculating, switch to fresh air.\u{201D}")
         for kind in [CabinAirSuggestion.Kind.smoke, .traffic, .longRecirculation, .fogRisk, .hotCabin] {
             XCTAssertNil(said(.air(kind, tunnelAhead: false), pack), kind.rawValue)
         }
