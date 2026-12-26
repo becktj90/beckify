@@ -20,6 +20,7 @@ import {
   DARLENE_GUIDRY_ELEVEN_VOICE_SETTINGS,
   DARLENE_GUIDRY_LEGACY_VOICE_ID,
   VERNON_CRANDALL_ELEVEN_VOICE_SETTINGS,
+  RAY_DELGADO_ELEVEN_VOICE_SETTINGS,
   VERNON_CRANDALL_SYNTH_VOICE_ID,
   resolveElevenLabsVoiceId,
 } from "../prompts/speakPrompt.js";
@@ -95,7 +96,9 @@ function elevenVoiceSettings(voiceId: string): Record<string, number | boolean> 
                   ? RENE_BOUDREAUX_ELEVEN_VOICE_SETTINGS
                   : voiceId === CREW_TALK_ELEVEN_VOICES.darleneGuidry || voiceId === DARLENE_GUIDRY_LEGACY_VOICE_ID
                     ? DARLENE_GUIDRY_ELEVEN_VOICE_SETTINGS
-                    : undefined;
+                    : voiceId === CREW_TALK_ELEVEN_VOICES.rayDelgado
+                      ? RAY_DELGADO_ELEVEN_VOICE_SETTINGS
+                      : undefined;
   if (!preset) return undefined;
   return {
     stability: preset.stability,

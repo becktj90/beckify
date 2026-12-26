@@ -347,6 +347,18 @@ console.log("translate-direction.test.cjs: ok");
     assert.match(p, /Preserve every technical detail/);
     assert.match(p, /never add a tag on a safety command/i);
   }
+  // Ray Delgado: Ybor City retired master electrician; no military wording, no added profanity.
+  for (const raw of ["rayDelgado", "Ray", "ray delgado", " RAY_DELGADO "]) {
+    assert.equal(normalizeEnglishCrew(raw), "rayDelgado", String(raw));
+  }
+  for (const source of ["es", "fr"]) {
+    const p = crewPersonaSystemPrompt("rayDelgado", source);
+    assert.match(p, /Ray Delgado/);
+    assert.match(p, /Ybor City/);
+    assert.match(p, /NEVER any military or navy wording/);
+    assert.match(p, /do not add profanity/);
+  }
+
   // Darlene Guidry: New Orleans St. Claude / Bywater, raspy chain-smoking degenerate who laughs a lot; ES -> EN and FR -> EN.
   assert.match(tp, /darleneGuidry:\s*\n\s*"Example/);
   assert.match(tp, /darleneguidry: "darleneGuidry", darlene: "darleneGuidry", guidry: "darleneGuidry", stclaude: "darleneGuidry", bywater: "darleneGuidry"/);

@@ -432,6 +432,10 @@ public struct CabinAirAdvisor: Equatable, Sendable {
     private var latestAt: Date?
     private var lastUpdate: Date?
     private var lastMoving: Date?
+    /// Last time the car made any real progress, creeping included. A
+    /// drive is established at `movingKph`, but stop-and-go traffic below
+    /// that must not look like the car was parked and the drive ended.
+    private var lastProgress: Date?
     private var averageKph: Double?
     private var slowSince: Date?
     private var lastCreep: Date?
@@ -455,6 +459,7 @@ public struct CabinAirAdvisor: Equatable, Sendable {
             return nil
         }
         if let speed = input.speedKph, speed.isFinite, speed >= Self.movingKph { lastMoving = now }
+        if let speed = input.speedKph, speed.isFinite, speed >= 3 { lastProgress = now }
 
         updateActive(input, elapsed: elapsed, settings: settings)
         announced.formIntersection(active)
@@ -464,7 +469,7 @@ public struct CabinAirAdvisor: Equatable, Sendable {
     }
 
     private mutating func startNewDriveIfNeeded(_ now: Date) {
-        let last = [lastUpdate, lastMoving].compactMap { $0 }.min()
+        let last = [lastUpdate, lastProgress].compactMap { $0 }.min()
         guard let last else { return }
         let gap = now.timeIntervalSince(last)
         guard gap < 0 || gap >= Self.newDriveAfter else { return }
@@ -523,7 +528,11 @@ public struct CabinAirAdvisor: Equatable, Sendable {
         )
 
         let tunnel = settings.tunnelEnabled ? input.tunnelAheadMeters : nil
-        set(.tunnel, on: tunnel.map { $0 <= Self.tunnelLeadMeters } ?? false, off: tunnel == nil)
+        // Between two tunnels the engine reports the distance to the next
+        // one, not nil, so "no tunnel" cannot be the only way off: clear
+        // once the next tunnel is well outside the approach range, with a
+        // gap between the on and off distances so it does not flap.
+        set(.tunnel, on: tunnel.map { $0 <= Self.tunnelLeadMeters } ?? false, off: tunnel.map { $0 > Self.tunnelLeadMeters * 1.5 } ?? true)
 
         // These two need cabin readings no supported car reports yet.
         let cabinC = input.cabin.temperatureC?.current(at: now)
@@ -566,7 +575,14 @@ public struct CabinAirAdvisor: Equatable, Sendable {
         let limit = settings.freshAirMinutes * 60
         let stuffy = input.cabin.co2PPM?.current(at: now).map { $0 >= settings.co2LimitPPM } ?? false
         if reasons.isEmpty {
-            if stuffy || (since.map { $0 >= limit } ?? false), canSay(.freshAir, now, settings) { return .freshAir }
+            // The timer alone must not produce "the air is fine" when the
+            // outdoor reading is missing: unknown is not the same as clear.
+            // A stuffy cabin is its own reason and needs no outdoor data.
+            let outdoorKnownOK = input.outdoor.map {
+                $0.aqi <= settings.aqiLimit && ($0.pm25 ?? 0) <= settings.pm25Limit
+            } ?? false
+            let timerDue = (since.map { $0 >= limit } ?? false) && outdoorKnownOK
+            if stuffy || timerDue, canSay(.freshAir, now, settings) { return .freshAir }
         } else if stuffy || (since.map { $0 >= limit * 2 } ?? false), canSay(.longRecirculation, now, settings) {
             // The air outside has not cleared, but a closed cabin still gets
             // stuffy, and it was Beckify that suggested closing it.
@@ -644,7 +660,9 @@ public struct CabinAirAdvisor: Equatable, Sendable {
         case .traffic:
             return make("RECIRC", "Traffic", "Slow traffic, likely more exhaust. Consider recirculating.")
         case .freshAir:
-            return make("FRESH", "Air is OK", "Outdoor air is OK. If recirculating, switch to fresh air.")
+            return input.outdoor != nil
+                ? make("FRESH", "Air is OK", "Outdoor air is OK. If recirculating, switch to fresh air.")
+                : make("FRESH", "Freshen up", "Cabin air is stuffy. If recirculating, let in some fresh air.")
         case .longRecirculation:
             return make("FRESH", "Briefly", "If still recirculating, let in fresh air briefly.")
         case .fogRisk:
