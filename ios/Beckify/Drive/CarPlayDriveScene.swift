@@ -51,10 +51,7 @@ private struct CarPlaySnapshot: Equatable {
 /// before that, and a separate Readings tab.
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, OBDSessionObserving {
     private var interfaceController: CPInterfaceController?
-    /// The connected CarPlay scene, kept for its window size: card rows are
-    /// packed to the display width (see `cardsPerRow(cardWidth:)`).
-    private weak var templateScene: CPTemplateApplicationScene?
-    /// Grid home before iOS 26, scrolling full-height cards on iOS 26+. Only one is set.
+    /// Grid home before iOS 26, wrapping full-height cards on iOS 26+. Only one is set.
     private var rootTemplate: CPGridTemplate?
     private var summaryTemplate: CPListTemplate?
     private var readingsTemplate: CPListTemplate?
@@ -77,7 +74,6 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         didConnect interfaceController: CPInterfaceController
     ) {
         self.interfaceController = interfaceController
-        self.templateScene = templateApplicationScene
         OBDBluetoothSession.shared.addObserver(self)
         OBDBluetoothSession.shared.activate()
         DashboardModel.shared.attach(.carPlay)
@@ -97,7 +93,6 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         OBDBluetoothSession.shared.removeObserver(self)
         DashboardModel.shared.detach(.carPlay)
         self.interfaceController = nil
-        self.templateScene = nil
         rootTemplate = nil
         summaryTemplate = nil
         readingsTemplate = nil
@@ -175,7 +170,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         }
         #if compiler(>=6.2)
         if #available(iOS 26.0, *), let summaryTemplate {
-            summaryTemplate.updateSections(summarySections(tiles: tiles, headline: headline, interfaceController: interfaceController))
+            summaryTemplate.updateSections(summarySections(tiles: tiles, interfaceController: interfaceController))
         }
         #endif
         readingsTemplate?.updateSections(sections)
@@ -212,7 +207,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         if #available(iOS 26.0, *) {
             let list = CPListTemplate(
                 title: "Beckify Drive",
-                sections: summarySections(tiles: tiles, headline: headline, interfaceController: interfaceController)
+                sections: summarySections(tiles: tiles, interfaceController: interfaceController)
             )
             list.tabTitle = "Gauges"
             list.tabImage = UIImage(systemName: "gauge.with.dots.needle.67percent")
@@ -231,30 +226,23 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     @available(iOS 26.0, *)
     private func summarySections(
         tiles: [DriveCarPlayTile],
-        headline: String,
         interfaceController: CPInterfaceController
     ) -> [CPListSection] {
+        guard !tiles.isEmpty else {
+            return [CPListSection(items: [CPListItem(
+                text: "Waiting for a reading",
+                detailText: "Allow location on your iPhone, or connect the adapter",
+                image: UIImage(systemName: "location.slash")
+            )])]
+        }
         let scale = interfaceController.carTraitCollection.displayScale
         let size = CPListImageRowItemCardElement.maximumFullHeightImageSize
         // iOS 26.0–26.3 can't take an accessibility label, so each card gets a
         // short visible caption and the artwork leaves room for it.
         let needsCaption = !Self.hasElementAccessibilityLabel
-        let clusterSpoken = Self.spokenPaceCluster(tiles)
-        let cluster = CPListImageRowItemCardElement(
-            image: CarPlayTileRenderer.paceClusterImage(
-                tiles, headline: headline, size: size, scale: scale, reserveCaption: needsCaption
-            ),
-            showsImageFullHeight: true,
-            title: needsCaption ? "Speed and time savings" : nil,
-            subtitle: nil,
-            tintColor: nil
-        )
-        if #available(iOS 26.4, *) {
-            cluster.accessibilityLabel = clusterSpoken
-        }
-        let gaugeCards = tiles.map { tile in
+        let cards = CarPlayCardFace.driverOrder(tiles).map { tile in
             let card = CPListImageRowItemCardElement(
-                image: CarPlayTileRenderer.clusterImage(tile, size: size, scale: scale),
+                image: CarPlayTileRenderer.cardImage(tile, size: size, scale: scale, reserveCaption: needsCaption),
                 showsImageFullHeight: true,
                 title: needsCaption ? tile.spoken : nil,
                 subtitle: nil,
@@ -263,66 +251,24 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             if #available(iOS 26.4, *) {
                 card.accessibilityLabel = Self.spokenCard(tile)
             }
-            return card
+            return (card, tile.kind)
         }
-        // The pace cluster rides in the first gauge row instead of taking a
-        // row of its own: alone in its row it filled one ~168 pt card of a
-        // ~970 pt content width and pushed every gauge one row lower
-        // (head-unit photos, Dec 24). It leads the combined list, so it
-        // still opens the screen, and it carries kind .speed, so tapping it
-        // opens the speed gauge exactly as its old row handler did.
-        let itemBudget = max(1, Int(CPListTemplate.maximumItemCount))
-        let elements: [(CPListImageRowItemCardElement, DriveCarPlayTile.Kind)] =
-            [(cluster, .speed)] + Array(zip(gaugeCards, tiles.map(\.kind)))
-        let rows = gaugeCardRows(
-            cards: elements,
-            maxRows: itemBudget,
-            maxPerRow: cardsPerRow(cardWidth: size.width)
-        ) { [weak self] kind in
+        return [CPListSection(items: gaugeCardRows(cards: cards) { [weak self] kind in
             self?.showGauge(kind)
-        }
-        return [CPListSection(items: rows)]
+        })]
     }
 
-    /// How many cards of this width fit side by side in the CarPlay window.
-    /// Card elements are drawn at their image's natural size, leading-aligned
-    /// — CarPlay does not stretch them to fill the row — so the count has to
-    /// come from the window width. Deciding it from the item budget alone put
-    /// two ~168 pt cards in each row of the Bolt's wide display and left the
-    /// right ~40% of every row empty (head-unit test, Dec 24). The packing
-    /// math itself lives in `CarPlayCardPacking` (BeckifyMath, unit-tested):
-    /// it divides the *content* width, not the raw window — the app rail
-    /// and list insets take the leading ~14% of the Bolt's window, and the
-    /// first width-based pass overshot by a card per row because of it.
-    /// Returns 0 when the window size is unknown, which the chunking reads
-    /// as "no width cap" and packs from the item budget alone.
-    private func cardsPerRow(cardWidth: CGFloat) -> Int {
-        let width = templateScene?.carWindow.bounds.width ?? 0
-        return CarPlayCardPacking.cardsPerRow(
-            windowWidth: Double(width),
-            cardWidth: Double(cardWidth),
-            systemCap: Int(CPMaximumNumberOfGridImages)
-        )
-    }
-
-    /// CarPlay keeps only the cards that fit a row, and it drops anything past
-    /// `CPMaximumNumberOfGridImages`. Cards are packed across the window's
-    /// width (see `cardsPerRow(cardWidth:)`), so a wide display shows every
-    /// gauge in a few full rows instead of a narrow two-column strip; the
-    /// row budget still caps the total. Rows with more than one card allow
-    /// multiple lines, so if a car turns out narrower than the packing
-    /// estimated, a row wraps instead of dropping its last card.
+    /// Every card in one row that may wrap: CarPlay breaks the line at the
+    /// display's real width, which the app has no reliable way to know. See
+    /// `CarPlayCardPacking` for the head-unit photo that settled this.
     @available(iOS 26.0, *)
     private func gaugeCardRows(
         cards: [(CPListImageRowItemCardElement, DriveCarPlayTile.Kind)],
-        maxRows: Int,
-        maxPerRow: Int,
         onSelect: @escaping (DriveCarPlayTile.Kind) -> Void
     ) -> [CPListImageRowItem] {
-        let chunks = CarPlayCardPacking.chunks(
+        let chunks = CarPlayCardPacking.rows(
             count: cards.count,
-            maxRows: maxRows,
-            maxPerRow: maxPerRow,
+            maxRows: Int(CPListTemplate.maximumItemCount),
             systemCap: Int(CPMaximumNumberOfGridImages)
         )
         var rows: [CPListImageRowItem] = []
@@ -332,7 +278,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             let row = CPListImageRowItem(
                 text: nil,
                 cardElements: slice.map(\.0),
-                allowsMultipleLines: chunk > 1
+                allowsMultipleLines: true
             )
             let kinds = slice.map(\.1)
             row.listImageRowHandler = { _, index, completion in
@@ -348,18 +294,6 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     #endif
-
-    /// "Speed 60 mph. Next +10 3.2 min. Pace 100.0 min. Charge 65 %."
-    private static func spokenPaceCluster(_ tiles: [DriveCarPlayTile]) -> String {
-        let kinds: [DriveCarPlayTile.Kind] = [.speed, .diminishingReturn, .pace, .charge, .fuel, .range]
-        let lines = kinds.compactMap { kind in tiles.first { $0.kind == kind }?.spoken }
-        return lines.isEmpty ? spokenSummary(tiles) : lines.joined(separator: ". ")
-    }
-
-    /// "Charge 37 %. Power 25 hp est. Speed 40 mph. …"
-    private static func spokenSummary(_ tiles: [DriveCarPlayTile]) -> String {
-        tiles.map(\.spoken).joined(separator: ". ")
-    }
 
     private func gridButtons(
         tiles: [DriveCarPlayTile],
@@ -398,9 +332,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     // MARK: Gauge detail
 
-    /// iOS 26+ opens the tile as a large retro gauge card, the tapped gauge
-    /// first and the rest of the cluster after it. Earlier iOS has no large
-    /// image rows, so it opens the text list.
+    /// iOS 26+ opens the tapped gauge's own readings (average, top speed and
+    /// so on) as CarPlay list rows, which are larger and clearer than text
+    /// drawn on a card, with every other reading below. Earlier iOS opens the
+    /// full text list.
     private func showGauge(_ kind: DriveCarPlayTile.Kind) {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *), let interfaceController {
@@ -411,8 +346,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 return
             }
             gaugeFocus = kind
-            let sections = gaugeSections(tiles: snapshot.tiles, readings: snapshot.readings, focus: kind, interfaceController: interfaceController)
-            let template = CPListTemplate(title: "Gauges", sections: sections)
+            let sections = gaugeSections(tiles: snapshot.tiles, readings: snapshot.readings, focus: kind)
+            let template = CPListTemplate(title: snapshot.tiles.first { $0.kind == kind }?.title ?? "Gauges", sections: sections)
             gaugeTemplate = template
             interfaceController.pushTemplate(template, animated: true) { [weak self] _, _ in self?.armTimer() }
             return
@@ -425,7 +360,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         #if compiler(>=6.2)
         if #available(iOS 26.0, *), let interfaceController, let gaugeTemplate, let gaugeFocus,
            interfaceController.templates.contains(gaugeTemplate) {
-            gaugeTemplate.updateSections(gaugeSections(tiles: tiles, readings: readings, focus: gaugeFocus, interfaceController: interfaceController))
+            gaugeTemplate.updateSections(gaugeSections(tiles: tiles, readings: readings, focus: gaugeFocus))
         }
         #endif
     }
@@ -435,36 +370,19 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func gaugeSections(
         tiles: [DriveCarPlayTile],
         readings: [DriveCarPlayReadingSection],
-        focus: DriveCarPlayTile.Kind,
-        interfaceController: CPInterfaceController
+        focus: DriveCarPlayTile.Kind
     ) -> [CPListSection] {
-        let scale = interfaceController.carTraitCollection.displayScale
-        let size = CPListImageRowItemCardElement.maximumFullHeightImageSize
-        let ordered = tiles.filter { $0.kind == focus } + tiles.filter { $0.kind != focus }
-        let cards = ordered.map { tile in
-            // The card image draws its own name, reading and readouts, so no
-            // CarPlay caption covers the gauge where VoiceOver can use the
-            // accessibility label (26.4+). Before that the caption is the label.
-            let card = CPListImageRowItemCardElement(
-                image: CarPlayTileRenderer.clusterImage(tile, size: size, scale: scale),
-                showsImageFullHeight: true,
-                title: Self.hasElementAccessibilityLabel ? nil : tile.spoken,
-                subtitle: nil,
-                tintColor: nil
-            )
-            if #available(iOS 26.4, *) {
-                card.accessibilityLabel = Self.spokenCard(tile)
-            }
-            return card
+        // The reading can drop out while its screen is open.
+        guard let tile = tiles.first(where: { $0.kind == focus }) else {
+            return [CPListSection(items: [CPListItem(text: "No reading right now", detailText: nil)])]
+                + readingSections(readings, usedItems: 1, usedSections: 1, linkWhenTruncated: true)
         }
-        // Gauges take the list budget first so every card stays reachable.
-        // Readings fill whatever rows the car still allows.
-        let rows = gaugeCardRows(
-            cards: Array(zip(cards, ordered.map(\.kind))),
-            maxRows: max(1, Int(CPListTemplate.maximumItemCount)),
-            maxPerRow: cardsPerRow(cardWidth: size.width)
-        ) { _ in }
-        // Every other reading under the cards, so the screen is full of data.
+        let image = UIImage(systemName: tile.symbol)?
+            .withTintColor(UIColor(VFDStyle.valueColor(tile)), renderingMode: .alwaysOriginal)
+        let rows = [CPListItem(text: tile.spoken, detailText: tile.note.isEmpty ? nil : tile.note, image: image)]
+            + tile.readouts.filter { $0.value != DriveCarPlayTiles.missing }.map {
+                CPListItem(text: "\($0.label): \($0.value)", detailText: nil)
+            }
         return [CPListSection(items: rows)]
             + readingSections(readings, usedItems: rows.count, usedSections: 1, linkWhenTruncated: true)
     }
