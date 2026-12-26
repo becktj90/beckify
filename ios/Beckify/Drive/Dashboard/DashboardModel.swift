@@ -442,16 +442,44 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         return current
     }
 
+    /// Outside temperature for the range adjustment: fresh weather, else the
+    /// car's own outside-air sensor, so it works with no GPS fix or network.
+    var weatherCelsius: Double? {
+        usableWeather?.temperatureC ?? liveValue(.ambientC)
+    }
+
+    /// True when the adjustment has a temperature term but no wind term,
+    /// because there is no fresh weather.
+    var weatherAdjustmentIsTempOnly: Bool {
+        usableWeather == nil && weatherAdjustment != nil
+    }
+
+    /// Why the weather range can't be computed, for the CarPlay tile. Nil when it can.
+    var weatherRangeHint: String? {
+        guard layout == .ev, weatherAdjustment == nil else { return nil }
+        if planningRangeMiles == nil { return "Needs charge" }
+        switch sensors.locationAccess {
+        case .notAsked: return "Allow location"
+        case .denied: return "Location off"
+        case .unavailable: return "No location"
+        case .allowed: break
+        }
+        if weather.status == .failed { return "Offline" }
+        return sensors.weatherPoint(now: now) == nil ? "Waiting for GPS" : "Loading"
+    }
+
     var weatherAdjustment: RangeWeatherModel.Adjustment? {
-        guard let weather = usableWeather else { return nil }
-        let headwind = RangeWeatherModel.headwindMps(
-            windSpeedMps: weather.windSpeedMps,
-            windFromDegrees: weather.windFromDegrees,
-            courseDegrees: sensors.courseDegrees
-        )
+        let weather = usableWeather
+        let headwind = weather.flatMap {
+            RangeWeatherModel.headwindMps(
+                windSpeedMps: $0.windSpeedMps,
+                windFromDegrees: $0.windFromDegrees,
+                courseDegrees: sensors.courseDegrees
+            )
+        }
         return RangeWeatherModel.adjust(
             baseMiles: planningRangeMiles,
-            celsius: weather.temperatureC,
+            celsius: weatherCelsius,
             speedKph: liveSpeed?.kph,
             headwindMps: headwind,
             spec: spec ?? .bolt

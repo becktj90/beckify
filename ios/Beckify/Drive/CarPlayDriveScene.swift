@@ -828,6 +828,8 @@ enum CarPlayCopySource {
             harshBrakes: model.insights.skill.harshBrakes,
             harshAccels: model.insights.skill.harshAccels,
             hardCorners: model.insights.skill.hardCorners,
+            weatherRangeHint: model.weatherRangeHint,
+            weatherRangeTempOnly: model.weatherAdjustmentIsTempOnly,
             gpsSpeedKph: model.hasLiveFix ? model.gpsSpeed?.value : nil,
             gradePercent: model.hasLiveFix ? model.insights.grade.gradePercent : nil,
             altitudeMeters: model.hasLiveFix ? model.sensors.altitudeMeters : nil,
