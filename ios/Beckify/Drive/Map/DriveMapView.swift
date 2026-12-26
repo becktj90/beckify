@@ -39,6 +39,7 @@ private struct DriveMapContent: View {
 
     @StateObject private var mapModel: DriveMapModel
     @State private var showingVehiclePicker = false
+    @State private var showingReadings = false
 
     init(
         model: DashboardModel,
@@ -95,7 +96,9 @@ private struct DriveMapContent: View {
                 if mapModel.phase == .arrived {
                     arrivedCard
                 }
-                MapTelemetryRibbon(model: model, units: preferences.units)
+                MapTelemetryRibbon(model: model, units: preferences.units, readings: preferences.mapReadings) {
+                    showingReadings = true
+                }
             }
             .padding(.horizontal, 12)
             .padding(.top, 8)
@@ -115,6 +118,9 @@ private struct DriveMapContent: View {
         .onAppear { VehiclePrompt.askOnce(model) { showingVehiclePicker = true } }
         .sheet(isPresented: $showingVehiclePicker) {
             VehicleSelectionSheet(dashboard: model, store: vehicleStore)
+        }
+        .sheet(isPresented: $showingReadings) {
+            MapReadingsSheet(model: model, preferences: preferences)
         }
         .sheet(isPresented: $mapModel.showingSteps) {
             MapStepsSheet(model: mapModel, units: preferences.units)

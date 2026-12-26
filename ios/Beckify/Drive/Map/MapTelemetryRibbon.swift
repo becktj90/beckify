@@ -11,26 +11,81 @@ import SwiftUI
 /// exposes that signal, dimmed when stale, exactly like the dashboard
 /// cards. With no adapter, every vehicle falls back to GPS-only
 /// readings: speed plus GPS trip telemetry.
+///
+/// Once the driver chooses readings, theirs show instead. Tap to choose.
 struct MapTelemetryRibbon: View {
     @ObservedObject var model: DashboardModel
     let units: DriveUnitPreference
+    var readings = MapReadings()
+    var choose: () -> Void = {}
+
+    private static let columns = 4
 
     var body: some View {
-        HStack(spacing: 0) {
-            speedCell
-            ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
-                Divider().frame(height: 34)
-                cell
+        let shown: [MapTelemetryCell] = [speedCell] + (chosenCells ?? cells)
+        VStack(spacing: 8) {
+            ForEach(Array(stride(from: 0, to: shown.count, by: Self.columns)), id: \.self) { start in
+                HStack(spacing: 0) {
+                    ForEach(start..<min(start + Self.columns, shown.count), id: \.self) { index in
+                        if index > start { Divider().frame(height: 34) }
+                        shown[index]
+                    }
+                }
             }
         }
         .padding(.vertical, 10)
+        .padding(.horizontal, 4)
+        .overlay(alignment: .topTrailing) {
+            Image(systemName: "slider.horizontal.3")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(DriveTheme.muted)
+                .padding(6)
+                .accessibilityHidden(true)
+        }
         .retroMapCard(cornerRadius: 14)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: choose)
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("drive.mapReadings")
+        .accessibilityAction(named: "Choose readings", choose)
+    }
+
+    // MARK: Chosen readings
+
+    private var chosenCells: [MapTelemetryCell]? {
+        guard readings.chosen != nil else { return nil }
+        return readings.tiles(CarPlayCopySource.tileInputs(from: model), units: units)?.map { tile in
+            let hasValue = tile.gauge != nil
+            return MapTelemetryCell(
+                label: tile.title, value: tile.value, unit: tile.unit,
+                caption: hasValue && !tile.note.isEmpty ? tile.note : nil,
+                isStale: hasValue && isStale(tile.kind)
+            )
+        }
+    }
+
+    /// Dimmed when the car has stopped sending the signal behind it, like the
+    /// dashboard. The phone's own readings disappear instead.
+    private func isStale(_ kind: DriveCarPlayTile.Kind) -> Bool {
+        let signal: OBDReading
+        switch kind {
+        case .charge, .range, .weatherRange:
+            signal = model.layout == .powertrain ? .fuelLevelPercent : .displayedSocPercent
+        case .power, .flow: signal = .hvCurrentAmps
+        case .packTemp: signal = .packTempC
+        case .rpm: signal = .rpm
+        case .coolant: signal = .coolantC
+        case .fuel: signal = .fuelLevelPercent
+        case .moduleVolts: signal = .moduleVolts
+        case .ambient: signal = .ambientC
+        default: return false
+        }
+        return model.value(signal).freshness != .live
     }
 
     // MARK: Cells
 
-    private var speedCell: some View {
+    private var speedCell: MapTelemetryCell {
         let hero = model.heroSpeed
         return MapTelemetryCell(
             label: "Speed",
@@ -162,6 +217,8 @@ struct MapTelemetryCell: View {
                         .font(.system(size: 21, weight: .semibold, design: .monospaced))
                         .foregroundStyle(DriveTheme.text)
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                 }
                 if !unit.isEmpty {
                     Text(unit)
@@ -173,13 +230,17 @@ struct MapTelemetryCell: View {
                 .font(.system(size: 9, weight: .semibold))
                 .tracking(0.7)
                 .foregroundStyle(DriveTheme.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             if let caption {
                 Text(caption)
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(DriveTheme.accent)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
         }
+        .padding(.horizontal, 3)
         .frame(maxWidth: .infinity)
         .opacity(isStale ? 0.45 : 1)
         .accessibilityElement(children: .ignore)

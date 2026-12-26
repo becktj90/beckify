@@ -433,39 +433,43 @@ public enum DriveCarPlayTiles {
         )
         var built: [DriveCarPlayTile] = []
         for kind in DriveTilePlanner.orderedKinds(for: signals) {
-            let tile: DriveCarPlayTile
-            switch kind {
-            case .speed: tile = speed(input, units: units)
-            case .diminishingReturn: tile = diminishingReturnPhoneFirst(input, units: units)
-            case .pace: tile = pacePhoneFirst(input, units: units)
-            case .zeroToSixty: tile = zeroToSixty(input)
-            case .cabinAir: tile = cabinAir(input)
-            case .gForce: tile = gForcePhoneFirst(input)
-            case .trip: tile = tripTile(input, units: units)
-            case .heading: tile = heading(input)
-            case .grade: tile = gradePhoneFirst(input)
-            case .altitude: tile = altitude(input, units: units)
-            case .bestRangeSpeed: tile = bestRangeSpeed(input, units: units)
-            case .range: tile = range(input, units: units)
-            case .weatherRange: tile = weatherRange(input, units: units)
-            case .efficiency: tile = efficiency(input, units: units)
-            case .charge: tile = charge(input)
-            case .power: tile = power(input, units: units)
-            case .flow: tile = regenRing(input)
-            case .packTemp: tile = packTemp(input, units: units)
-            case .rpm: tile = rpm(input)
-            case .coolant: tile = coolant(input, units: units)
-            case .fuel: tile = fuel(input, units: units)
-            case .moduleVolts: tile = moduleVolts(input)
-            case .ambient: tile = ambient(input, units: units)
-            case .skill: tile = skill(input)
-            }
+            let tile = phoneFirstTile(kind, input, units: units)
             // Availability rule: a missing value drops the tile entirely.
             // A weather range with a stated reason stays, so the gauge says what is missing.
             guard tile.value != missing || (kind == .weatherRange && input.weatherRangeHint != nil) else { continue }
             built.append(tile)
         }
         return built.map { detailed($0, input, units: units) }
+    }
+
+    /// One reading as its card, "—" when there is no value.
+    static func phoneFirstTile(_ kind: DriveCarPlayTile.Kind, _ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
+        switch kind {
+        case .speed: return speed(input, units: units)
+        case .diminishingReturn: return diminishingReturnPhoneFirst(input, units: units)
+        case .pace: return pacePhoneFirst(input, units: units)
+        case .zeroToSixty: return zeroToSixty(input)
+        case .cabinAir: return cabinAir(input)
+        case .gForce: return gForcePhoneFirst(input)
+        case .trip: return tripTile(input, units: units)
+        case .heading: return heading(input)
+        case .grade: return gradePhoneFirst(input)
+        case .altitude: return altitude(input, units: units)
+        case .bestRangeSpeed: return bestRangeSpeed(input, units: units)
+        case .range: return range(input, units: units)
+        case .weatherRange: return weatherRange(input, units: units)
+        case .efficiency: return efficiency(input, units: units)
+        case .charge: return charge(input)
+        case .power: return power(input, units: units)
+        case .flow: return regenRing(input)
+        case .packTemp: return packTemp(input, units: units)
+        case .rpm: return rpm(input)
+        case .coolant: return coolant(input, units: units)
+        case .fuel: return fuel(input, units: units)
+        case .moduleVolts: return moduleVolts(input)
+        case .ambient: return ambient(input, units: units)
+        case .skill: return skill(input)
+        }
     }
 
     /// Minutes saved per 100 units by going +10 faster, in display units.
