@@ -350,6 +350,52 @@ final class DriveCarPlayTileMathTests: XCTestCase {
         XCTAssertEqual(DriveCarPlayTiles.skill(input).note, "Reckless")
     }
 
+    func testWeatherRangeSaysWhyItIsNotRead() {
+        var input = boltDriving()
+        input.weatherRangeMiles = nil
+        XCTAssertEqual(DriveCarPlayTiles.weatherRange(input, units: us).note, "Not read")
+        input.weatherRangeHint = "Allow location"
+        let tile = DriveCarPlayTiles.weatherRange(input, units: us)
+        XCTAssertEqual(tile.note, "Allow location")
+        XCTAssertNil(tile.gauge)
+        XCTAssertEqual(tile.value, "—")
+    }
+
+    func testPhoneFirstKeepsWeatherTileWithAReason() {
+        var input = boltDriving()
+        input.weatherRangeMiles = nil
+        XCTAssertNil(DriveCarPlayTiles.makePhoneFirst(input, units: us).first { $0.kind == .weatherRange })
+        input.weatherRangeHint = "Allow location"
+        let tile = DriveCarPlayTiles.makePhoneFirst(input, units: us).first { $0.kind == .weatherRange }
+        XCTAssertEqual(tile?.note, "Allow location")
+        input.weatherRangeMiles = 150
+        input.weatherRangeHint = nil
+        XCTAssertEqual(DriveCarPlayTiles.makePhoneFirst(input, units: us).first { $0.kind == .weatherRange }?.value, "150")
+    }
+
+    func testWeatherRangeFromCarTemperatureSaysTempOnly() {
+        var input = boltDriving()
+        input.weatherRangeMiles = 140
+        XCTAssertEqual(DriveCarPlayTiles.weatherRange(input, units: us).note, "est.")
+        input.weatherRangeTempOnly = true
+        let tile = DriveCarPlayTiles.weatherRange(input, units: us)
+        XCTAssertEqual(tile.note, "Temp only")
+        XCTAssertEqual(tile.value, "140")
+        XCTAssertTrue(tile.isEstimate)
+        // A hint is ignored once there is a value.
+        input.weatherRangeHint = "Offline"
+        XCTAssertEqual(DriveCarPlayTiles.weatherRange(input, units: us).note, "Temp only")
+    }
+
+    func testTemperatureAloneAdjustsRangeWithoutWind() {
+        // 20 °F is the AAA cold point: 41 % less range. No wind term without weather.
+        let cold = RangeWeatherModel.adjust(baseMiles: 200, celsius: (20 - 32) * 5 / 9, speedKph: 90, headwindMps: nil)
+        XCTAssertNotNil(cold)
+        XCTAssertNil(cold?.headwindFraction)
+        XCTAssertEqual(cold?.adjustedMiles ?? 0, 118, accuracy: 0.5)
+        XCTAssertNil(RangeWeatherModel.adjust(baseMiles: 200, celsius: nil, speedKph: 90, headwindMps: nil))
+    }
+
     func testHeadline() {
         XCTAssertEqual(DriveCarPlayTiles.headline(flow: .regen, link: "Live · Bolt EUV"), "REGEN · Live · Bolt EUV")
         XCTAssertEqual(DriveCarPlayTiles.headline(flow: nil, link: "Not connected"), "Not connected")

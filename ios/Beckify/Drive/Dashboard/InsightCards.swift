@@ -68,8 +68,8 @@ struct WeatherRangeCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let adjustment {
                     line("Planning base", value: miles(adjustment.baseMiles))
-                    if let temperature = adjustment.temperatureFraction, let weather = model.usableWeather {
-                        line("Temperature \(Int(units.temperature(fromCelsius: weather.temperatureC).rounded()))\(units.temperature.label)", value: percent(temperature))
+                    if let temperature = adjustment.temperatureFraction, let celsius = model.weatherCelsius {
+                        line("Temperature \(Int(units.temperature(fromCelsius: celsius).rounded()))\(units.temperature.label)", value: percent(temperature))
                     }
                     if let wind = adjustment.headwindFraction {
                         line(wind <= 0 ? "Headwind" : "Tailwind", value: percent(wind))
@@ -125,6 +125,9 @@ struct WeatherRangeCard: View {
             return model.planningRangeMiles == nil
                 ? "Needs displayed charge plus pack kWh and Wh/mi you type. \(source)"
                 : source
+        }
+        if model.weatherAdjustmentIsTempOnly {
+            return "\(source) Using the car's outside-air temperature only; wind is left out until weather loads. Temperature from AAA 2019 cold/hot tests."
         }
         return "\(source) Temperature from AAA 2019 cold/hot tests; wind from drag 0.308 and an assumed 2.4 m² frontal area. Your Wh/mi is treated as mild, still-air driving."
     }
