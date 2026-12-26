@@ -56,6 +56,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var summaryTemplate: CPListTemplate?
     private var readingsTemplate: CPListTemplate?
     private var detailsTemplate: CPListTemplate?
+    private var carTemplate: CPListTemplate?
+    private var carStep = CarPlayVehiclePicker.Step.home
+    /// The choice the Car tab last showed; the phone can change it too.
+    private var carShown: VehicleSelection?
     /// Per-tile detail screen (iOS 26 card row) and which tile it opened on.
     private var gaugeTemplate: CPListTemplate?
     private var gaugeFocus: DriveCarPlayTile.Kind?
@@ -97,6 +101,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         summaryTemplate = nil
         readingsTemplate = nil
         detailsTemplate = nil
+        carTemplate = nil
+        carStep = .home
         gaugeTemplate = nil
         gaugeFocus = nil
         clock = CarPlayPublishClock()
@@ -160,7 +166,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             list.tabTitle = "Readings"
             list.tabImage = UIImage(systemName: "list.bullet")
             readingsTemplate = list
-            let tabs = CPTabBarTemplate(templates: [home, list])
+            let car = CPListTemplate(title: "Car", sections: carSections())
+            car.tabTitle = "Car"
+            car.tabImage = UIImage(systemName: "car.fill")
+            carTemplate = car
+            let tabs = CPTabBarTemplate(templates: Array([home, list, car].prefix(Int(CPTabBarTemplate.maximumTabCount))))
             interfaceController.setRootTemplate(tabs, animated: false) { _, _ in }
             return
         }
@@ -174,6 +184,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         }
         #endif
         readingsTemplate?.updateSections(sections)
+        if carShown != VehicleSelectionStore.shared.selection {
+            carTemplate?.updateSections(carSections())
+        }
     }
 
     private func updateDetail(_ snapshot: CarPlaySnapshot) {
@@ -388,6 +401,48 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
     #endif
 
+    // MARK: Car
+
+    /// The Car tab at its current step. It changes in place rather than
+    /// opening screens, because CarPlay limits how many an app may stack.
+    private func carSections() -> [CPListSection] {
+        let store = VehicleSelectionStore.shared
+        carShown = store.selection
+        let rows = CarPlayVehiclePicker.rows(
+            carStep, current: store.selection, recents: store.recents, limit: Int(CPListTemplate.maximumItemCount)
+        )
+        return [CPListSection(items: rows.map(carItem))]
+    }
+
+    private func carItem(_ row: CarPlayVehiclePicker.Row) -> CPListItem {
+        let item = CPListItem(
+            text: row.title,
+            detailText: row.detail.isEmpty ? nil : row.detail,
+            image: UIImage(systemName: row.isCurrent ? "checkmark.circle.fill" : row.symbol)?
+                .withTintColor(UIColor(DriveTheme.accent), renderingMode: .alwaysOriginal)
+        )
+        guard let action = row.action else { return item }
+        if case .open = action, row.title != "Back" { item.accessoryType = .disclosureIndicator }
+        item.handler = { [weak self] _, completion in
+            self?.carTapped(action)
+            completion()
+        }
+        return item
+    }
+
+    private func carTapped(_ action: CarPlayVehiclePicker.Action) {
+        switch action {
+        case .open(let step):
+            carStep = step
+        case .choose(let selection):
+            DashboardModel.shared.choose(selection)
+            carStep = .home
+            // The other tabs are still showing the last car's figures.
+            publish(force: true)
+        }
+        carTemplate?.updateSections(carSections())
+    }
+
     // MARK: Readings
 
     /// Reading rows that fit after `usedItems` items and `usedSections` sections
@@ -596,7 +651,8 @@ enum CarPlayCopySource {
             flow: model.flow,
             speedKph: speed?.kph,
             speedSource: speed?.source.rawValue,
-            rangeMiles: model.planningRangeMiles,
+            // Charge when the car reports it, else fuel.
+            rangeMiles: model.planningRangeMiles ?? model.fuelRangeMiles,
             weatherRangeMiles: model.weatherAdjustment?.adjustedMiles,
             // Same figure range uses: typed, else measured this trip, else the profile default.
             whPerMile: model.effectivePlanning.inputs.whPerMile,
@@ -617,7 +673,10 @@ enum CarPlayCopySource {
             netKWh: energy.isEmpty ? nil : energy.netKWh,
             regenScore: model.insights.regen.score,
             motorTempC: model.value(.motorTempC).value,
-            planningUsesDefaults: model.planningRangeMiles != nil && model.effectivePlanning.usesDefaults,
+            // Fuel range always rests on the chosen vehicle's published figures.
+            planningUsesDefaults: model.planningRangeMiles != nil
+                ? model.effectivePlanning.usesDefaults
+                : model.fuelRangeMiles != nil,
             // Efficiency provenance on its own (Codex P2 on #552): the
             // best-range-speed tile calibrates from the Wh/mi whenever the
             // Wh/mi itself is typed or measured, even when the pack size

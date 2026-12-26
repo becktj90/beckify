@@ -68,6 +68,8 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
     /// custom), gated on the active profile in `pull()` — see
     /// `VehicleSelectionStore.planningDefaults(matching:)`.
     @Published private(set) var vehicleDefaults: DrivePlanning.Defaults?
+    /// The chosen vehicle's range on a full tank, miles; nil without a tank.
+    @Published private(set) var fullTankMiles: Double?
     @Published private(set) var now: Date
     @Published private(set) var trip = DriveTripStats()
     @Published private(set) var journal = DriveTripJournal()
@@ -121,6 +123,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         isScanning = session.isScanning
         planning = session.planning
         vehicleDefaults = VehicleSelectionStore.shared.planningDefaults(matching: session.profile)
+        fullTankMiles = VehicleSelectionStore.shared.fuelRangeMiles(matching: session.profile)
         journal = DriveTripJournal(data: defaults.data(forKey: Self.journalKey))
         capacityLog = CapacityLog.decoded(from: defaults.data(forKey: Self.capacityKey))
         now = Date()
@@ -219,6 +222,16 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
             profile = session.profile
         }
         vehicleDefaults = VehicleSelectionStore.shared.planningDefaults(matching: profile)
+        fullTankMiles = VehicleSelectionStore.shared.fuelRangeMiles(matching: profile)
+    }
+
+    /// Makes `selection` the car being driven, from the phone or CarPlay: the
+    /// saved choice, the OBD profile and the figures behind range and economy
+    /// change together.
+    func choose(_ selection: VehicleSelection) {
+        VehicleSelectionStore.shared.select(selection)
+        session?.select(profile: selection.obdProfile)
+        refreshVehicleSelection()
     }
 
     func obdSessionDidUpdate() {
@@ -389,12 +402,18 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         )
     }
 
+    /// Miles left on fuel, from the car's fuel level and the chosen vehicle's
+    /// published tank size and mpg.
+    var fuelRangeMiles: Double? {
+        DrivePlanning.fuelRangeMiles(fuelPercent: value(.fuelLevelPercent).value, fullTankMiles: fullTankMiles)
+    }
+
     /// Range if this trip's measured efficiency holds, against the planning figure.
-    /// The baseline is the typed figure (if valid) or the profile default, never the
+    /// The baseline is the typed figure (if valid), the chosen vehicle's or the profile default, never the
     /// measured one, so the band still shows before anything is typed.
     var rangeBandMiles: (low: Double, high: Double)? {
         let typedWh = planning.whPerMile.flatMap { $0 >= 50 && $0 <= 2000 ? $0 : nil }
-        let baselineWh = typedWh ?? DrivePlanning.defaults(for: profile)?.whPerMile
+        let baselineWh = typedWh ?? vehicleDefaults?.whPerMile ?? DrivePlanning.defaults(for: profile)?.whPerMile
         return DrivePlanning.rangeBandMiles(
             socPercent: value(.displayedSocPercent).value,
             usableKWh: effectivePackKWh,
@@ -462,6 +481,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         update(\.isScanning, session.isScanning)
         update(\.planning, session.planning)
         update(\.vehicleDefaults, VehicleSelectionStore.shared.planningDefaults(matching: session.profile))
+        update(\.fullTankMiles, VehicleSelectionStore.shared.fuelRangeMiles(matching: session.profile))
         #if DEBUG
         update(\.rawReplies, session.rawReplies)
         #endif

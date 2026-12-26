@@ -114,12 +114,8 @@ struct VehicleSelectionSheet: View {
         customVehicle?.detailLine ?? "Enter any car's key figures yourself"
     }
 
-    /// One action applies the whole vehicle context: the persisted choice
-    /// and the session's telemetry profile move together.
     private func apply(_ selection: VehicleSelection) {
-        store.select(selection)
-        dashboard.session?.select(profile: selection.obdProfile)
-        dashboard.refreshVehicleSelection()
+        dashboard.choose(selection)
         dismiss()
     }
 }

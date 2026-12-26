@@ -243,6 +243,14 @@ public enum VehicleCatalog {
         all.filter { $0.powertrain == powertrain }
     }
 
+    /// Every make once, A to Z.
+    public static let makes: [String] = Set(all.map(\.make)).sorted()
+
+    /// One make's vehicles, A to Z by model.
+    public static func vehicles(make: String) -> [CatalogVehicle] {
+        all.filter { $0.make == make }.sorted { $0.model < $1.model }
+    }
+
     private static func ev(
         _ id: String, _ make: String, _ model: String, _ years: String,
         kWh: Double, whPerMile: Double, chargeKW: Double,
