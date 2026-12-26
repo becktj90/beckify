@@ -19,7 +19,7 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
 
     @Published private(set) var adapters: [DriveAdapter] = []
     @Published private(set) var linkTitle = "No adapter"
-    @Published private(set) var linkDetail = "Scan for an ELM327-class Bluetooth LE adapter. Nothing is uploaded."
+    @Published private(set) var linkDetail = "Scan for an ELM327-class Bluetooth LE adapter."
     @Published private(set) var carPlayLink = "No adapter"
     @Published private(set) var isScanning = false
     @Published private(set) var bluetoothDenied = false
@@ -313,7 +313,7 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
         case .unauthorized:
             bluetoothDenied = true
             linkTitle = "Bluetooth not allowed"
-            linkDetail = "Beckify Drive needs Bluetooth to talk to the adapter you choose. Readings stay on this phone."
+            linkDetail = "Beckify Drive needs Bluetooth to talk to the adapter you choose."
             carPlayLink = "Not allowed"
         case .poweredOff:
             bluetoothDenied = false
@@ -570,7 +570,7 @@ extension OBDBluetoothSession: CBCentralManagerDelegate {
             bluetoothDenied = false
             if connected == nil && !isScanning {
                 linkTitle = "No adapter"
-                linkDetail = "Scan for an ELM327-class Bluetooth LE adapter. Nothing is uploaded."
+                linkDetail = "Scan for an ELM327-class Bluetooth LE adapter."
                 carPlayLink = "No adapter"
             }
             restoreAdapterIfNeeded()

@@ -1,0 +1,8 @@
+// House Explorer charge sharing (BeckifyDrive target only).
+//
+// Leave this empty. Put the real key in Config/HouseExplorer.local.xcconfig,
+// which git ignores; see HouseExplorer.example.xcconfig. With no key the
+// feature is off and its setting is hidden.
+VEHICLE_INGEST_KEY =
+
+#include? "HouseExplorer.local.xcconfig"

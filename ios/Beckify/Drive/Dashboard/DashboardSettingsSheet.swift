@@ -69,6 +69,14 @@ struct DashboardSettingsSheet: View {
                     }
                 }
 
+                if HouseExplorerService.shared.isConfigured {
+                    Section {
+                        Toggle("Share charge level with House Explorer", isOn: $preferences.sharesChargeLevel)
+                    } footer: {
+                        Text("Sends only the Bolt's charge level, range and time to home.beckify.com.")
+                    }
+                }
+
                 ForEach(DashboardSection.sections(for: layout), id: \.self) { section in
                     Section(section.title) {
                         ForEach(preferences.layout.cards(in: section, for: layout, includeHidden: true), id: \.self) { card in

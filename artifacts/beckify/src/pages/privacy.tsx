@@ -219,7 +219,9 @@ export default function PrivacyPage() {
               <code className="font-mono text-[0.9em]">com.beckify.drive</code>) is a separate App Store
               product from Beckify Toolbox. It connects to a Bluetooth LE OBD-II adapter you choose and shows
               readings on the phone and, when Apple has enabled the CarPlay entitlement, on the CarPlay screen.
-              Vehicle readings, the last adapter, and planning numbers stay on the device. They are not uploaded.
+              Vehicle readings, the last adapter, and planning numbers stay on the device. They are not uploaded, except in private builds the owner sets up with a House
+              Explorer key: those can send a Bolt’s charge level, estimated range and reading time to
+              home.beckify.com, and a setting turns that off.
               It is an enthusiast design aid, not a certified diagnostic tool.
             </p>
           </section>

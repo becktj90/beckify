@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>VEHICLE_INGEST_KEY</key>
+	<string>$(VEHICLE_INGEST_KEY)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Beckify Drive uses your location while the app is open for GPS speed, altitude, heading, grade, the trip, and the G-force plot. For weather and air quality, it sends your location rounded to about 1 km to Open-Meteo, and in the US may send it to the National Weather Service for smoke alerts.</string>
 	<key>NSMotionUsageDescription</key>

@@ -5,7 +5,7 @@
 **Developer:** Trevor Beck  
 **Contact:** trevorjohnbeck@gmail.com  
 **Public URL:** https://beckify.com/privacy  
-**Last updated:** 23 December 2026 (optional trip summaries)
+**Last updated:** 26 December 2026 (optional charge sharing in owner builds)
 
 Beckify Drive is a separate app from Beckify Toolbox (`com.beckify.toolbox`). The public policy page covers both. This file is the Drive-specific text.
 
@@ -15,9 +15,9 @@ Beckify Drive connects to a Bluetooth Low Energy OBD-II adapter you choose (ELM3
 
 ## What leaves the device
 
-Nothing the app reads from the car is uploaded. There is no account, no analytics SDK, no advertising identifier, and no cloud OBD log.
+Nothing the app reads from the car is uploaded, with one exception that exists only in builds the owner sets up with a private key (House Explorer, below). There is no account, no analytics SDK, no advertising identifier, and no cloud OBD log.
 
-The one network request is a weather lookup (below). It carries a location rounded to about 1 km and nothing else: no vehicle data and no identifier.
+The other network requests are the weather and air lookups (below). They carry a location rounded to about 1 km and nothing else: no vehicle data and no identifier.
 
 - No analytics or crash-reporting SDKs
 - No tracking
@@ -25,6 +25,12 @@ The one network request is a weather lookup (below). It carries a location round
 - The app does not load beckify.com in a web view
 
 Optional links you tap (https://beckify.com and `mailto:trevorjohnbeck@gmail.com`) open in the system browser or mail app.
+
+## House Explorer (owner builds only)
+
+A build made with a House Explorer key has a setting, **Share charge level with House Explorer**, which is on by default. While it is on and a Bolt profile is connected, the app sends the battery charge level, the estimated range and the time the reading arrived from the car to `home.beckify.com`, over HTTPS. It does this at most every 15 minutes during a drive, and again when the car stops answering. It sends no location, trip data, VIN or adapter identifier. Like any web request, it reaches the server with your IP address. Turn the setting off and nothing is sent.
+
+A build without a key has no such setting and never makes this request.
 
 ## Bluetooth
 
@@ -42,7 +48,7 @@ Stored on this device only (`UserDefaults`):
 
 Deleting the app removes that store, subject to device backup. The adapter identifier is not sent to Beckify.
 
-`bluetooth-central` background mode keeps the session alive while CarPlay is on screen and the phone is locked. Those bytes still stay on the device.
+`bluetooth-central` background mode keeps the session alive while CarPlay is on screen and the phone is locked. Those bytes stay on the device, apart from the charge sharing described above.
 
 ## Saved trips
 
@@ -72,7 +78,7 @@ The phone battery card reads the battery level the system already shows. It is n
 
 ## Vehicle data
 
-Speed, temperatures, state of charge, current, and the other PIDs are processed on device to draw the gauges. They are not a diagnostic report and they are not sold or shared.
+Speed, temperatures, state of charge, current, and the other PIDs are processed on device to draw the gauges. Apart from the charge sharing described above, they stay on the device. They are not a diagnostic report and they are not sold or shared.
 
 Planning range uses a pack size and Wh/mi you enter. Those numbers are assumptions, not a reading from GM. Power, torque, efficiency, regen score, trip energy, and weather-adjusted range are on-device estimates, labeled "est." in the app.
 
