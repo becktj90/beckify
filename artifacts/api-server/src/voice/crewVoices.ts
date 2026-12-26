@@ -29,6 +29,7 @@ export type CrewVoiceKey =
   | "millennial"
   | "genX"
   | "genAlpha"
+  | "rayDelgado"
   | "cassianVale";
 
 export type VoiceEngineLang = "en-us" | "en-gb" | "es" | "fr";
@@ -183,6 +184,13 @@ export const CREW_VOICE_PROFILES: Readonly<Record<CrewVoiceKey, CrewVoiceProfile
     lang: "en-us",
     brief: "Jaxon, Gen Alpha: bright, quick, very young voice. Slang is in the words, not the voice.",
   },
+  rayDelgado: {
+    voices: [["am_santa", 0.55], ["am_michael", 0.45]],
+    speed: 0.93,
+    pitchSemitones: -0.8,
+    lang: "en-us",
+    brief: "Ray Delgado, 68, Cuban-American retired master electrician from Ybor City, Tampa: warm, unhurried, expressive older man.",
+  },
   cassianVale: {
     voices: [["bm_george", 0.6], ["bm_fable", 0.4]],
     speed: 0.95,
@@ -215,6 +223,7 @@ export const LEGACY_CREW_VOICE_IDS: Readonly<Record<string, CrewVoiceKey>> = {
   bIHbv24MWmeRgasZH58o: "millennial",
   CwhRBWXzGAHq8TQ4Fs17: "genX",
   TX3LPaxmHKxFdv7VOQHJ: "genAlpha",
+  DESKFuIe2uBJLpPcYIAH: "rayDelgado",
 };
 
 const KEYS = new Set<string>(Object.keys(CREW_VOICE_PROFILES));
