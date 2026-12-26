@@ -61,7 +61,7 @@ struct MapSurfaceView: UIViewRepresentable {
         if map.userTrackingMode != desiredTracking {
             map.userTrackingMode = desiredTracking
         }
-        context.coordinator.syncOverlays(on: map, routeLines: routeLines, destination: destination)
+        context.coordinator.syncOverlays(on: map, routeLines: routeLines, destination: destination, framesRoute: !followsUser)
     }
 
     final class Coordinator: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
@@ -84,7 +84,7 @@ struct MapSurfaceView: UIViewRepresentable {
             true
         }
 
-        func syncOverlays(on map: MKMapView, routeLines: [MapRouteLine], destination: CLLocationCoordinate2D?) {
+        func syncOverlays(on map: MKMapView, routeLines: [MapRouteLine], destination: CLLocationCoordinate2D?, framesRoute: Bool) {
             let signature = routeLines.map {
                 "\($0.id):\($0.isSelected):\($0.revision):\($0.polyline.pointCount):\($0.polyline.boundingMapRect.origin.x):\($0.polyline.boundingMapRect.origin.y)"
             }.joined(separator: ",")
@@ -110,8 +110,9 @@ struct MapSurfaceView: UIViewRepresentable {
                 destinationAnnotation = pin
             }
 
-            // Frame the selected route (or the only route) when routes change.
-            if let selected = routeLines.first(where: { $0.isSelected }) ?? routeLines.first {
+            // Frame the selected route (or the only route) when routes change,
+            // but not while guiding: a re-route must not zoom out mid-drive.
+            if framesRoute, let selected = routeLines.first(where: { $0.isSelected }) ?? routeLines.first {
                 map.setVisibleMapRect(
                     selected.polyline.boundingMapRect,
                     edgePadding: UIEdgeInsets(top: 90, left: 40, bottom: 190, right: 40),

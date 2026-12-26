@@ -8,6 +8,19 @@ struct BeckifyApp: App {
     @StateObject private var favorites = FavoritesStore()
     @AppStorage(AppLanguage.storageKey) private var languageRaw = AppLanguage.system.rawValue
 
+    init() {
+        VoiceGuidance.onSpeakingChange = { speaking in
+            // Prompts are started and finished on the main thread.
+            MainActor.assumeIsolated {
+                if speaking {
+                    MicrophoneSpectrumCenter.shared.suspendForTone()
+                } else {
+                    MicrophoneSpectrumCenter.shared.resumeAfterTone()
+                }
+            }
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             LaunchSplashContainer {

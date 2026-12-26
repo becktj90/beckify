@@ -53,6 +53,8 @@
 		BED100000000000000000017 /* InsightCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000056 /* InsightCards.swift */; };
 		BED100000000000000000018 /* PhoneSensorStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF0000000000000000003D /* PhoneSensorStore.swift */; };
 		BED100000000000000000019 /* WeatherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000057 /* WeatherService.swift */; };
+		AC71A1000000000000000001 /* ActiveWhileVisible.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC71A1000000000000000003 /* ActiveWhileVisible.swift */; };
+		AC71A1000000000000000002 /* ActiveWhileVisible.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC71A1000000000000000003 /* ActiveWhileVisible.swift */; };
 		CA81A1000000000000000001 /* CabinAirService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA81A1000000000000000003 /* CabinAirService.swift */; };
 		BED100000000000000000020 /* DriveTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000003 /* DriveTheme.swift */; };
 		BED100000000000000000021 /* OBDBluetoothSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000004 /* OBDBluetoothSession.swift */; };
@@ -368,6 +370,7 @@
 		BDCF000000000000000009A2 /* GaugeLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GaugeLayout.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000056 /* InsightCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightCards.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000057 /* WeatherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherService.swift; sourceTree = "<group>"; };
+		AC71A1000000000000000003 /* ActiveWhileVisible.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveWhileVisible.swift; sourceTree = "<group>"; };
 		CA81A1000000000000000003 /* CabinAirService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CabinAirService.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000003 /* DriveTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveTheme.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000004 /* OBDBluetoothSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OBDBluetoothSession.swift; sourceTree = "<group>"; };
@@ -501,6 +504,7 @@
 				BDCF00000000000000000043 /* Map */,
 				CA81A1000000000000000101 /* VoicePacks */,
 				BDCF00000000000000000003 /* DriveTheme.swift */,
+				AC71A1000000000000000003 /* ActiveWhileVisible.swift */,
 				BDCF00000000000000000004 /* OBDBluetoothSession.swift */,
 				BDCF00000000000000000005 /* CarPlayDriveScene.swift */,
 				BDCF000000000000000000A0 /* CarPlayGaugeTiles.swift */,
@@ -978,6 +982,7 @@
 				BED100000000000000000017 /* InsightCards.swift in Sources */,
 				BED100000000000000000018 /* PhoneSensorStore.swift in Sources */,
 				BED100000000000000000019 /* WeatherService.swift in Sources */,
+				AC71A1000000000000000001 /* ActiveWhileVisible.swift in Sources */,
 				CA81A1000000000000000001 /* CabinAirService.swift in Sources */,
 				BED100000000000000000020 /* DriveTheme.swift in Sources */,
 				BED100000000000000000021 /* OBDBluetoothSession.swift in Sources */,
@@ -1030,6 +1035,7 @@
 				BDCF000000000000000009A1 /* GaugeLayout.swift in Sources */,
 				BDCF00000000000000000052 /* InsightCards.swift in Sources */,
 				BDCF00000000000000000053 /* WeatherService.swift in Sources */,
+				AC71A1000000000000000002 /* ActiveWhileVisible.swift in Sources */,
 				CA81A1000000000000000002 /* CabinAirService.swift in Sources */,
 				BDCF000000000000000000C4 /* DriveMapView.swift in Sources */,
 				BDCF000000000000000000C9 /* DriveMapModel.swift in Sources */,

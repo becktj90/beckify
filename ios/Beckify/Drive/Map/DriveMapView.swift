@@ -36,7 +36,6 @@ private struct DriveMapContent: View {
 
     @StateObject private var mapModel: DriveMapModel
     @State private var showingVehiclePicker = false
-    @Environment(\.scenePhase) private var scenePhase
 
     init(
         model: DashboardModel,
@@ -106,22 +105,12 @@ private struct DriveMapContent: View {
             }
         }
         .onAppear {
-            model.attach(.phoneMap)
             mapModel.connect(to: model)
             mapModel.units = preferences.units
         }
-        .onDisappear { model.detach(.phoneMap) }
+        .activeWhileVisible { model.attach(.phoneMap) } stop: { model.detach(.phoneMap) }
         .onChange(of: preferences.units) { _, units in
             mapModel.units = units
-        }
-        .onChange(of: scenePhase) { _, phase in
-            // Not on .inactive: a call banner or Control Center would stop
-            // the sensors with the map still in view.
-            if phase == .active {
-                model.attach(.phoneMap)
-            } else if phase == .background {
-                model.detach(.phoneMap)
-            }
         }
         .sheet(isPresented: $mapModel.showingSearch) {
             MapSearchSheet(model: mapModel)
@@ -132,7 +121,7 @@ private struct DriveMapContent: View {
         .sheet(isPresented: $mapModel.showingSteps) {
             MapStepsSheet(model: mapModel, units: preferences.units)
         }
-        .alert("No route found", isPresented: Binding(
+        .alert(mapModel.routeErrorTitle, isPresented: Binding(
             get: { mapModel.routeError != nil },
             set: { if !$0 { mapModel.routeError = nil } }
         )) {

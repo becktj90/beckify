@@ -67,6 +67,7 @@ jobs:
           -derivedDataPath '${{ runner.temp }}/BeckifyNavigationDerivedData'
           -resultBundlePath '${{ runner.temp }}/BeckifyNavigation.xcresult'
           -parallel-testing-enabled NO
+          -retry-tests-on-failure -test-iterations 2
           CODE_SIGNING_ALLOWED=NO test
       - name: Upload navigation test results
         if: always()

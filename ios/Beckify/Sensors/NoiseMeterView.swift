@@ -3,7 +3,6 @@ import BeckifyMath
 
 struct NoiseMeterView: View {
     @EnvironmentObject private var jobs: JobStore
-    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var spectrum = MicrophoneSpectrumCenter.shared
     @State private var micToken = UUID()
     @State private var peak = SoundLevel.silenceFloorDBFS
@@ -87,15 +86,7 @@ struct NoiseMeterView: View {
                 .frame(minHeight: Theme.touchTarget)
             SaveJobBar(jobName: $jobName, notes: $notes, canSave: spectrum.hasReading) { save() }
         }
-        .onAppear { retainMic() }
-        .onDisappear { spectrum.release(micToken) }
-        .onChange(of: scenePhase) { _, phase in
-            switch phase {
-            case .active: retainMic()
-            case .background: spectrum.release(micToken)
-            default: break
-            }
-        }
+        .activeWhileVisible { retainMic() } stop: { spectrum.release(micToken) }
         .onChange(of: spectrum.rmsDBFS) { _, db in
             if db > peak { peak = db }
             guard spectrum.hasReading else { return }

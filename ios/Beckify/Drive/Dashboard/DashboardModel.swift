@@ -186,6 +186,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
             observing = true
         }
         session.activate()
+        now = Date()
         pull()
         sensors.start()
         guard timer == nil else { return }
@@ -433,6 +434,10 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
 
     // MARK: Private
 
+    private func update<Value: Equatable>(_ path: ReferenceWritableKeyPath<DashboardModel, Value>, _ value: Value) {
+        if self[keyPath: path] != value { self[keyPath: path] = value }
+    }
+
     private func pull() {
         guard let session else { return }
         if session.profile != profile {
@@ -442,19 +447,23 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
             tripSource = nil
             insights = DriveInsights(spec: session.profile.spec)
         }
-        // Samples are stamped when they arrive; keep `now` current so a fresh
-        // reply never reads as a future timestamp (which freshness rejects).
-        now = Date()
-        profile = session.profile
-        book = session.book
-        linkTitle = session.linkTitle
-        linkDetail = session.linkDetail
-        carPlayLink = session.carPlayLink
-        isScanning = session.isScanning
-        planning = session.planning
-        vehicleDefaults = VehicleSelectionStore.shared.planningDefaults(matching: session.profile)
+        // This runs for every adapter reply, several times a second. Assign only
+        // what changed so an unchanged reply does not redraw every card.
+        update(\.profile, session.profile)
+        if session.book != book {
+            // Samples are stamped when they arrive; keep `now` current so a fresh
+            // reply never reads as a future timestamp (which freshness rejects).
+            now = Date()
+            book = session.book
+        }
+        update(\.linkTitle, session.linkTitle)
+        update(\.linkDetail, session.linkDetail)
+        update(\.carPlayLink, session.carPlayLink)
+        update(\.isScanning, session.isScanning)
+        update(\.planning, session.planning)
+        update(\.vehicleDefaults, VehicleSelectionStore.shared.planningDefaults(matching: session.profile))
         #if DEBUG
-        rawReplies = session.rawReplies
+        update(\.rawReplies, session.rawReplies)
         #endif
         var next = histories
         for reading in OBDReading.allCases {
@@ -464,7 +473,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
             buffer.append(sample.value, at: sample.at)
             next[reading] = buffer
         }
-        histories = next
+        update(\.histories, next)
         // Peaks follow PID replies so the hero gauges rescale as soon as a value lands.
         var updated = insights
         if let powerKW { updated.peakPowerKW = max(updated.peakPowerKW, abs(powerKW)) }

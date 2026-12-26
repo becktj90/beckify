@@ -32,7 +32,6 @@ private struct DashboardContent: View {
     #if DEBUG
     @State private var showInspector = false
     #endif
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack {
@@ -152,16 +151,7 @@ private struct DashboardContent: View {
             }
             #endif
         }
-        .onAppear { model.attach(.phone) }
-        .onDisappear { model.detach(.phone) }
-        .onChange(of: scenePhase) { _, phase in
-            // CarPlay keeps the model running on its own while the phone is locked.
-            if phase == .active {
-                model.attach(.phone)
-            } else if phase == .background {
-                model.detach(.phone)
-            }
-        }
+        .activeWhileVisible { model.attach(.phone) } stop: { model.detach(.phone) }
     }
 
     private var linkPill: some View {

@@ -111,7 +111,6 @@ final class CoupledVibrationModel: ObservableObject {
 
 struct CoupledVibrationView: View {
     @EnvironmentObject private var jobs: JobStore
-    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var model = CoupledVibrationModel()
     @StoredInput(.coupledVibration, "jobName", default: "Coupled vibration") private var jobName
     @State private var notes = ""
@@ -221,15 +220,7 @@ struct CoupledVibrationView: View {
             .frame(minHeight: Theme.touchTarget)
             SaveJobBar(jobName: $jobName, notes: $notes, canSave: model.hasReading) { save() }
         }
-        .onAppear { model.start() }
-        .onDisappear { model.stop() }
-        .onChange(of: scenePhase) { _, phase in
-            switch phase {
-            case .active: model.start()
-            case .background: model.stop()
-            default: break
-            }
-        }
+        .activeWhileVisible { model.start() } stop: { model.stop() }
     }
 
     private var vibrationReadouts: [String] {

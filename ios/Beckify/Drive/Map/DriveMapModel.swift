@@ -56,6 +56,7 @@ final class DriveMapModel: ObservableObject {
     @Published private(set) var destinationName: String?
     @Published private(set) var isRouting = false
     @Published var routeError: String?
+    private(set) var routeErrorTitle = "No route found"
     private var destinationItem: MKMapItem?
     private var currentCoordinate: DriveGeoPoint?
     /// Bumped on every successful route calculation so the map redraws even
@@ -265,6 +266,9 @@ final class DriveMapModel: ObservableObject {
         let generation = searchGeneration
         searchTask?.cancel()
         activeSearch?.cancel()
+        // Show progress from the tap, not only once the place is resolved.
+        routingTask?.cancel()
+        isRouting = true
         let request = MKLocalSearch.Request(completion: completion)
         let search = MKLocalSearch(request: request)
         activeSearch = search
@@ -273,18 +277,24 @@ final class DriveMapModel: ObservableObject {
                 let response = try await search.start()
                 guard let self, generation == self.searchGeneration, !Task.isCancelled else { return }
                 guard let item = response.mapItems.first else {
-                    self.routeError = "That place could not be found."
+                    self.fail("Place not found", "That place could not be found.")
                     return
                 }
                 self.setDestination(item)
             } catch {
                 guard let self, generation == self.searchGeneration, !Task.isCancelled else { return }
-                self.routeError = "Search failed. Check your connection and try again."
+                self.fail("Search failed", "Check your connection and try again.")
             }
         }
     }
 
     // MARK: Routing
+
+    private func fail(_ title: String, _ message: String) {
+        isRouting = false
+        routeErrorTitle = title
+        routeError = message
+    }
 
     private func setDestination(_ item: MKMapItem) {
         destinationItem = item
@@ -305,6 +315,9 @@ final class DriveMapModel: ObservableObject {
                 let built = response.routes.enumerated().map { index, route in
                     MapRoute(id: index, route: route, plan: Self.plan(for: route))
                 }
+                // Hold the route overview: while following, the next GPS fix
+                // would zoom straight back to the driver.
+                self.followsUser = false
                 self.routes = built
                 self.selectedRouteID = built.first?.id
                 self.routeRevision += 1
@@ -312,9 +325,12 @@ final class DriveMapModel: ObservableObject {
                 if self.phase == .browsing { self.phase = .planning }
             } catch {
                 if Task.isCancelled { return }
-                self.isRouting = false
                 self.routes = []
-                self.routeError = "No route could be calculated. Check your connection and try again."
+                if let access = self.dashboard?.sensors.locationAccess, access != .allowed {
+                    self.fail("Location needed", "Routes start from where you are. Allow location for this app, then try again.")
+                } else {
+                    self.fail("No route found", "No route could be calculated. Check your connection and try again.")
+                }
                 if self.phase == .planning { self.phase = .browsing }
             }
         }
@@ -487,6 +503,7 @@ final class DriveMapModel: ObservableObject {
         isRerouting = false
         isRouting = false
         routeRevision += 1
+        followsUser = true
         voice.stop()
         phase = .browsing
     }

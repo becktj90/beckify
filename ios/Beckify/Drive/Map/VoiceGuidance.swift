@@ -48,7 +48,10 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
     private var playerAttached = false
-    private var sessionConfigured = false
+    /// Lets the app pause its microphone meters while a prompt plays. They
+    /// record without output, which would make the prompt silent.
+    static var onSpeakingChange: ((Bool) -> Void)?
+    private var holdsAudio = false
     private var current: Job?
     private var waiting: [Job] = []
     /// Changes whenever a step starts or is abandoned, so late callbacks are ignored.
@@ -304,14 +307,22 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
 
     private func configureSessionIfNeeded() {
         let session = AVAudioSession.sharedInstance()
-        if !sessionConfigured {
-            sessionConfigured = true
+        if !holdsAudio {
+            holdsAudio = true
+            Self.onSpeakingChange?(true)
+        }
+        // Checked for every prompt: other tools change the shared session.
+        // A live conversation (.playAndRecord) can already play the prompt.
+        if session.category != .playAndRecord, session.category != .playback || session.mode != .voicePrompt {
             try? session.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers])
         }
         try? session.setActive(true)
     }
 
     private func deactivateSession() {
+        guard holdsAudio else { return }
+        holdsAudio = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        Self.onSpeakingChange?(false)
     }
 }

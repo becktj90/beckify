@@ -75,7 +75,10 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
     private var support = OBDSupportMap()
     private var timeout: DispatchWorkItem?
     private var missedReplies = 0
-    private var retryConnect = false
+    private var reconnect = OBDReconnectPolicy()
+    private var pendingReconnect: DispatchWorkItem?
+    /// When the car last answered with a reading, or when polling began.
+    private var lastReadingAt: Date?
     private let observers = NSHashTable<AnyObject>.weakObjects()
 
     private enum Key {
@@ -134,7 +137,16 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
         super.init()
     }
 
+    /// Starts Bluetooth, or reopens the remembered adapter if the link was lost.
     func activate() {
+        if central == nil {
+            startCentral()
+        } else {
+            restoreAdapterIfNeeded()
+        }
+    }
+
+    private func startCentral() {
         guard central == nil else { return }
         central = CBCentralManager(delegate: self, queue: .main)
     }
@@ -148,7 +160,7 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
     }
 
     func startScan() {
-        activate()
+        startCentral()
         bluetoothDenied = false
         guard let central else { return }
         guard central.state == .poweredOn else {
@@ -172,9 +184,20 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
     }
 
     func connect(id: UUID) {
+        guard peripherals[id] != nil else { return }
+        reconnect.driverConnected()
+        open(id: id)
+    }
+
+    private func open(id: UUID) {
         guard let central, let peripheral = peripherals[id] else { return }
         stopScan()
-        retryConnect = false
+        let previous = connected
+        resetIO()
+        // Leave the old adapter, or its replies would mix with the new one's.
+        if let previous, previous.identifier != id {
+            central.cancelPeripheralConnection(previous)
+        }
         connected = peripheral
         peripheral.delegate = self
         linkTitle = "Connecting"
@@ -185,9 +208,11 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
     }
 
     func disconnect() {
-        retryConnect = true
-        if let connected, let central {
-            central.cancelPeripheralConnection(connected)
+        reconnect.driverDisconnected()
+        let previous = connected
+        connected = nil
+        if let previous, let central {
+            central.cancelPeripheralConnection(previous)
         }
         tearDownIO(message: "Disconnected.", carPlay: "No adapter")
     }
@@ -312,6 +337,7 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
         buffer = ""
         inflight = nil
         missedReplies = 0
+        lastReadingAt = Date()
         queue = OBDCommandPlan.initialization + OBDCommandPlan.supportQueries
         live = []
         liveIndex = 0
@@ -371,8 +397,18 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
             linkDetail = "The adapter answered too slowly or the ignition is off. Readings already shown stay until they expire."
             carPlayLink = "No data"
         }
+        noteIfCarWentQuiet()
         pump()
         notify()
+    }
+
+    /// The adapter can keep answering NO DATA from a powered port long after
+    /// the car is off, so "Live" also needs a recent reading.
+    private func noteIfCarWentQuiet() {
+        guard OBDLinkHealth.isQuiet(lastReadingAt: lastReadingAt, now: Date()), carPlayLink != "No data" else { return }
+        linkTitle = "No data"
+        linkDetail = "The adapter is connected but the car is not answering. Check that the ignition is on."
+        carPlayLink = "No data"
     }
 
     private func handle(command: String, reply: String) {
@@ -386,7 +422,7 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
         case .adapter:
             missedReplies = 0
         case .fault:
-            break
+            noteIfCarWentQuiet()
         case .support(let block, let data):
             missedReplies = 0
             support.record(block: block, data: data)
@@ -396,9 +432,10 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
                 linkTitle = "Live"
                 linkDetail = "On-device. A blank gauge was not read from the car."
                 carPlayLink = "Live · \(profile.title)"
-                retryConnect = false
+                reconnect.wentLive()
             }
             let stamp = Date()
+            lastReadingAt = stamp
             for (key, value) in values {
                 book.write(key, value: value, at: stamp)
                 if key == .speedKph {
@@ -406,7 +443,7 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
                 }
             }
         case .ignored:
-            break
+            noteIfCarWentQuiet()
         }
         notify()
     }
@@ -461,14 +498,7 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
     }
 
     private func tearDownIO(message: String, carPlay: String) {
-        timeout?.cancel()
-        inflight = nil
-        queue = []
-        live = []
-        buffer = ""
-        writeCharacteristic = nil
-        notifyCharacteristic = nil
-        connected = nil
+        releaseInvalidatedAdapter()
         linkTitle = "No adapter"
         linkDetail = message
         carPlayLink = carPlay
@@ -479,14 +509,44 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
     /// Holding on to the old one kept `restoreAdapterIfNeeded` from
     /// reconnecting when Bluetooth came back.
     private func releaseInvalidatedAdapter() {
+        resetIO()
+        connected = nil
+    }
+
+    private func resetIO() {
+        pendingReconnect?.cancel()
+        pendingReconnect = nil
         timeout?.cancel()
         inflight = nil
         queue = []
         live = []
         buffer = ""
+        pendingServices = 0
         writeCharacteristic = nil
         notifyCharacteristic = nil
-        connected = nil
+    }
+
+    private func isCurrent(_ peripheral: CBPeripheral) -> Bool {
+        connected?.identifier == peripheral.identifier
+    }
+
+    /// Reopens the link after a drop the driver did not ask for.
+    private func reconnectAfterDrop(_ peripheral: CBPeripheral, message: String) {
+        resetIO()
+        guard let delay = reconnect.delayAfterDrop() else {
+            tearDownIO(message: message, carPlay: "No adapter")
+            return
+        }
+        linkTitle = "Reconnecting"
+        linkDetail = message + " Trying again."
+        carPlayLink = "Connecting"
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, let central = self.central, central.state == .poweredOn, self.isCurrent(peripheral) else { return }
+            central.connect(peripheral, options: nil)
+        }
+        pendingReconnect = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+        notify()
     }
 
     private func rememberAdapter(_ id: UUID) {
@@ -494,12 +554,12 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
     }
 
     private func restoreAdapterIfNeeded() {
-        guard connected == nil, let central, central.state == .poweredOn else { return }
+        guard connected == nil, reconnect.allowsRestore, let central, central.state == .poweredOn else { return }
         guard let raw = defaults.string(forKey: Key.adapter), let id = UUID(uuidString: raw) else { return }
         let found = central.retrievePeripherals(withIdentifiers: [id])
         guard let peripheral = found.first else { return }
         peripherals[peripheral.identifier] = peripheral
-        connect(id: peripheral.identifier)
+        open(id: peripheral.identifier)
     }
 }
 
@@ -544,8 +604,11 @@ extension OBDBluetoothSession: CBCentralManagerDelegate {
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        guard isCurrent(peripheral) else {
+            central.cancelPeripheralConnection(peripheral)
+            return
+        }
         rememberAdapter(peripheral.identifier)
-        connected = peripheral
         peripheral.delegate = self
         linkTitle = "Connected"
         linkDetail = "Discovering the serial characteristic."
@@ -555,7 +618,8 @@ extension OBDBluetoothSession: CBCentralManagerDelegate {
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
-        tearDownIO(message: "Could not connect\(error.map { ": \($0.localizedDescription)" } ?? ".").", carPlay: "No adapter")
+        guard isCurrent(peripheral) else { return }
+        reconnectAfterDrop(peripheral, message: "Could not connect\(error.map { ": \($0.localizedDescription)" } ?? ".").")
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
@@ -565,26 +629,15 @@ extension OBDBluetoothSession: CBCentralManagerDelegate {
             releaseInvalidatedAdapter()
             return
         }
-        let shouldRetry = !retryConnect && error != nil
-        writeCharacteristic = nil
-        notifyCharacteristic = nil
-        inflight = nil
-        queue = []
-        live = []
-        if shouldRetry {
-            retryConnect = true
-            linkTitle = "Reconnecting"
-            carPlayLink = "Connecting"
-            central.connect(peripheral, options: nil)
-            notify()
-        } else {
-            tearDownIO(message: "Adapter disconnected.", carPlay: "No adapter")
-        }
+        // An adapter we already left, or the driver's own disconnect.
+        guard isCurrent(peripheral) else { return }
+        reconnectAfterDrop(peripheral, message: "The adapter dropped the connection.")
     }
 }
 
 extension OBDBluetoothSession: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
+        guard isCurrent(peripheral) else { return }
         let services = peripheral.services ?? []
         guard error == nil, !services.isEmpty else {
             linkTitle = "No services"
@@ -600,6 +653,7 @@ extension OBDBluetoothSession: CBPeripheralDelegate {
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        guard isCurrent(peripheral) else { return }
         pendingServices = max(0, pendingServices - 1)
         if pendingServices == 0 {
             finishDiscovery()
@@ -607,7 +661,7 @@ extension OBDBluetoothSession: CBPeripheralDelegate {
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
-        guard characteristic.uuid == notifyCharacteristic?.uuid else { return }
+        guard isCurrent(peripheral), characteristic.uuid == notifyCharacteristic?.uuid else { return }
         if error != nil || !characteristic.isNotifying {
             linkTitle = "Notify failed"
             linkDetail = "The adapter refused notifications, so replies cannot be read."
@@ -619,12 +673,15 @@ extension OBDBluetoothSession: CBPeripheralDelegate {
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-        guard error == nil, let data = characteristic.value else { return }
+        guard isCurrent(peripheral), error == nil, let data = characteristic.value else { return }
         let chunk = String(decoding: data, as: UTF8.self)
+        let command = inflight ?? ""
+        // An answer that arrives after its own timeout belongs to the request
+        // before this one. Drop it and keep waiting for ours.
         let replies = ELMReassembler.replies(in: &buffer, appending: chunk)
+            .filter { !OBDDecode.isLateReply($0, for: command) }
         guard !replies.isEmpty else { return }
         timeout?.cancel()
-        let command = inflight ?? ""
         inflight = nil
         for reply in replies {
             handle(command: command, reply: reply)

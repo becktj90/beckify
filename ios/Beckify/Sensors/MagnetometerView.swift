@@ -123,7 +123,6 @@ final class MagnetometerModel: ObservableObject {
 
 struct MagnetometerView: View {
     @EnvironmentObject private var jobs: JobStore
-    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var model = MagnetometerModel()
     @StoredInput(.magnetometer, "jobName", default: "Magnetic field") private var jobName
     @State private var notes = ""
@@ -235,15 +234,7 @@ struct MagnetometerView: View {
             }
             SaveJobBar(jobName: $jobName, notes: $notes, canSave: model.hasReading) { save() }
         }
-        .onAppear { model.start() }
-        .onDisappear { model.stop() }
-        .onChange(of: scenePhase) { _, phase in
-            switch phase {
-            case .active: model.start()
-            case .background: model.stop()
-            default: break
-            }
-        }
+        .activeWhileVisible { model.start() } stop: { model.stop() }
     }
 
     private var sticky: String? {

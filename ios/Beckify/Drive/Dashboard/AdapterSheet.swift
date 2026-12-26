@@ -127,7 +127,7 @@ struct DriveAdapterSheet: View {
             .padding(.vertical, 10)
             .background(DriveTheme.accent, in: Capsule())
             Spacer()
-            Button(session.carPlayLink == "No adapter" ? "Idle" : "Disconnect") {
+            Button("Disconnect") {
                 session.disconnect()
             }
             .foregroundStyle(DriveTheme.muted)
