@@ -1439,6 +1439,8 @@ public enum DriveCarPlayReadings {
                     load, throttle,
                 ]
             }
+            // From the fuel level and the chosen car's tank and mpg.
+            if input.rangeMiles != nil { car.append(row(T.range(input, units: units))) }
             car += [volts, outside]
             return [
                 DriveCarPlayReadingSection(header: "Car", rows: car),

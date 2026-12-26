@@ -58,6 +58,8 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
     }
 
     @Published private(set) var profile: VehicleProfile
+    /// False on a new install, until the driver says which car this is.
+    @Published private(set) var carIsChosen = true
     @Published private(set) var book: OBDReadingBook
     @Published private(set) var linkTitle: String
     @Published private(set) var linkDetail: String
@@ -68,6 +70,8 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
     /// custom), gated on the active profile in `pull()` — see
     /// `VehicleSelectionStore.planningDefaults(matching:)`.
     @Published private(set) var vehicleDefaults: DrivePlanning.Defaults?
+    /// The chosen vehicle's range on a full tank, miles; nil without a tank.
+    @Published private(set) var fullTankMiles: Double?
     @Published private(set) var now: Date
     @Published private(set) var trip = DriveTripStats()
     @Published private(set) var journal = DriveTripJournal()
@@ -114,6 +118,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         // reply never reads as a future timestamp (which freshness rejects).
         now = Date()
         profile = session.profile
+        carIsChosen = session.carIsChosen
         book = session.book
         linkTitle = session.linkTitle
         linkDetail = session.linkDetail
@@ -121,6 +126,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         isScanning = session.isScanning
         planning = session.planning
         vehicleDefaults = VehicleSelectionStore.shared.planningDefaults(matching: session.profile)
+        fullTankMiles = VehicleSelectionStore.shared.fuelRangeMiles(matching: session.profile)
         journal = DriveTripJournal(data: defaults.data(forKey: Self.journalKey))
         capacityLog = CapacityLog.decoded(from: defaults.data(forKey: Self.capacityKey))
         now = Date()
@@ -217,8 +223,29 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         if let session {
             planning = session.planning
             profile = session.profile
+            carIsChosen = session.carIsChosen
         }
         vehicleDefaults = VehicleSelectionStore.shared.planningDefaults(matching: profile)
+        fullTankMiles = VehicleSelectionStore.shared.fuelRangeMiles(matching: profile)
+    }
+
+    /// Makes `selection` the car being driven, from the phone or CarPlay: the
+    /// saved choice, the OBD profile and the figures behind range and economy
+    /// change together.
+    func choose(_ selection: VehicleSelection) {
+        VehicleSelectionStore.shared.select(selection)
+        session?.select(profile: selection.obdProfile)
+        refreshVehicleSelection()
+    }
+
+    /// The car as the phone names it: the chosen model, unless the adapter
+    /// sheet has since switched to a different kind of car. Nil before a choice.
+    var carName: String? {
+        guard carIsChosen else { return nil }
+        if session != nil, let selection = VehicleSelectionStore.shared.selection(matching: profile) {
+            return selection.displayName
+        }
+        return profile.title
     }
 
     func obdSessionDidUpdate() {
@@ -389,12 +416,18 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         )
     }
 
+    /// Miles left on fuel, from the car's fuel level and the chosen vehicle's
+    /// published tank size and mpg.
+    var fuelRangeMiles: Double? {
+        DrivePlanning.fuelRangeMiles(fuelPercent: value(.fuelLevelPercent).value, fullTankMiles: fullTankMiles)
+    }
+
     /// Range if this trip's measured efficiency holds, against the planning figure.
-    /// The baseline is the typed figure (if valid) or the profile default, never the
+    /// The baseline is the typed figure (if valid), the chosen vehicle's or the profile default, never the
     /// measured one, so the band still shows before anything is typed.
     var rangeBandMiles: (low: Double, high: Double)? {
         let typedWh = planning.whPerMile.flatMap { $0 >= 50 && $0 <= 2000 ? $0 : nil }
-        let baselineWh = typedWh ?? DrivePlanning.defaults(for: profile)?.whPerMile
+        let baselineWh = typedWh ?? vehicleDefaults?.whPerMile ?? DrivePlanning.defaults(for: profile)?.whPerMile
         return DrivePlanning.rangeBandMiles(
             socPercent: value(.displayedSocPercent).value,
             usableKWh: effectivePackKWh,
@@ -478,6 +511,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         // This runs for every adapter reply, several times a second. Assign only
         // what changed so an unchanged reply does not redraw every card.
         update(\.profile, session.profile)
+        update(\.carIsChosen, session.carIsChosen)
         if session.book != book {
             // Samples are stamped when they arrive; keep `now` current so a fresh
             // reply never reads as a future timestamp (which freshness rejects).
@@ -490,6 +524,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         update(\.isScanning, session.isScanning)
         update(\.planning, session.planning)
         update(\.vehicleDefaults, VehicleSelectionStore.shared.planningDefaults(matching: session.profile))
+        update(\.fullTankMiles, VehicleSelectionStore.shared.fuelRangeMiles(matching: session.profile))
         #if DEBUG
         update(\.rawReplies, session.rawReplies)
         #endif

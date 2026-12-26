@@ -226,6 +226,13 @@ public enum VehicleSelection: Codable, Equatable, Sendable {
         }
     }
 
+    public var mpgCombined: Double? {
+        switch self {
+        case .catalog(let id): return VehicleCatalog.vehicle(id: id)?.mpgCombined
+        case .custom(let vehicle): return vehicle.mpgCombined
+        }
+    }
+
     public var detailLine: String {
         switch self {
         case .catalog(let id): return VehicleCatalog.vehicle(id: id)?.detailLine ?? ""
@@ -241,6 +248,14 @@ public enum VehicleCatalog {
 
     public static func vehicles(for powertrain: VehiclePowertrain) -> [CatalogVehicle] {
         all.filter { $0.powertrain == powertrain }
+    }
+
+    /// Every make once, A to Z.
+    public static let makes: [String] = Set(all.map(\.make)).sorted()
+
+    /// One make's vehicles, A to Z by model.
+    public static func vehicles(make: String) -> [CatalogVehicle] {
+        all.filter { $0.make == make }.sorted { $0.model < $1.model }
     }
 
     private static func ev(

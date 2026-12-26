@@ -4,9 +4,8 @@ import SwiftUI
 import UIKit
 
 /// CarPlay templates can't host SwiftUI, so each gauge is drawn to an image
-/// and handed to a grid button or detail card. The look is a 90s vacuum-fluorescent
-/// cluster: segmented gauges, glowing seven-segment digits over unlit "8"s,
-/// scanlines, and a bezel. Always the dark palette: the images carry their own
+/// and handed to a grid button or card. Grid tiles have a 90s vacuum-fluorescent
+/// look; the larger cards are plain, to be read at a glance. Always the dark palette: the images carry their own
 /// background and read the same on light and dark CarPlay screens.
 @MainActor
 enum CarPlayTileRenderer {
@@ -27,20 +26,22 @@ enum CarPlayTileRenderer {
         return render(CarPlayGaugeTileView(tile: tile, side: side).frame(width: side, height: side), scale: scale)
     }
 
-    /// Full-bleed card for the Gauges screen: big gauge plus a readout panel.
-    static func clusterImage(_ tile: DriveCarPlayTile, size: CGSize, scale: CGFloat) -> UIImage {
+    /// Full-bleed card for the Gauges screen: one reading, as large as it fits.
+    /// `reserveCaption` leaves the bottom strip empty where CarPlay draws its
+    /// own caption (iOS 26.0–26.3 have no accessibility-label property).
+    static func cardImage(_ tile: DriveCarPlayTile, size: CGSize, scale: CGFloat, reserveCaption: Bool = false) -> UIImage {
         let size = CGSize(width: max(1, size.width), height: max(1, size.height))
         if let drawn = drawnCards[tile.kind], drawn.tile == tile, drawn.size == size, drawn.scale == scale {
             return drawn.image
         }
-        let image = render(CarPlayGaugeClusterView(tile: tile, size: size).frame(width: size.width, height: size.height), scale: scale)
+        let image = render(CarPlayCardView(tile: tile, size: size, reserveCaption: reserveCaption).frame(width: size.width, height: size.height), scale: scale)
         drawnCards[tile.kind] = DrawnCard(tile: tile, size: size, scale: scale, image: image)
         return image
     }
 
     /// The last card drawn for each gauge. Cards are drawn on the main thread
-    /// and most readings do not change between updates, and the home and
-    /// gauge screens show the same cards, so unchanged ones are reused.
+    /// and most readings do not change between updates, so unchanged
+    /// ones are reused.
     private struct DrawnCard {
         let tile: DriveCarPlayTile
         let size: CGSize
@@ -52,19 +53,6 @@ enum CarPlayTileRenderer {
 
     static func clearCache() {
         drawnCards = [:]
-    }
-
-    /// Home glance: speed and the diminishing-return gauge at the largest size the card allows.
-    static func paceClusterImage(_ tiles: [DriveCarPlayTile], headline: String, size: CGSize, scale: CGFloat, reserveCaption: Bool = false) -> UIImage {
-        let size = CGSize(width: max(1, size.width), height: max(1, size.height))
-        return render(CarPlayPaceClusterView(tiles: tiles, headline: headline, size: size, reserveCaption: reserveCaption).frame(width: size.width, height: size.height), scale: scale)
-    }
-
-    /// One card holding every key reading, for the single-tile home screen
-    /// (rebuild: hero is GPS speed, diminishing return in the readout slot).
-    static func summaryImage(_ tiles: [DriveCarPlayTile], headline: String, size: CGSize, scale: CGFloat, reserveCaption: Bool = false) -> UIImage {
-        let size = CGSize(width: max(1, size.width), height: max(1, size.height))
-        return render(CarPlaySummaryCardView(tiles: tiles, headline: headline, size: size, reserveCaption: reserveCaption).frame(width: size.width, height: size.height), scale: scale)
     }
 
     private static func render(_ content: some View, scale: CGFloat) -> UIImage {
@@ -371,437 +359,100 @@ struct CarPlayGaugeTileView: View {
     }
 }
 
-// MARK: - Detail card (Gauges screen)
+// MARK: - Gauge card (Gauges screen)
 
-/// The large card: header with icon, name and source badge; a big segmented
-/// gauge with end labels; and a three-line readout panel underneath. All text
-/// is drawn in the image, so the card needs no CarPlay caption over it.
-struct CarPlayGaugeClusterView: View {
+/// One reading, sized for a glance from the driver's seat: label, big number,
+/// unit, then a thick level bar or a few words. `CarPlayCardFace` picks the
+/// words; nothing on the card is smaller than its label.
+struct CarPlayCardView: View {
     let tile: DriveCarPlayTile
     let size: CGSize
+    var reserveCaption = false
 
+    private var face: CarPlayCardFace { CarPlayCardFace(tile) }
     private var w: CGFloat { size.width }
     private var h: CGFloat { size.height }
-    private var unit: CGFloat { min(w, h) }
-    private var pad: CGFloat { unit * 0.035 }
-    private var tint: Color { VFDStyle.tint(tile.tone) }
-    private var thickness: CGFloat { max(4, unit * 0.095) }
+    private var pad: CGFloat { w * 0.075 }
+    private var inner: CGFloat { w - pad * 2 }
+    private var color: Color { VFDStyle.valueColor(tile) }
 
     var body: some View {
-        ZStack {
-            VFDPanel(tint: tint, cornerRadius: unit * 0.1, side: unit)
-            // Zone budget, rebalanced Dec 24 (UI revamp): the gauge zone
-            // took 64% of the card and left the three readout lines ~9 pt
-            // each, so their 10 pt values were crushed by minimumScaleFactor
-            // into the illegible microtext in the head-unit photos. The
-            // dial gives up 6 points of height (digits 0.40 of the dial
-            // instead of 0.38 of a taller one, ~5% smaller) and the readout
-            // panel gains ~50% more room, so every line now renders at its
-            // full designed size.
-            VStack(spacing: h * 0.014) {
-                header
-                    .frame(height: h * 0.07)
-                gaugeZone
-                    .frame(height: h * 0.58)
-                scaleRow
-                    .frame(height: h * 0.045)
-                readoutPanel
-                    .frame(maxHeight: .infinity)
-            }
-            .padding(pad)
-        }
-        .frame(width: w, height: h)
-    }
-
-    // MARK: Header
-
-    private var header: some View {
-        HStack(spacing: unit * 0.03) {
-            Image(systemName: tile.symbol)
-                .font(.system(size: h * 0.058, weight: .bold))
-            Text(tile.title.uppercased())
-                .font(VFDStyle.mono(h * 0.058, .heavy))
-                .tracking(unit * 0.008)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-            Spacer(minLength: 0)
-            if !tile.note.isEmpty {
-                Text(tile.note.uppercased())
-                    .font(VFDStyle.mono(h * 0.04, .bold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .padding(.horizontal, unit * 0.02)
-                    .padding(.vertical, unit * 0.006)
-                    .foregroundStyle(badgeColor)
-                    .overlay(RoundedRectangle(cornerRadius: unit * 0.015).stroke(badgeColor, lineWidth: max(1, unit * 0.006)))
-            }
-        }
-        .foregroundStyle(tint)
-        .shadow(color: tint.opacity(0.7), radius: unit * 0.015)
-    }
-
-    /// Amber "lamp" for estimates and missing readings, like a 90s warning indicator.
-    private var badgeColor: Color {
-        if tile.gauge == nil { return DriveTheme.warning }
-        return tile.isEstimate ? DriveTheme.estimated : tint
-    }
-
-    // MARK: Gauge
-
-    @ViewBuilder private var gaugeZone: some View {
-        let zone = CGSize(width: w - pad * 2, height: h * 0.58)
-        let dial = min(zone.width, zone.height)
-        switch tile.gauge {
-        case .ring(let fraction)?:
-            ZStack {
-                SegmentedArc(style: .ring, fraction: fraction, tint: tint, thickness: thickness, segments: 40)
-                    .frame(width: dial, height: dial)
-                readout(height: dial * 0.40, maxWidth: dial * 0.74)
-            }
-        case .arc(let fraction)?:
-            ZStack {
-                SegmentedArc(style: .arc, fraction: fraction, tint: tint, thickness: thickness, segments: 36)
-                    .frame(width: dial, height: dial)
-                readout(height: dial * 0.40, maxWidth: dial * 0.74)
-            }
-        case .bipolar(let fraction)?:
-            VStack(spacing: zone.height * 0.03) {
-                SegmentedArc(style: .bipolar, fraction: fraction, tint: tint, thickness: thickness, segments: 30)
-                    .frame(width: min(zone.width, zone.height * 1.15), height: zone.height * 0.5)
-                readout(height: zone.height * 0.36, maxWidth: zone.width * 0.9)
-            }
-        case .bar(let fraction)?:
-            VStack(spacing: zone.height * 0.08) {
-                readout(height: zone.height * 0.5, maxWidth: zone.width * 0.92)
-                SegmentedBar(fraction: fraction, tint: tint, blocks: 16)
-                    .frame(width: zone.width, height: zone.height * 0.12)
-            }
-        case .symbol?:
-            ZStack {
+        VStack(spacing: 0) {
+            HStack(spacing: w * 0.035) {
                 Image(systemName: tile.symbol)
-                    .font(.system(size: dial * 0.6, weight: .bold))
-                    .foregroundStyle(tint.opacity(0.12))
-                readout(height: zone.height * 0.5, maxWidth: zone.width * 0.92)
-            }
-        case nil:
-            ZStack {
-                Image(systemName: tile.symbol)
-                    .font(.system(size: dial * 0.5, weight: .semibold))
-                    .foregroundStyle(DriveTheme.track)
-                VStack(spacing: zone.height * 0.04) {
-                    VFDNumber(text: "", height: zone.height * 0.34, maxWidth: zone.width * 0.8, color: DriveTheme.muted)
-                    Text("NOT READ")
-                        .font(VFDStyle.mono(zone.height * 0.09, .heavy))
-                        .foregroundStyle(DriveTheme.warning)
-                        .shadow(color: DriveTheme.warning.opacity(0.7), radius: unit * 0.015)
-                }
-            }
-        }
-    }
-
-    private func readout(height: CGFloat, maxWidth: CGFloat) -> some View {
-        VFDReadout(tile: tile, digitHeight: height, maxWidth: maxWidth, showUnit: true)
-    }
-
-    // MARK: Scale and readouts
-
-    @ViewBuilder private var scaleRow: some View {
-        if let labels = tile.scaleLabels {
-            HStack {
-                Text(labels.low)
+                    .foregroundStyle(color)
+                Text(face.label)
+                    .foregroundStyle(.white)
                 Spacer(minLength: 0)
-                Text(labels.high)
             }
-            .font(VFDStyle.mono(h * 0.042, .bold))
-            .foregroundStyle(tint.opacity(0.75))
+            .font(.system(size: h * 0.092, weight: .semibold))
             .lineLimit(1)
-        } else {
+            .minimumScaleFactor(0.7)
+            .frame(height: h * 0.13)
+            Spacer(minLength: 0)
+            number
+            Text(face.unit.isEmpty ? " " : face.unit)
+                .font(.system(size: h * 0.105, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.85))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.top, h * 0.025)
+            Spacer(minLength: 0)
+            footer
+                .frame(height: h * 0.13)
+        }
+        .padding(pad)
+        .padding(.bottom, reserveCaption ? h * 0.14 : 0)
+        .frame(width: w, height: h)
+        .background(
+            LinearGradient(
+                colors: [Color(red: 0.075, green: 0.115, blue: 0.135), VFDStyle.glass],
+                startPoint: .top, endPoint: .bottom
+            )
+        )
+    }
+
+    /// A plain bold typeface, not the seven-segment digits used elsewhere:
+    /// segmented 6, 8 and 9 are too alike to tell apart at a glance.
+    private var number: some View {
+        let isWord = !VFDStyle.isNumeric(face.value)
+        return Text(face.value)
+            .font(.system(size: h * (isWord ? 0.2 : 0.42), weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(color)
+            .multilineTextAlignment(.center)
+            .lineLimit(isWord ? 2 : 1)
+            .minimumScaleFactor(0.4)
+            .frame(width: inner, height: h * 0.38)
+    }
+
+    @ViewBuilder private var footer: some View {
+        switch face.footer {
+        case .level(let fraction):
+            bar(from: 0, to: fraction)
+        case .balance(let fraction):
+            bar(from: min(0.5, 0.5 + fraction / 2), to: max(0.5, 0.5 + fraction / 2))
+                .overlay { Capsule().fill(.white).frame(width: w * 0.018, height: h * 0.085) }
+        case .words(let words):
+            Text(words)
+                .font(.system(size: h * 0.085, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.85))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        case .nothing:
             Color.clear
         }
     }
 
-    private var readoutPanel: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(tile.readouts.prefix(3).enumerated()), id: \.offset) { index, line in
-                if index > 0 {
-                    Rectangle()
-                        .fill(tint.opacity(0.18))
-                        .frame(height: max(0.5, unit * 0.003))
-                }
-                HStack(spacing: unit * 0.02) {
-                    Text(line.label)
-                        .font(VFDStyle.mono(h * 0.042, .semibold))
-                        .foregroundStyle(DriveTheme.muted)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                    Spacer(minLength: 0)
-                    Text(line.value)
-                        .font(VFDStyle.mono(h * 0.058, .heavy))
-                        .foregroundStyle(line.value == DriveCarPlayTiles.missing ? DriveTheme.muted : tint)
-                        .shadow(color: tint.opacity(line.value == DriveCarPlayTiles.missing ? 0 : 0.7), radius: unit * 0.012)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                }
-                .frame(maxHeight: .infinity)
-            }
+    private func bar(from start: Double, to end: Double) -> some View {
+        ZStack(alignment: .leading) {
+            Rectangle().fill(.white.opacity(0.16))
+            Rectangle().fill(color)
+                .frame(width: inner * CGFloat(end - start))
+                .offset(x: inner * CGFloat(start))
         }
-        .padding(.horizontal, unit * 0.035)
-        .background(
-            RoundedRectangle(cornerRadius: unit * 0.035, style: .continuous)
-                .fill(Color.black.opacity(0.45))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: unit * 0.035, style: .continuous)
-                .strokeBorder(tint.opacity(0.3), lineWidth: max(0.5, unit * 0.004))
-        )
-    }
-}
-
-// MARK: - Pace cluster (home glance)
-
-/// Speed and the diminishing-return gauge, each as large as half the card,
-/// with pace, charge or fuel, and range as large digits underneath.
-struct CarPlayPaceClusterView: View {
-    let tiles: [DriveCarPlayTile]
-    let headline: String
-    let size: CGSize
-    var reserveCaption = false
-
-    private var w: CGFloat { size.width }
-    private var h: CGFloat { size.height }
-    private var unit: CGFloat { min(w, h) }
-    private var pad: CGFloat { unit * 0.035 }
-    private var speed: DriveCarPlayTile? { tiles.first { $0.kind == .speed } }
-    private var returns: DriveCarPlayTile? { tiles.first { $0.kind == .diminishingReturn } }
-    private var extras: [DriveCarPlayTile] {
-        let kinds: [DriveCarPlayTile.Kind] = [.pace, .charge, .fuel, .range, .power]
-        return kinds.compactMap { kind in tiles.first { $0.kind == kind } }.prefix(3).map { $0 }
-    }
-    private var tint: Color { DriveTheme.accent }
-
-    var body: some View {
-        ZStack {
-            VFDPanel(tint: tint, cornerRadius: unit * 0.08, side: unit)
-            VStack(spacing: h * 0.012) {
-                Text(headline.uppercased())
-                    .font(VFDStyle.mono(h * 0.04, .bold))
-                    .foregroundStyle(tint.opacity(0.85))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .frame(height: h * 0.055)
-                HStack(spacing: w * 0.03) {
-                    if let speed { dial(speed) }
-                    if let returns { dial(returns) }
-                    if speed == nil, returns == nil { waitingForGPS }
-                }
-                .frame(maxHeight: .infinity)
-                // Extras row, UI revamp Dec 24: the labels were 0.028 of
-                // the card (~5.6 pt) — the illegible microtext under the
-                // dials in the head-unit photos. The row is taller and the
-                // type bigger; the dials give up a few points of height
-                // and keep their dominance through digit size, not area.
-                HStack(spacing: w * 0.025) {
-                    ForEach(extras) { extra($0) }
-                }
-                .frame(height: h * 0.22)
-            }
-            .padding(.horizontal, pad)
-            .padding(.top, pad)
-            .padding(.bottom, reserveCaption ? h * 0.14 : pad)
-        }
-        .frame(width: w, height: h)
-    }
-
-    /// Both dials are phone-derived, so when neither exists there is no
-    /// GPS fix yet. Say so on the card instead of leaving the dial area
-    /// blank; the estimate extras underneath still show what they can.
-    private var waitingForGPS: some View {
-        VStack(spacing: h * 0.025) {
-            Image(systemName: "location.slash")
-                .font(.system(size: h * 0.11, weight: .semibold))
-                .foregroundStyle(DriveTheme.warning)
-                .shadow(color: DriveTheme.warning.opacity(0.7), radius: unit * 0.012)
-            Text("WAITING FOR GPS FIX")
-                .font(VFDStyle.mono(h * 0.048, .heavy))
-                .foregroundStyle(DriveTheme.warning)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-            Text("ALLOW LOCATION ON YOUR IPHONE")
-                .font(VFDStyle.mono(h * 0.03, .semibold))
-                .foregroundStyle(DriveTheme.muted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private func dial(_ tile: DriveCarPlayTile) -> some View {
-        let color = VFDStyle.tint(tile.tone)
-        return GeometryReader { geo in
-            let dial = min(geo.size.width, geo.size.height * 0.92)
-            VStack(spacing: geo.size.height * 0.02) {
-                Text(tile.title.uppercased())
-                    .font(VFDStyle.mono(h * 0.037, .semibold))
-                    .foregroundStyle(DriveTheme.muted)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                ZStack {
-                    switch tile.gauge {
-                    case .arc(let fraction)?:
-                        SegmentedArc(style: .arc, fraction: fraction, tint: color, thickness: max(3, dial * 0.08), segments: 32)
-                            .frame(width: dial, height: dial)
-                    case .ring(let fraction)?:
-                        SegmentedArc(style: .ring, fraction: fraction, tint: color, thickness: max(3, dial * 0.08), segments: 32)
-                            .frame(width: dial, height: dial)
-                    default:
-                        EmptyView()
-                    }
-                    VFDReadout(tile: tile, digitHeight: dial * 0.31, maxWidth: dial * 0.62, showUnit: true)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .frame(width: geo.size.width, height: geo.size.height)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private func extra(_ tile: DriveCarPlayTile) -> some View {
-        let color = VFDStyle.valueColor(tile)
-        let missing = tile.value == DriveCarPlayTiles.missing
-        let reading = missing ? DriveCarPlayTiles.missing : (tile.unit.isEmpty ? tile.value : "\(tile.value) \(tile.unit)")
-        return VStack(spacing: 0) {
-            Text(tile.title.uppercased())
-                .font(VFDStyle.mono(h * 0.034, .semibold))
-                .foregroundStyle(DriveTheme.muted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-            Text(tile.isEstimate && !missing ? "~\(reading)" : reading)
-                .font(VFDStyle.mono(h * 0.062, .heavy))
-                .foregroundStyle(color)
-                .shadow(color: color.opacity(missing ? 0 : 0.7), radius: unit * 0.01)
-                .lineLimit(1)
-                .minimumScaleFactor(0.4)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: unit * 0.03, style: .continuous).fill(Color.black.opacity(0.45)))
-        .overlay(RoundedRectangle(cornerRadius: unit * 0.03, style: .continuous).strokeBorder(color.opacity(0.3), lineWidth: max(0.5, unit * 0.004)))
-    }
-}
-
-// MARK: - One-tile summary card
-
-/// Every key reading on one card: the charge ring on top, speed under it, then
-/// the rest as a grid of readouts. Drawn at the biggest image CarPlay allows, so
-/// the home screen is one large tile instead of eight small ones.
-struct CarPlaySummaryCardView: View {
-    let tiles: [DriveCarPlayTile]
-    let headline: String
-    let size: CGSize
-    /// Leave the bottom strip empty where CarPlay draws its own caption over a
-    /// full-height card (iOS 26.0–26.3 have no accessibility-label property).
-    var reserveCaption = false
-
-    private var w: CGFloat { size.width }
-    private var h: CGFloat { size.height }
-    private var unit: CGFloat { min(w, h) }
-    private var pad: CGFloat { unit * 0.05 }
-
-    /// Phone-first (rebuild): GPS speed is the hero when present, then the
-    /// diminishing-return gauge sits in the readout slot under it. Charge
-    /// is the fallback hero on an EV with no speed yet.
-    private var hero: DriveCarPlayTile? {
-        tiles.first { $0.kind == .speed } ?? tiles.first { $0.kind == .charge } ?? tiles.first
-    }
-    private var speed: DriveCarPlayTile? {
-        if hero?.kind == .speed { return tiles.first { $0.kind == .diminishingReturn } }
-        if hero?.kind == .diminishingReturn { return nil }
-        return tiles.first { $0.kind == .speed }
-    }
-    private var cells: [DriveCarPlayTile] { tiles.filter { $0.kind != hero?.kind && $0.kind != speed?.kind } }
-    private var tint: Color { hero.map { VFDStyle.tint($0.tone) } ?? DriveTheme.accent }
-    private var heroHeight: CGFloat { h * (speed == nil ? 0.5 : 0.36) }
-
-    var body: some View {
-        ZStack {
-            VFDPanel(tint: tint, cornerRadius: unit * 0.1, side: unit)
-            VStack(spacing: h * 0.015) {
-                Text(headline.uppercased())
-                    .font(VFDStyle.mono(h * 0.035, .bold))
-                    .foregroundStyle(tint.opacity(0.8))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                if let hero {
-                    heroView(hero)
-                        .frame(height: heroHeight)
-                }
-                if let speed {
-                    VFDReadout(tile: speed, digitHeight: h * 0.1, maxWidth: w - pad * 2, showUnit: true)
-                        .frame(height: h * 0.17)
-                }
-                cellGrid
-                    .frame(maxHeight: .infinity)
-            }
-            .padding(.horizontal, pad)
-            .padding(.top, pad)
-            .padding(.bottom, reserveCaption ? h * 0.16 : pad)
-        }
-        .frame(width: w, height: h)
-    }
-
-    @ViewBuilder private func heroView(_ tile: DriveCarPlayTile) -> some View {
-        let dial = min(w - pad * 2, heroHeight)
-        let color = VFDStyle.tint(tile.tone)
-        switch tile.gauge {
-        case .ring(let fraction)?:
-            ZStack {
-                SegmentedArc(style: .ring, fraction: fraction, tint: color, thickness: max(3, dial * 0.07), segments: 36)
-                    .frame(width: dial, height: dial)
-                VFDReadout(tile: tile, digitHeight: dial * 0.26, maxWidth: dial * 0.6, showUnit: true)
-            }
-        case .arc(let fraction)?:
-            ZStack {
-                SegmentedArc(style: .arc, fraction: fraction, tint: color, thickness: max(3, dial * 0.07), segments: 32)
-                    .frame(width: dial, height: dial)
-                VFDReadout(tile: tile, digitHeight: dial * 0.26, maxWidth: dial * 0.6, showUnit: true)
-            }
-        default:
-            VFDReadout(tile: tile, digitHeight: dial * 0.4, maxWidth: w - pad * 2, showUnit: true)
-        }
-    }
-
-    private var cellGrid: some View {
-        let rows = stride(from: 0, to: cells.count, by: 2).map { Array(cells[$0..<min($0 + 2, cells.count)]) }
-        return VStack(spacing: h * 0.012) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                HStack(spacing: w * 0.03) {
-                    ForEach(row) { cell($0) }
-                    if row.count == 1 { Color.clear }
-                }
-            }
-        }
-    }
-
-    private func cell(_ tile: DriveCarPlayTile) -> some View {
-        let color = VFDStyle.valueColor(tile)
-        let missing = tile.value == DriveCarPlayTiles.missing
-        let reading = missing ? DriveCarPlayTiles.missing : (tile.unit.isEmpty ? tile.value : "\(tile.value) \(tile.unit)")
-        return VStack(spacing: 0) {
-            Text(tile.title.uppercased())
-                .font(VFDStyle.mono(h * 0.032, .semibold))
-                .foregroundStyle(DriveTheme.muted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-            // "~" marks estimates, like the "est." on the small tiles.
-            Text(tile.isEstimate && !missing ? "~\(reading)" : reading)
-                .font(VFDStyle.mono(h * 0.06, .heavy))
-                .foregroundStyle(color)
-                .shadow(color: color.opacity(missing ? 0 : 0.7), radius: unit * 0.01)
-                .lineLimit(1)
-                .minimumScaleFactor(0.4)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: unit * 0.03, style: .continuous).fill(Color.black.opacity(0.45)))
-        .overlay(RoundedRectangle(cornerRadius: unit * 0.03, style: .continuous).strokeBorder(color.opacity(0.3), lineWidth: max(0.5, unit * 0.004)))
+        .frame(width: inner, height: h * 0.055)
+        .clipShape(Capsule())
     }
 }
 
@@ -883,7 +534,7 @@ struct CarPlayTilesPreview: View {
                     VStack(spacing: 6) {
                         Text(state.title).font(.caption.weight(.semibold))
                         if let tile = DriveCarPlayTiles.makePhoneFirst(input, units: Self.us).first(where: { $0.kind == .cabinAir }) {
-                            Image(uiImage: CarPlayTileRenderer.clusterImage(tile, size: Self.cardSize, scale: 3))
+                            Image(uiImage: CarPlayTileRenderer.cardImage(tile, size: Self.cardSize, scale: 3))
                                 .resizable()
                                 .frame(width: Self.cardSize.width, height: Self.cardSize.height)
                                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -897,7 +548,7 @@ struct CarPlayTilesPreview: View {
     }
 
     /// Close to the card size seen on a car's CarPlay screen.
-    private static let cardSize = CGSize(width: 168, height: 200)
+    private static let cardSize = CGSize(width: 165, height: 220)
 
     var body: some View {
         ScrollView {
@@ -905,17 +556,16 @@ struct CarPlayTilesPreview: View {
                 Text("CarPlay preview")
                     .font(.title2.weight(.bold))
                     .foregroundStyle(DriveTheme.text)
-                cabinAir
                 Text("Gauges screen at the Bolt's window (1,113 pt wide)")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(DriveTheme.text)
-                CarPlayGaugesScreenPreview(
-                    tiles: DriveCarPlayTiles.makePhoneFirst(Self.samples[0].input, units: Self.us),
-                    headline: Self.samples[0].headline
-                )
-                Text("Composition, not a CarPlay render: the cards are the app's own full-size renders, laid out by the production packing math at the Bolt's measured window, pace cluster first. CarPlay owns final placement and scrolling; lower rows continue below the fold, as on the car.")
+                ForEach(Array(Self.samples.enumerated()), id: \.offset) { _, sample in
+                    CarPlayGaugesScreenPreview(tiles: DriveCarPlayTiles.makePhoneFirst(sample.input, units: Self.us))
+                }
+                Text("Composition, not a CarPlay render: the cards are the app's own, wrapped at the Bolt's measured window. CarPlay owns final placement and scrolling; lower lines continue below the fold, as on the car.")
                     .font(.caption)
                     .foregroundStyle(DriveTheme.muted)
+                cabinAir
                 ForEach(Array(Self.samples.enumerated()), id: \.offset) { _, sample in
                     let tiles = DriveCarPlayTiles.makePhoneFirst(sample.input, units: Self.us)
                     VStack(alignment: .leading, spacing: 10) {
@@ -944,37 +594,6 @@ struct CarPlayTilesPreview: View {
                 Text("Gauges and Readings are separate tabs. Layout here is illustrative; CarPlay controls the actual grid.")
                     .font(.caption)
                     .foregroundStyle(DriveTheme.muted)
-                Text("Home: speed and diminishing returns")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(DriveTheme.text)
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(Array(Self.samples.enumerated()), id: \.offset) { _, sample in
-                            Image(uiImage: CarPlayTileRenderer.summaryImage(
-                                DriveCarPlayTiles.makePhoneFirst(sample.input, units: Self.us),
-                                headline: sample.headline,
-                                size: Self.cardSize,
-                                scale: 3
-                            ))
-                            .resizable()
-                            .frame(width: Self.cardSize.width, height: Self.cardSize.height)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        }
-                    }
-                }
-                Text("Gauges screen (tap the tile)")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(DriveTheme.text)
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(DriveCarPlayTiles.makePhoneFirst(Self.samples[0].input, units: Self.us)) { tile in
-                            Image(uiImage: CarPlayTileRenderer.clusterImage(tile, size: Self.cardSize, scale: 3))
-                                .resizable()
-                                .frame(width: Self.cardSize.width, height: Self.cardSize.height)
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        }
-                    }
-                }
             }
             .padding(16)
         }
@@ -983,34 +602,21 @@ struct CarPlayTilesPreview: View {
     }
 }
 
-/// The Gauges screen composed at the Bolt's measured window size: the real
-/// card renders (CarPlayTileRenderer at full card size) laid out by the
-/// production packing math (CarPlayCardPacking), pace cluster first, over a
-/// dark backdrop with the app rail and tab pill sketched in. It is a
-/// composition, not a CarPlay render — CarPlay owns final placement, insets
-/// and scrolling — but the cards, their sizes and the row breaks are the
-/// app's own, so the width fill and the fold can be judged off-device.
+/// The Gauges screen composed at the Bolt's measured window size: the app's
+/// real cards in the driver's order, wrapped the way CarPlay wraps a row, with
+/// the app rail and tab pill sketched in. CarPlay owns final placement, insets
+/// and scrolling, so this judges the cards and the fold, not the exact layout.
 private struct CarPlayGaugesScreenPreview: View {
     let tiles: [DriveCarPlayTile]
-    let headline: String
 
     private static let window = CGSize(width: 1113, height: 600)
-    private static let cardSize = CGSize(width: 168, height: 200)
+    private static let cardSize = CGSize(width: 165, height: 220)
     /// App rail plus list insets, measured from the Dec 24 head-unit photos.
     private static let contentLeading: CGFloat = 145
     private static let firstRowTop: CGFloat = 84
     private static let rowSpacing: CGFloat = 12
 
-    private var chunks: [Int] {
-        let perRow = CarPlayCardPacking.cardsPerRow(
-            windowWidth: Double(Self.window.width),
-            cardWidth: Double(Self.cardSize.width),
-            systemCap: 6
-        )
-        return CarPlayCardPacking.chunks(
-            count: tiles.count + 1, maxRows: 12, maxPerRow: perRow, systemCap: 6
-        )
-    }
+    private static let perLine = Int((window.width - contentLeading + rowSpacing) / (cardSize.width + rowSpacing))
 
     var body: some View {
         GeometryReader { geo in
@@ -1025,14 +631,8 @@ private struct CarPlayGaugesScreenPreview: View {
     }
 
     private var canvas: some View {
-        let images = [CarPlayTileRenderer.paceClusterImage(tiles, headline: headline, size: Self.cardSize, scale: 3)]
-            + tiles.map { CarPlayTileRenderer.clusterImage($0, size: Self.cardSize, scale: 3) }
-        var rows: [[UIImage]] = []
-        var start = 0
-        for count in chunks {
-            rows.append(Array(images[start..<(start + count)]))
-            start += count
-        }
+        let images = CarPlayCardFace.driverOrder(tiles).map { CarPlayTileRenderer.cardImage($0, size: Self.cardSize, scale: 3) }
+        let rows = stride(from: 0, to: images.count, by: Self.perLine).map { Array(images[$0..<min($0 + Self.perLine, images.count)]) }
         // No .position anywhere in here: a positioned child sizes itself to
         // the ZStack's proposal, which under the preview's GeometryReader
         // can exceed the canvas, and the fixed frame then centre-crops the

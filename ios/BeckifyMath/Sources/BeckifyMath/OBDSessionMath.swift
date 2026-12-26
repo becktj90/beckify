@@ -420,6 +420,15 @@ public enum DrivePlanning {
         return (socPercent / 100.0) * usableKWh * 1000.0 / whPerMile
     }
 
+    /// Miles left on fuel: the share of a full tank's range the car reports.
+    /// Nil without both a fuel level and the chosen vehicle's tank and mpg.
+    public static func fuelRangeMiles(fuelPercent: Double?, fullTankMiles: Double?) -> Double? {
+        guard let fuelPercent, let fullTankMiles, (0...100).contains(fuelPercent),
+              fullTankMiles.isFinite, fullTankMiles > 0
+        else { return nil }
+        return fuelPercent / 100 * fullTankMiles
+    }
+
     /// Range band from two efficiencies: the planning figure and this trip's
     /// measured Wh/mi. Low is the thirstier figure, high the thriftier one.
     /// Nil unless both exist, differ, and range can be computed from each.

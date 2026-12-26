@@ -51,11 +51,14 @@ struct DriveAdapterSheet: View {
             Text("Vehicle")
                 .driveSectionLabel()
             Picker("Vehicle", selection: Binding(
-                get: { session.profile },
-                set: { session.select(profile: $0) }
+                get: { session.carIsChosen ? session.profile : nil },
+                set: { if let profile = $0 { session.select(profile: profile) } }
             )) {
+                if !session.carIsChosen {
+                    Text("Choose your car").tag(VehicleProfile?.none)
+                }
                 ForEach(VehicleProfile.allCases, id: \.self) { profile in
-                    Text(profile.title).tag(profile)
+                    Text(profile.title).tag(VehicleProfile?.some(profile))
                 }
             }
             // Four profiles do not fit a segmented control on an iPhone SE.

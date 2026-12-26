@@ -29,6 +29,7 @@ private struct DashboardContent: View {
     @State private var showAdapter = false
     @State private var showSettings = false
     @State private var showTrips = false
+    @State private var showCarPicker = false
     #if DEBUG
     @State private var showInspector = false
     #endif
@@ -53,6 +54,7 @@ private struct DashboardContent: View {
                                 .padding(.vertical, 8)
                                 ScrollView {
                                     VStack(alignment: .leading, spacing: 14) {
+                                        chooseCarCard
                                         CabinAirBanner(air: model.cabinAir)
                                         if model.isLive {
                                             if model.layout == .ev {
@@ -71,6 +73,7 @@ private struct DashboardContent: View {
                             ScrollView {
                                 VStack(alignment: .leading, spacing: 14) {
                                     linkPill
+                                    chooseCarCard
                                     CabinAirBanner(air: model.cabinAir)
                                     if model.isLive {
                                         heroes
@@ -139,6 +142,10 @@ private struct DashboardContent: View {
                     DriveAdapterSheet(session: session)
                 }
             }
+            .onAppear { VehiclePrompt.askOnce(model) { showCarPicker = true } }
+            .sheet(isPresented: $showCarPicker) {
+                VehicleSelectionSheet(dashboard: model, store: .shared)
+            }
             .sheet(isPresented: $showTrips) {
                 TripReviewSheet(model: model, units: preferences.units)
             }
@@ -154,12 +161,41 @@ private struct DashboardContent: View {
         .activeWhileVisible { model.attach(.phone) } stop: { model.detach(.phone) }
     }
 
+    @ViewBuilder private var chooseCarCard: some View {
+        if !model.carIsChosen {
+            Button { showCarPicker = true } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "car.fill")
+                        .font(.title3)
+                        .foregroundStyle(DriveTheme.accent)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Choose your car")
+                            .font(.headline)
+                            .foregroundStyle(DriveTheme.text)
+                        Text("For range, energy use and efficient routes")
+                            .font(.subheadline)
+                            .foregroundStyle(DriveTheme.muted)
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(DriveTheme.muted)
+                }
+                .padding(16)
+                .background(DriveTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(DriveTheme.accent, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("drive.chooseCar")
+        }
+    }
+
     private var linkPill: some View {
         LinkStatusPill(
             title: model.linkTitle,
             detail: model.linkDetail,
             carPlay: model.carPlayLink,
-            profile: model.profile.title,
+            profile: model.carName ?? "No car chosen",
             state: linkState
         ) {
             showAdapter = true
