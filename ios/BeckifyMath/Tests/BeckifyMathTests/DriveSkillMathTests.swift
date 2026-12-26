@@ -21,16 +21,60 @@ final class DriveSkillMathTests: XCTestCase {
         return first + seconds
     }
 
-    func testTiersByScore() {
-        XCTAssertEqual(DriveSkillTier.tier(for: 100), .chauffeur)
-        XCTAssertEqual(DriveSkillTier.tier(for: 90), .chauffeur)
-        XCTAssertEqual(DriveSkillTier.tier(for: 89.9), .smooth)
-        XCTAssertEqual(DriveSkillTier.tier(for: 60), .steady)
-        XCTAssertEqual(DriveSkillTier.tier(for: 59), .spirited)
-        XCTAssertEqual(DriveSkillTier.tier(for: 20), .rough)
-        XCTAssertEqual(DriveSkillTier.tier(for: 19), .reckless)
-        XCTAssertEqual(DriveSkillTier.tier(for: -5), .reckless)
-        XCTAssertEqual(DriveSkillTier.tier(for: .nan), .reckless)
+    func testEveryScoreHasAComicalName() {
+        XCTAssertEqual(DriveSkillTier.tier(for: 95).title, "Professional chauffeur")
+        XCTAssertEqual(DriveSkillTier.tier(for: 5).title, "Might be drunk")
+        let expected: [(Double, String)] = [
+            (100, "Professional chauffeur"), (94, "Smooth operator"), (84, "Grandma approves"),
+            (74, "Solid citizen"), (64, "Coffee spiller"), (54, "Late for work"),
+            (44, "Pizza delivery"), (34, "Getaway driver"), (24, "Bumper car champ"), (9, "Might be drunk"),
+        ]
+        for (score, name) in expected { XCTAssertEqual(DriveSkillTier.tier(for: score).title, name, "\(score)") }
+        XCTAssertEqual(Set(DriveSkillTier.allCases.map(\.title)).count, DriveSkillTier.allCases.count)
+    }
+
+    func testTheNameMatchesTheScoreAsDisplayed() {
+        XCTAssertEqual(DriveSkillTier.tier(for: 94.6), .chauffeur, "shown as 95")
+        XCTAssertEqual(DriveSkillTier.tier(for: 94.4), .smooth, "shown as 94")
+        XCTAssertEqual(DriveSkillTier.tier(for: -5), .drunk)
+        XCTAssertEqual(DriveSkillTier.tier(for: .nan), .drunk)
+    }
+
+    // MARK: Whole ride
+
+    func testTheRideScoreRemembersWhatTheLiveScoreForgets() throws {
+        var tracker = DriveSkillTracker()
+        let wild = GWindow(peakBrakeG: 0.5, peakAccelG: 0.4, peakLateralG: 0.5, samples: 15)
+        let t = run(&tracker, seconds: 300, from: 0, window: { _ in wild })
+        run(&tracker, seconds: 900, from: t)
+        XCTAssertGreaterThan(try XCTUnwrap(tracker.score), 90, "smooth lately")
+        // A quarter of the ride was wild, and the live score took minutes to recover.
+        XCTAssertLessThan(try XCTUnwrap(tracker.rideScore), 75)
+        XCTAssertGreaterThan(try XCTUnwrap(tracker.rideScore), 40)
+    }
+
+    func testTheLiveScoreRecoversOnceTheDrivingDoes() throws {
+        var tracker = DriveSkillTracker()
+        let wild = GWindow(peakBrakeG: 0.5, peakAccelG: 0.4, peakLateralG: 0.5, samples: 15)
+        let t = run(&tracker, seconds: 300, from: 0, window: { _ in wild })
+        XCTAssertLessThan(try XCTUnwrap(tracker.score), 10)
+        // One half-life of smooth driving wins back half.
+        run(&tracker, seconds: 90, from: t)
+        XCTAssertEqual(try XCTUnwrap(tracker.score), 50, accuracy: 2)
+    }
+
+    func testASmoothRideScoresFullMarksAndParkingChangesNothing() throws {
+        var tracker = DriveSkillTracker()
+        let t = run(&tracker, seconds: 120, from: 0)
+        XCTAssertEqual(try XCTUnwrap(tracker.rideScore), 100, accuracy: 0.001)
+        run(&tracker, seconds: 600, from: t, speed: 0)
+        XCTAssertEqual(try XCTUnwrap(tracker.rideScore), 100, accuracy: 0.001)
+    }
+
+    func testNoRideScoreBeforeEnoughDriving() {
+        var tracker = DriveSkillTracker()
+        run(&tracker, seconds: 15, from: 0)
+        XCTAssertNil(tracker.rideScore)
     }
 
     func testNoScoreUntilTwentyMovingSeconds() {
@@ -88,12 +132,12 @@ final class DriveSkillMathTests: XCTestCase {
         _ = t
     }
 
-    func testRepeatedHardBrakingAndCorneringIsReckless() {
+    func testRepeatedHardBrakingAndCorneringMightBeDrunk() {
         var tracker = DriveSkillTracker()
         let wild = GWindow(peakBrakeG: 0.5, peakAccelG: 0.4, peakLateralG: 0.5, samples: 15)
         run(&tracker, seconds: 40, from: 0, window: { _ in wild })
-        XCTAssertEqual(tracker.tier, .reckless)
-        XCTAssertLessThan(tracker.score ?? 100, 20)
+        XCTAssertEqual(tracker.tier, .drunk)
+        XCTAssertLessThan(tracker.score ?? 100, 10)
         XCTAssertGreaterThan(tracker.hardCorners, 0)
     }
 
