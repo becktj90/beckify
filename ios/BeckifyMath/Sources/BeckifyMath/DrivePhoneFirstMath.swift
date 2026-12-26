@@ -363,6 +363,8 @@ public struct DriveSignalSet: Equatable, Sendable {
     public var regenScore: Double?
     public var rangeMiles: Double?
     public var weatherRangeMiles: Double?
+    /// True when the weather range has no value but a reason to show, so its tile stays up.
+    public var weatherRangeExplained: Bool
     public var packTempC: Double?
     public var rpm: Double?
     public var coolantC: Double?
@@ -389,6 +391,7 @@ public struct DriveSignalSet: Equatable, Sendable {
         regenScore: Double? = nil,
         rangeMiles: Double? = nil,
         weatherRangeMiles: Double? = nil,
+        weatherRangeExplained: Bool = false,
         packTempC: Double? = nil,
         rpm: Double? = nil,
         coolantC: Double? = nil,
@@ -414,6 +417,7 @@ public struct DriveSignalSet: Equatable, Sendable {
         self.regenScore = regenScore
         self.rangeMiles = rangeMiles
         self.weatherRangeMiles = weatherRangeMiles
+        self.weatherRangeExplained = weatherRangeExplained
         self.packTempC = packTempC
         self.rpm = rpm
         self.coolantC = coolantC
@@ -457,7 +461,7 @@ public enum DriveTilePlanner {
         // Range family: only when an efficiency figure supports it.
         add(.bestRangeSpeed, when: signals.whPerMile != nil)
         add(.range, when: signals.rangeMiles != nil)
-        add(.weatherRange, when: signals.weatherRangeMiles != nil)
+        add(.weatherRange, when: signals.weatherRangeMiles != nil || signals.weatherRangeExplained)
         add(.efficiency, when: signals.whPerMile != nil)
         // OBD layer, appended in the established order when present.
         add(.charge, when: signals.socPercent != nil)

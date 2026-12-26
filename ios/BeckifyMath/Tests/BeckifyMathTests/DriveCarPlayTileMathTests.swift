@@ -361,6 +361,18 @@ final class DriveCarPlayTileMathTests: XCTestCase {
         XCTAssertEqual(tile.value, "—")
     }
 
+    func testPhoneFirstKeepsWeatherTileWithAReason() {
+        var input = boltDriving()
+        input.weatherRangeMiles = nil
+        XCTAssertNil(DriveCarPlayTiles.makePhoneFirst(input, units: us).first { $0.kind == .weatherRange })
+        input.weatherRangeHint = "Allow location"
+        let tile = DriveCarPlayTiles.makePhoneFirst(input, units: us).first { $0.kind == .weatherRange }
+        XCTAssertEqual(tile?.note, "Allow location")
+        input.weatherRangeMiles = 150
+        input.weatherRangeHint = nil
+        XCTAssertEqual(DriveCarPlayTiles.makePhoneFirst(input, units: us).first { $0.kind == .weatherRange }?.value, "150")
+    }
+
     func testWeatherRangeFromCarTemperatureSaysTempOnly() {
         var input = boltDriving()
         input.weatherRangeMiles = 140

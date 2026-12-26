@@ -423,7 +423,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
 
     /// Why the weather range can't be computed, for the CarPlay tile. Nil when it can.
     var weatherRangeHint: String? {
-        guard weatherAdjustment == nil else { return nil }
+        guard layout == .ev, weatherAdjustment == nil else { return nil }
         if planningRangeMiles == nil { return "Needs charge" }
         switch sensors.locationAccess {
         case .notAsked: return "Allow location"

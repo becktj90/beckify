@@ -414,6 +414,7 @@ public enum DriveCarPlayTiles {
             regenScore: input.regenScore,
             rangeMiles: input.rangeMiles,
             weatherRangeMiles: input.weatherRangeMiles,
+            weatherRangeExplained: input.weatherRangeHint != nil,
             packTempC: input.packTempC,
             rpm: input.rpm,
             coolantC: input.coolantC,
@@ -452,7 +453,8 @@ public enum DriveCarPlayTiles {
             case .skill: tile = skill(input)
             }
             // Availability rule: a missing value drops the tile entirely.
-            guard tile.value != missing else { continue }
+            // A weather range with a stated reason stays, so the gauge says what is missing.
+            guard tile.value != missing || (kind == .weatherRange && input.weatherRangeHint != nil) else { continue }
             built.append(tile)
         }
         return built.map { detailed($0, input, units: units) }
