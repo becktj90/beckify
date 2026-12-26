@@ -1,0 +1,152 @@
+{
+  "formatVersion": 1,
+  "id": "ray-delgado",
+  "name": "Ray",
+  "language": "en",
+  "voiceID": "DESKFuIe2uBJLpPcYIAH",
+  "model": "eleven_v4",
+  "speaksStreetNames": true,
+  "fragments": {
+    "at the roundabout take the first exit": "at-the-roundabout-take-the-first-exit.m4a",
+    "at the roundabout take the fourth exit": "at-the-roundabout-take-the-fourth-exit.m4a",
+    "at the roundabout take the second exit": "at-the-roundabout-take-the-second-exit.m4a",
+    "at the roundabout take the third exit": "at-the-roundabout-take-the-third-exit.m4a",
+    "continue straight": "continue-straight.m4a",
+    "eight": "eight.m4a",
+    "eight hundred": "eight-hundred.m4a",
+    "eighteen": "eighteen.m4a",
+    "eighty": "eighty.m4a",
+    "eleven": "eleven.m4a",
+    "feet": "feet.m4a",
+    "fifteen": "fifteen.m4a",
+    "fifty": "fifty.m4a",
+    "five": "five.m4a",
+    "five hundred": "five-hundred.m4a",
+    "forty": "forty.m4a",
+    "four": "four.m4a",
+    "four hundred": "four-hundred.m4a",
+    "fourteen": "fourteen.m4a",
+    "head east": "head-east.m4a",
+    "head north": "head-north.m4a",
+    "head northeast": "head-northeast.m4a",
+    "head northwest": "head-northwest.m4a",
+    "head south": "head-south.m4a",
+    "head southeast": "head-southeast.m4a",
+    "head southwest": "head-southwest.m4a",
+    "head west": "head-west.m4a",
+    "in": "in.m4a",
+    "in a quarter mile": "in-a-quarter-mile.m4a",
+    "in eight hundred meters": "in-eight-hundred-meters.m4a",
+    "in five hundred feet": "in-five-hundred-feet.m4a",
+    "in four hundred meters": "in-four-hundred-meters.m4a",
+    "in half a mile": "in-half-a-mile.m4a",
+    "in one hundred fifty meters": "in-one-hundred-fifty-meters.m4a",
+    "in one hundred meters": "in-one-hundred-meters.m4a",
+    "in one kilometer": "in-one-kilometer.m4a",
+    "in one mile": "in-one-mile.m4a",
+    "in six tenths of a mile": "in-six-tenths-of-a-mile.m4a",
+    "in two hundred meters": "in-two-hundred-meters.m4a",
+    "keep left": "keep-left.m4a",
+    "keep right": "keep-right.m4a",
+    "kilometers": "kilometers.m4a",
+    "make a sharp left": "make-a-sharp-left.m4a",
+    "make a sharp right": "make-a-sharp-right.m4a",
+    "make a u turn": "make-a-u-turn.m4a",
+    "merge": "merge.m4a",
+    "meters": "meters.m4a",
+    "miles": "miles.m4a",
+    "nine": "nine.m4a",
+    "nine hundred": "nine-hundred.m4a",
+    "nineteen": "nineteen.m4a",
+    "ninety": "ninety.m4a",
+    "one": "one.m4a",
+    "one hundred": "one-hundred.m4a",
+    "one thousand": "one-thousand.m4a",
+    "onto": "onto.m4a",
+    "seven": "seven.m4a",
+    "seven hundred": "seven-hundred.m4a",
+    "seventeen": "seventeen.m4a",
+    "seventy": "seventy.m4a",
+    "six": "six.m4a",
+    "six hundred": "six-hundred.m4a",
+    "sixteen": "sixteen.m4a",
+    "sixty": "sixty.m4a",
+    "take exit": "take-exit.m4a",
+    "take the exit": "take-the-exit.m4a",
+    "ten": "ten.m4a",
+    "thirteen": "thirteen.m4a",
+    "thirty": "thirty.m4a",
+    "three": "three.m4a",
+    "three hundred": "three-hundred.m4a",
+    "turn left": "turn-left.m4a",
+    "turn right": "turn-right.m4a",
+    "turn slightly left": "turn-slightly-left.m4a",
+    "turn slightly right": "turn-slightly-right.m4a",
+    "twelve": "twelve.m4a",
+    "twenty": "twenty.m4a",
+    "two": "two.m4a",
+    "two hundred": "two-hundred.m4a",
+    "you have arrived": "you-have-arrived.m4a",
+    "your destination is on the left": "your-destination-is-on-the-left.m4a",
+    "your destination is on the right": "your-destination-is-on-the-right.m4a",
+    "zero": "zero.m4a"
+  },
+  "lines": {
+    "airBad": [
+      {
+        "file": "airbad-oof-the-airs-nasty.m4a",
+        "text": "Oof, the air's nasty ahead. Windows up, recirculate, don't breathe that."
+      }
+    ],
+    "airClear": [
+      {
+        "file": "airclear-there-we-go-fresh.m4a",
+        "text": "There we go, fresh air again. That's better, no?"
+      }
+    ],
+    "arrival": [
+      {
+        "file": "arrival-there-you-are-home.m4a",
+        "text": "There you are. Home safe. That's the whole job."
+      }
+    ],
+    "departure": [
+      {
+        "file": "departure-alright-lets-get-you.m4a",
+        "text": "Alright, let's get you where you're going. I'll ride along."
+      },
+      {
+        "file": "departure-all-set-bueno-nice.m4a",
+        "text": "All set? Bueno. Nice and easy, I'm right here with you."
+      }
+    ],
+    "offRoute": [
+      {
+        "file": "offroute-ay-we-missed-that.m4a",
+        "text": "Ay, we missed that one. No pasa nada, we loop around, easy."
+      },
+      {
+        "file": "offroute-ay-that-was-our.m4a",
+        "text": "Ay, that was our turn. It happens to everybody. I'll find us another way."
+      }
+    ],
+    "pollen": [
+      {
+        "file": "pollen-pollens-high-today-windows.m4a",
+        "text": "Pollen's high today. Windows up if your nose is anything like mine."
+      }
+    ],
+    "traffic": [
+      {
+        "file": "traffic-traffics-thick-up-ahead.m4a",
+        "text": "Traffic's thick up ahead, I can feel it in my knees. Take your time, you'll get there."
+      }
+    ],
+    "tunnel": [
+      {
+        "file": "tunnel-long-tunnel-coming-recirculate.m4a",
+        "text": "Long tunnel coming. Recirculate is your friend in there."
+      }
+    ]
+  }
+}

@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		CA81A1000000000000000102 /* VoicePacks in Resources */ = {isa = PBXBuildFile; fileRef = CA81A1000000000000000101 /* VoicePacks */; };
+		CA81A1000000000000000103 /* VoicePacks in Resources */ = {isa = PBXBuildFile; fileRef = CA81A1000000000000000101 /* VoicePacks */; };
 		BED100000000000000000001 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000030 /* DashboardView.swift */; };
 		BED100000000000000000029 /* PhoneFirstDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000058 /* PhoneFirstDashboard.swift */; };
 		BED100000000000000000002 /* DashboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF00000000000000000031 /* DashboardModel.swift */; };
@@ -224,6 +226,7 @@
 /* End PBXTargetDependency section */
 
 /* Begin PBXFileReference section */
+		CA81A1000000000000000101 /* VoicePacks */ = {isa = PBXFileReference; lastKnownFileType = folder; path = VoicePacks; sourceTree = "<group>"; };
 		BED1000000000000000000F1 /* Beckify.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Beckify.entitlements; sourceTree = "<group>"; };
 		BED1000000000000000000F2 /* DriveLaunchFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveLaunchFixture.swift; sourceTree = "<group>"; };
 		BECF00000000000000000001 /* BeckifyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeckifyApp.swift; sourceTree = "<group>"; };
@@ -496,6 +499,7 @@
 				BDCF00000000000000000041 /* Sensors */,
 				BDCF00000000000000000042 /* Net */,
 				BDCF00000000000000000043 /* Map */,
+				CA81A1000000000000000101 /* VoicePacks */,
 				BDCF00000000000000000003 /* DriveTheme.swift */,
 				BDCF00000000000000000004 /* OBDBluetoothSession.swift */,
 				BDCF00000000000000000005 /* CarPlayDriveScene.swift */,
@@ -823,6 +827,7 @@
 				BECF00000000000000000026 /* PrivacyInfo.xcprivacy in Resources */,
 				BECF0000000000000000A10B /* Localizable.xcstrings in Resources */,
 				BECF00000000000000000100 /* SwitchgearLogicLabWeb in Resources */,
+				CA81A1000000000000000102 /* VoicePacks in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -832,6 +837,7 @@
 			files = (
 				BDCF0000000000000000000F /* Assets.xcassets in Resources */,
 				BDCF00000000000000000010 /* PrivacyInfo.xcprivacy in Resources */,
+				CA81A1000000000000000103 /* VoicePacks in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

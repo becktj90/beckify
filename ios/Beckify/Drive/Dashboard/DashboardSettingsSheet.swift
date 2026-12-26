@@ -50,6 +50,19 @@ struct DashboardSettingsSheet: View {
                     .pickerStyle(.segmented)
                 }
 
+                if !NavVoiceLibrary.packs.isEmpty {
+                    Section {
+                        Picker("Navigation voice", selection: $preferences.navigationVoice) {
+                            ForEach(NavVoiceLibrary.packs, id: \.pack.id) { voice in
+                                Text(voice.pack.name).tag(voice.pack.id)
+                            }
+                            Text("System").tag(NavVoiceLibrary.systemID)
+                        }
+                    } footer: {
+                        Text("A recorded voice reads directions in English. The system voice reads street names and anything not recorded.")
+                    }
+                }
+
                 Section {
                     NavigationLink("Cabin Air") {
                         CabinAirSettingsView(air: cabinAir, units: preferences.units)
