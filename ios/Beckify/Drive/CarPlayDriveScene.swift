@@ -863,7 +863,9 @@ enum CarPlayCopySource {
             // the same pairing the phone card renders.
             zeroToSixty: model.insights.zeroToSixty,
             zeroToSixtyNow: model.now,
-            cabinAir: model.cabinAir.glance(now: model.now)
+            cabinAir: model.cabinAir.glance(now: model.now),
+            milesPerGallon: model.drivingMPG,
+            tankGallons: model.tankGallons
         )
     }
 }

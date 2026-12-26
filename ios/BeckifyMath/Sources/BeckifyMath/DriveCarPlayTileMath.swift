@@ -240,6 +240,10 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
     /// its live elapsed against this. Nil falls back to build time.
     public var zeroToSixtyNow: Date?
     public var cabinAir: CabinAirGlance?
+    /// The chosen car's published combined mpg; nil when it may not be
+    /// burning fuel (electric, plug-in hybrid).
+    public var milesPerGallon: Double?
+    public var tankGallons: Double?
 
     public init(
         layout: DriveLayout,
@@ -295,7 +299,9 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
         capacityAh: Double? = nil,
         zeroToSixty: ZeroToSixtyTimer? = nil,
         zeroToSixtyNow: Date? = nil,
-        cabinAir: CabinAirGlance? = nil
+        cabinAir: CabinAirGlance? = nil,
+        milesPerGallon: Double? = nil,
+        tankGallons: Double? = nil
     ) {
         self.layout = layout
         self.socPercent = socPercent
@@ -351,6 +357,8 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
         self.zeroToSixty = zeroToSixty
         self.zeroToSixtyNow = zeroToSixtyNow
         self.cabinAir = cabinAir
+        self.milesPerGallon = milesPerGallon
+        self.tankGallons = tankGallons
     }
 }
 
@@ -447,7 +455,7 @@ public enum DriveCarPlayTiles {
             case .packTemp: tile = packTemp(input, units: units)
             case .rpm: tile = rpm(input)
             case .coolant: tile = coolant(input, units: units)
-            case .fuel: tile = fuel(input)
+            case .fuel: tile = fuel(input, units: units)
             case .moduleVolts: tile = moduleVolts(input)
             case .ambient: tile = ambient(input, units: units)
             case .skill: tile = skill(input)
@@ -714,7 +722,7 @@ public enum DriveCarPlayTiles {
                 diminishingReturn(input, units: units),
                 rpm(input),
                 coolant(input, units: units),
-                fuel(input),
+                fuel(input, units: units),
                 moduleVolts(input),
                 ambient(input, units: units),
                 skill(input),
@@ -1038,12 +1046,13 @@ public enum DriveCarPlayTiles {
         )
     }
 
-    static func fuel(_ input: DriveCarPlayTileInputs) -> DriveCarPlayTile {
+    static func fuel(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
         guard let percent = finite(input.fuelPercent) else {
             return notRead(.fuel, title: "Fuel", symbol: "fuelpump.fill")
         }
         return DriveCarPlayTile(
-            kind: .fuel, title: "Fuel", value: String(format: "%.0f", percent), unit: "%", note: "In the tank",
+            kind: .fuel, title: "Fuel", value: String(format: "%.0f", percent), unit: "%",
+            note: FuelFigures.left(input, units).map { "\($0) est." } ?? "In the tank",
             gauge: .bar(fraction: clamp(percent / 100)), tone: .accent, symbol: "fuelpump.fill", isEstimate: false
         )
     }
@@ -1159,7 +1168,13 @@ public enum DriveCarPlayTiles {
         case .packTemp: return [motor, outside, charge]
         case .rpm: return [speedNow, coolant, volts]
         case .coolant: return [outside, rpm, volts]
-        case .fuel: return [trip, avg, top]
+        case .fuel:
+            let figures = [
+                FuelFigures.left(input, units).map { R(label: "LEFT", value: $0) },
+                FuelFigures.used(input, units).map { R(label: "USED", value: $0) },
+                FuelFigures.economy(input, units).map { R(label: "ECONOMY", value: $0) },
+            ].compactMap { $0 }
+            return Array((figures + [trip, avg, top]).prefix(3))
         case .moduleVolts: return [speedNow, outside, trip]
         case .ambient: return [speedNow, volts, trip]
         case .skill:
@@ -1435,12 +1450,18 @@ public enum DriveCarPlayReadings {
             var car = [row(T.speed(input, units: units))]
             if input.layout == .powertrain {
                 car += [
-                    row(T.rpm(input)), row(T.coolant(input, units: units)), row(T.fuel(input)),
+                    row(T.rpm(input)), row(T.coolant(input, units: units)), row(T.fuel(input, units: units)),
                     load, throttle,
                 ]
             }
             // From the fuel level and the chosen car's tank and mpg.
             if input.rangeMiles != nil { car.append(row(T.range(input, units: units))) }
+            if let used = FuelFigures.used(input, units) {
+                car.append(extra("Fuel used", used, "This trip, est.", "fuelpump"))
+            }
+            if let economy = FuelFigures.economy(input, units) {
+                car.append(extra("Economy", economy, "Published combined", "leaf.fill"))
+            }
             car += [volts, outside]
             return [
                 DriveCarPlayReadingSection(header: "Car", rows: car),

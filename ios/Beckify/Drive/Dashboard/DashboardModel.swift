@@ -238,14 +238,20 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         refreshVehicleSelection()
     }
 
+    /// The chosen car's tank and mpg, for gallons left and used. Nil in
+    /// previews, and for a car that isn't always driving on fuel.
+    var tankGallons: Double? { chosenCar?.tankGallons }
+    var drivingMPG: Double? { chosenCar?.drivingMPG }
+
+    private var chosenCar: VehicleSelection? {
+        session == nil ? nil : VehicleSelectionStore.shared.selection(matching: profile)
+    }
+
     /// The car as the phone names it: the chosen model, unless the adapter
     /// sheet has since switched to a different kind of car. Nil before a choice.
     var carName: String? {
         guard carIsChosen else { return nil }
-        if session != nil, let selection = VehicleSelectionStore.shared.selection(matching: profile) {
-            return selection.displayName
-        }
-        return profile.title
+        return chosenCar?.displayName ?? profile.title
     }
 
     func obdSessionDidUpdate() {
