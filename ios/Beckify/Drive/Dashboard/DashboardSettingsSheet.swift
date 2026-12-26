@@ -6,6 +6,7 @@ struct DashboardSettingsSheet: View {
     @ObservedObject var preferences: DashboardPreferences
     let layout: DriveLayout
     let cabinAir: CabinAirService
+    @ObservedObject var model: DashboardModel
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -78,6 +79,17 @@ struct DashboardSettingsSheet: View {
                             preferences.layout.move(in: section, for: layout, from: offsets, to: destination)
                         }
                     }
+                }
+
+                Section {
+                    Text(model.learnedSummary ?? "Nothing learned for this car yet")
+                        .foregroundStyle(DriveTheme.muted)
+                    Button("Forget What Drive Learned", role: .destructive) { model.forgetLearnedEconomy() }
+                        .disabled(model.learned.isEmpty)
+                } header: {
+                    Text("Route estimates")
+                } footer: {
+                    Text("With an adapter, Drive compares what each car uses with its published figure and tunes route estimates to match. It keeps running totals on this iPhone, not places or trips. Figures you typed are never changed.")
                 }
 
                 Section {

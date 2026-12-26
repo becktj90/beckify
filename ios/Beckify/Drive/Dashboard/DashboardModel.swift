@@ -101,6 +101,11 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
 
     private static let journalKey = "beckify.drive.tripJournal.v1"
     private static let capacityKey = "beckify.drive.capacityLog"
+    private static let learnedKey = "beckify.drive.learnedEconomy.v1"
+
+    /// How much each car really uses, by car.
+    @Published private(set) var learned: [String: LearnedEconomy] = [:]
+    private var meter: (car: String, consumption: ConsumptionMeter)?
 
     init(
         session: OBDBluetoothSession = .shared,
@@ -129,6 +134,8 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         fullTankMiles = VehicleSelectionStore.shared.fuelRangeMiles(matching: session.profile)
         journal = DriveTripJournal(data: defaults.data(forKey: Self.journalKey))
         capacityLog = CapacityLog.decoded(from: defaults.data(forKey: Self.capacityKey))
+        learned = defaults.data(forKey: Self.learnedKey)
+            .flatMap { try? JSONDecoder().decode([String: LearnedEconomy].self, from: $0) } ?? [:]
         now = Date()
     }
 
@@ -411,6 +418,67 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         )
     }
 
+    // MARK: Route economy
+
+    /// The figures a route estimate uses: typed ones, else what this car has
+    /// shown it really uses, else this trip's or the published ones.
+    var routeEconomy: RouteEfficiency.Economy? {
+        guard carIsChosen else { return nil }
+        let weather = RangeWeatherModel.temperatureFraction(celsius: weatherCelsius)
+        if let published = learnablePublishedEconomy, let factor = learnedForCar?.factor(for: published) {
+            return published.scaled(by: factor).adjusted(rangeChange: weather)
+        }
+        let planning = effectivePlanning
+        return RouteEfficiency.economy(for: chosenCar, wattHoursPerMile: planning.inputs.whPerMile, layout: layout)
+            // A typed or measured figure already includes the weather.
+            .adjusted(rangeChange: planning.whPerMileUsesDefaults ? weather : nil)
+    }
+
+    /// "Tuned to your driving: 8% more than published", once it is.
+    var learnedSummary: String? {
+        learnablePublishedEconomy.flatMap { learnedForCar?.summary(for: $0) }
+    }
+
+    func forgetLearnedEconomy() {
+        learned = [:]
+        meter = nil
+        defaults?.removeObject(forKey: Self.learnedKey)
+    }
+
+    private var learnedForCar: LearnedEconomy? { carKey.flatMap { learned[$0] } }
+
+    private var carKey: String? {
+        guard session != nil, carIsChosen else { return nil }
+        if case .catalog(let id)? = chosenCar { return id }
+        return chosenCar == nil ? "profile.\(profile.rawValue)" : nil
+    }
+
+    /// The car's published figure. Nil when the driver typed their own, which
+    /// is never second-guessed.
+    private var learnablePublishedEconomy: RouteEfficiency.Economy? {
+        if case .custom? = chosenCar { return nil }
+        guard carIsChosen, !(planning.whPerMile.map { $0 >= 50 && $0 <= 2000 } ?? false) else { return nil }
+        return RouteEfficiency.economy(
+            for: chosenCar,
+            wattHoursPerMile: vehicleDefaults?.whPerMile ?? DrivePlanning.defaults(for: profile)?.whPerMile,
+            layout: layout
+        )
+    }
+
+    private func learn(speedKph: Double?) {
+        guard let carKey, let published = learnablePublishedEconomy else { return }
+        let isElectric = published.wattHoursPerMile != nil
+        guard let full = isElectric ? effectivePlanning.inputs.usableKWh : tankGallons else { return }
+        if meter?.car != carKey { meter = (carKey, ConsumptionMeter(minimumDrop: isElectric ? 5 : 10)) }
+        let level = liveValue(isElectric ? .displayedSocPercent : .fuelLevelPercent)
+        guard let sample = meter?.consumption.add(percent: level, speedKph: speedKph, at: now) else { return }
+        var updated = learned[carKey] ?? LearnedEconomy()
+        updated.add(sample, fullAmount: full, published: published,
+                    rangeChange: RangeWeatherModel.temperatureFraction(celsius: weatherCelsius))
+        learned[carKey] = updated
+        defaults?.set(try? JSONEncoder().encode(learned), forKey: Self.learnedKey)
+    }
+
     /// Planning range in miles. Needs displayed charge actually read; pack size and
     /// Wh/mi are typed, measured this trip, or the profile's published defaults.
     var planningRangeMiles: Double? {
@@ -603,6 +671,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
             at: now
         )
         insights = next
+        learn(speedKph: speed?.kph)
 
         if layout == .ev, let ah = liveValue(.capacityAh) {
             var log = capacityLog

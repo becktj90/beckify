@@ -48,6 +48,8 @@ Deleting the app removes that store, subject to device backup. The adapter ident
 
 Drive saves a trip summary only when you choose **Save and start new trip**. Up to 50 summaries stay in the app’s local preferences, subject to device backup. Each contains an optional name, start time, duration, distance, moving and stopped times, stop count, longest stop and peak speed. Summaries contain no coordinates, route traces or adapter identifiers. Drive groups repeat trips by the name you entered. Open a saved trip and choose **Delete saved trip** to remove it.
 
+With an adapter connected, Drive also learns how much each car uses compared with its published figure, to tune route estimates. For each car it keeps three numbers in local preferences: expected use, actual use and the published figure. They hold no places, times or trips, are not uploaded, and can be cleared in the dashboard settings.
+
 ## Location
 
 Beckify Drive asks for Location **While Using the App** only when you tap a card that needs it (GPS speed, altitude, heading, G-force, or trip). It is not requested at launch, and every vehicle card works without it.
