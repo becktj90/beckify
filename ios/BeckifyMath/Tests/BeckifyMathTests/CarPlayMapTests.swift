@@ -113,4 +113,10 @@ final class CarPlayMapTests: XCTestCase {
         XCTAssertTrue(CarPlayMap.shouldPublish(since: start, now: start.addingTimeInterval(5), placesChanged: true))
         XCTAssertTrue(CarPlayMap.shouldPublish(since: start, now: start.addingTimeInterval(-30), placesChanged: false))
     }
+
+    func testTheDestinationSaysWhetherYouWillMakeIt() {
+        let place = MapDestination(name: "Home", address: "1 Main St", latitude: 40, longitude: -75)
+        let pins = CarPlayMap.pins(current: place, recents: [], routes: [], progress: "12.3 mi, arrive 3:40 PM", car: nil, note: "You'll make it · 68% left")
+        XCTAssertEqual(pins[0].note, "You'll make it · 68% left")
+    }
 }

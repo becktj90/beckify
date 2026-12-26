@@ -483,7 +483,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             recents: map.recents,
             routes: Self.canSendRoute ? map.carPlayRoutes : [],
             progress: map.progressText(units: .region),
-            car: DashboardModel.shared.sensors.coordinate.map { NavCoordinate(latitude: $0.latitude, longitude: $0.longitude) }
+            car: DashboardModel.shared.sensors.coordinate.map { NavCoordinate(latitude: $0.latitude, longitude: $0.longitude) },
+            note: map.carPlayNote
         )
     }
 

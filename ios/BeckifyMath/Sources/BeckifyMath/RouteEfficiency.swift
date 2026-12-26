@@ -41,15 +41,23 @@ public enum RouteEfficiency {
             self.wattHoursPerMile = wattHoursPerMile
             self.milesPerGallon = milesPerGallon
         }
+
+        /// For weather: −0.2 is 20% less range. The temperature figures are for
+        /// electric cars, so an mpg is left alone.
+        public func adjusted(rangeChange: Double?) -> Economy {
+            guard let rangeChange, rangeChange.isFinite, rangeChange > -1, let wattHoursPerMile else { return self }
+            return Economy(shape: shape, wattHoursPerMile: wattHoursPerMile / (1 + rangeChange), milesPerGallon: milesPerGallon)
+        }
     }
 
-    public struct Battery: Equatable, Sendable {
+    /// What the car has: percent of a full battery (kWh) or tank (gallons).
+    public struct Supply: Equatable, Sendable {
         public let percent: Double
-        public let usableKWh: Double
+        public let fullAmount: Double
 
-        public init(percent: Double, usableKWh: Double) {
+        public init(percent: Double, fullAmount: Double) {
             self.percent = percent
-            self.usableKWh = usableKWh
+            self.fullAmount = fullAmount
         }
     }
 
@@ -72,14 +80,11 @@ public enum RouteEfficiency {
         /// kWh or US gallons; nil when the car's figures are unknown.
         public let amount: Double?
         let unit: String
-        public let arrivalPercent: Double?
+        /// Nil without a reading of the battery or fuel level.
+        public let check: TripCheck.Result?
 
         public var useText: String? {
             amount.map { String(format: unit == "gal" ? "%.2f %@ est." : "%.1f %@ est.", $0, unit) }
-        }
-
-        public var arrivalText: String? {
-            arrivalPercent.map { $0 < 1 ? "needs a charge on the way" : String(format: "arrive with %.0f%%", $0) }
         }
     }
 
@@ -94,12 +99,12 @@ public enum RouteEfficiency {
 
     /// One insight per route, in the order given. Labels need a rival, and
     /// "most efficient" needs a car: electric and engine cars can disagree.
-    public static func compare(_ routes: [Route], economy: Economy?, battery: Battery?) -> [Insight] {
+    public static func compare(_ routes: [Route], economy: Economy?, supply: Supply?) -> [Insight] {
         guard let economy else {
             let fastest = routes.min { $0.travelTime < $1.travelTime }?.id
             return routes.map {
                 Insight(id: $0.id, isFastest: routes.count > 1 && $0.id == fastest, isMostEfficient: false,
-                        amount: nil, unit: "", arrivalPercent: nil)
+                        amount: nil, unit: "", check: nil)
             }
         }
         let costs = routes.map { route -> Double in
@@ -125,9 +130,10 @@ public enum RouteEfficiency {
                 isMostEfficient: routes.count > 1 && route.id == efficient,
                 amount: kWh ?? gallons,
                 unit: kWh == nil ? "gal" : "kWh",
-                arrivalPercent: battery.flatMap { battery in
-                    kWh.flatMap { battery.usableKWh > 0 ? battery.percent - $0 / battery.usableKWh * 100 : nil }
-                }
+                check: TripCheck.check(
+                    percent: supply?.percent, fullAmount: supply?.fullAmount, economy: economy,
+                    distanceMeters: route.distanceMeters, travelTime: route.travelTime
+                )
             )
         }
     }

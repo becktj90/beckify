@@ -279,10 +279,16 @@ private struct DriveMapContent: View {
                                 .font(.caption)
                                 .foregroundStyle(DriveTheme.muted)
                             if let use = insight?.useText {
-                                Text([use, insight?.arrivalText].compactMap { $0 }.joined(separator: " · "))
+                                Text(use)
                                     .font(.caption.weight(.medium))
                                     .foregroundStyle(DriveTheme.accent)
                                     .monospacedDigit()
+                            }
+                            if let check = insight?.check {
+                                tripCheckLabel(check)
+                                if route.id == mapModel.selectedRouteID, let advice = check.advice(units: preferences.units) {
+                                    Text(advice).font(.caption).foregroundStyle(DriveTheme.muted)
+                                }
                             }
                         }
                         Spacer()
@@ -299,6 +305,9 @@ private struct DriveMapContent: View {
                     }
                 }
                 .buttonStyle(.plain)
+            }
+            if let hint = mapModel.tripCheckHint {
+                Text(hint).font(.caption).foregroundStyle(DriveTheme.muted)
             }
             HStack(spacing: 10) {
                 Button {
@@ -331,6 +340,19 @@ private struct DriveMapContent: View {
         }
         .padding(12)
         .retroMapCard(cornerRadius: 14)
+    }
+
+    /// The words carry the answer; the color and symbol only repeat it.
+    private func tripCheckLabel(_ check: TripCheck.Result) -> some View {
+        let (symbol, color): (String, Color) = switch check.answer {
+        case .yes: ("checkmark.circle", DriveTheme.accent)
+        case .tight: ("exclamationmark.triangle", .yellow)
+        case .no: ("xmark.octagon", .red)
+        }
+        return Label(check.text(units: preferences.units), systemImage: symbol)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(color)
+            .monospacedDigit()
     }
 
     private func routeBadges(_ insight: RouteEfficiency.Insight) -> some View {
@@ -377,6 +399,12 @@ private struct DriveMapContent: View {
                             .foregroundStyle(DriveTheme.text)
                             .lineLimit(2)
                     }
+                }
+            }
+            if let check = mapModel.tripCheck {
+                tripCheckLabel(check)
+                if let advice = check.advice(units: preferences.units) {
+                    Text(advice).font(.caption).foregroundStyle(DriveTheme.muted)
                 }
             }
             HStack(spacing: 14) {

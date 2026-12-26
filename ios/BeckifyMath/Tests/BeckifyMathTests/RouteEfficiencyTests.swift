@@ -29,19 +29,19 @@ final class RouteEfficiencyTests: XCTestCase {
     // MARK: Ranking
 
     func testAnElectricCarSavesOnTheSlowerShorterRoad() {
-        let result = E.compare([route(0, miles: 22, minutes: 20), route(1, miles: 18, minutes: 27)], economy: electric, battery: nil)
+        let result = E.compare([route(0, miles: 22, minutes: 20), route(1, miles: 18, minutes: 27)], economy: electric, supply: nil)
         XCTAssertEqual(result.map(\.isFastest), [true, false])
         XCTAssertEqual(result.map(\.isMostEfficient), [false, true])
     }
 
     func testAGasCarPrefersTheFlowingHighwayOverStopAndGo() {
-        let result = E.compare([route(0, miles: 11, minutes: 13), route(1, miles: 10, minutes: 32)], economy: gas, battery: nil)
+        let result = E.compare([route(0, miles: 11, minutes: 13), route(1, miles: 10, minutes: 32)], economy: gas, supply: nil)
         XCTAssertTrue(result[0].isMostEfficient)
         XCTAssertFalse(result[1].isMostEfficient)
     }
 
     func testANearTieGoesToTheFasterRoute() {
-        let result = E.compare([route(0, miles: 10, minutes: 12.1), route(1, miles: 10, minutes: 12)], economy: electric, battery: nil)
+        let result = E.compare([route(0, miles: 10, minutes: 12.1), route(1, miles: 10, minutes: 12)], economy: electric, supply: nil)
         XCTAssertEqual(result.map(\.isMostEfficient), [false, true])
         XCTAssertEqual(result.map(\.isFastest), [false, true])
     }
@@ -50,14 +50,14 @@ final class RouteEfficiencyTests: XCTestCase {
         // Melbourne to Orlando airport in a Bolt EUV, as MapKit gave it.
         let car = E.Economy(shape: .electric, wattHoursPerMile: 263)
         let result = E.compare([route(0, miles: 62.7, minutes: 69), route(1, miles: 63.2, minutes: 72), route(2, miles: 65.4, minutes: 81)],
-                               economy: car, battery: nil)
+                               economy: car, supply: nil)
         let shown = result.compactMap(\.useText)
         XCTAssertEqual(result.first(where: \.isMostEfficient)?.useText, shown.min())
         XCTAssertNotEqual(shown[0], shown.min())
     }
 
     func testOneRouteHasNothingToCompare() {
-        let only = E.compare([route(0, miles: 10, minutes: 12)], economy: electric, battery: nil)[0]
+        let only = E.compare([route(0, miles: 10, minutes: 12)], economy: electric, supply: nil)[0]
         XCTAssertFalse(only.isMostEfficient)
         XCTAssertFalse(only.isFastest)
         XCTAssertNotNil(only.amount)
@@ -66,29 +66,31 @@ final class RouteEfficiencyTests: XCTestCase {
     // MARK: Amounts
 
     func testAmountsUseTheCarsOwnFigures() {
-        let ev = E.compare([route(0, miles: 20, minutes: 20 / 48.467 * 60)], economy: electric, battery: nil)[0]
+        let ev = E.compare([route(0, miles: 20, minutes: 20 / 48.467 * 60)], economy: electric, supply: nil)[0]
         XCTAssertEqual(ev.amount ?? 0, 20 * 0.25 * 1.02, accuracy: 0.05)
         XCTAssertEqual(ev.useText, String(format: "%.1f kWh est.", ev.amount ?? 0))
-        let car = E.compare([route(0, miles: 26, minutes: 26 / 48.467 * 60)], economy: gas, battery: nil)[0]
+        let car = E.compare([route(0, miles: 26, minutes: 26 / 48.467 * 60)], economy: gas, supply: nil)[0]
         XCTAssertEqual(car.amount ?? 0, 0.85, accuracy: 0.02)
         XCTAssertTrue(car.useText?.hasSuffix("gal est.") ?? false)
     }
 
     func testAnUnknownCarIsRankedWithoutInventedAmounts() {
         let result = E.compare([route(0, miles: 22, minutes: 20), route(1, miles: 18, minutes: 27)],
-                               economy: E.Economy(shape: .electric), battery: nil)
+                               economy: E.Economy(shape: .electric), supply: nil)
         XCTAssertTrue(result[1].isMostEfficient)
         XCTAssertNil(result[1].amount)
         XCTAssertNil(result[1].useText)
     }
 
-    func testArrivalCharge() {
-        let battery = E.Battery(percent: 80, usableKWh: 65)
-        let trip = E.compare([route(0, miles: 20, minutes: 25)], economy: electric, battery: battery)[0]
-        XCTAssertEqual(trip.arrivalPercent ?? 0, 80 - (trip.amount ?? 0) / 65 * 100, accuracy: 0.001)
-        XCTAssertEqual(trip.arrivalText, String(format: "arrive with %.0f%%", trip.arrivalPercent ?? 0))
-        let far = E.compare([route(0, miles: 400, minutes: 400)], economy: electric, battery: battery)[0]
-        XCTAssertEqual(far.arrivalText, "needs a charge on the way")
+    func testTheAnswerAgreesWithTheAmountShown() throws {
+        let supply = E.Supply(percent: 80, fullAmount: 65)
+        let trip = E.compare([route(0, miles: 20, minutes: 25)], economy: electric, supply: supply)[0]
+        XCTAssertEqual(try XCTUnwrap(trip.check).neededAmount, try XCTUnwrap(trip.amount), accuracy: 0.001)
+        XCTAssertEqual(trip.check?.answer, .yes)
+        let truck = E.compare([route(0, miles: 400, minutes: 400)], economy: gas, supply: E.Supply(percent: 50, fullAmount: 20))[0]
+        XCTAssertEqual(try XCTUnwrap(truck.check).neededAmount, try XCTUnwrap(truck.amount), accuracy: 0.001)
+        XCTAssertEqual(truck.check?.answer, .no)
+        XCTAssertNil(E.compare([route(0, miles: 20, minutes: 25)], economy: electric, supply: nil)[0].check)
     }
 
     // MARK: Which figures apply

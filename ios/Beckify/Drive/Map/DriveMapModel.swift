@@ -429,22 +429,63 @@ final class DriveMapModel: ObservableObject {
     var routeInsights: [RouteEfficiency.Insight] { insights(for: routes) }
 
     private func insights(for routes: [MapRoute]) -> [RouteEfficiency.Insight] {
-        let dashboard = dashboard ?? .shared
-        let planning = dashboard.effectivePlanning.inputs
-        var battery: RouteEfficiency.Battery?
-        if let percent = dashboard.value(.displayedSocPercent).value, let usable = planning.usableKWh {
-            battery = .init(percent: percent, usableKWh: usable)
-        }
-        return RouteEfficiency.compare(
+        RouteEfficiency.compare(
             routes.map { .init(id: $0.id, distanceMeters: $0.route.distance, travelTime: $0.plan.expectedTravelTime) },
-            economy: dashboard.carIsChosen ? RouteEfficiency.economy(
-                for: VehicleSelectionStore.shared.selection(matching: dashboard.profile),
-                wattHoursPerMile: planning.whPerMile,
-                layout: dashboard.layout
-            ) : nil,
-            battery: battery
+            economy: economy,
+            supply: supply
         )
     }
+
+    private var economy: RouteEfficiency.Economy? {
+        let dashboard = dashboard ?? .shared
+        guard dashboard.carIsChosen else { return nil }
+        let planning = dashboard.effectivePlanning
+        // A typed or measured figure already includes the weather.
+        let change = planning.whPerMileUsesDefaults ? RangeWeatherModel.temperatureFraction(celsius: dashboard.weatherCelsius) : nil
+        return RouteEfficiency.economy(
+            for: VehicleSelectionStore.shared.selection(matching: dashboard.profile),
+            wattHoursPerMile: planning.inputs.whPerMile,
+            layout: dashboard.layout
+        ).adjusted(rangeChange: change)
+    }
+
+    private var supply: RouteEfficiency.Supply? {
+        let dashboard = dashboard ?? .shared
+        let isElectric = economy?.wattHoursPerMile != nil
+        let percent = dashboard.value(isElectric ? .displayedSocPercent : .fuelLevelPercent).value
+        let full = isElectric ? dashboard.effectivePlanning.inputs.usableKWh : dashboard.tankGallons
+        guard let percent, let full else { return nil }
+        return .init(percent: percent, fullAmount: full)
+    }
+
+    /// "Will I make it?" for what is left of the drive, or the chosen route.
+    var tripCheck: TripCheck.Result? {
+        if phase == .guiding {
+            guard let engine, let economy, let supply else { return nil }
+            return TripCheck.check(
+                percent: supply.percent, fullAmount: supply.fullAmount, economy: economy,
+                distanceMeters: engine.distanceRemainingMeters, travelTime: engine.estimatedTimeRemaining
+            )
+        }
+        return routeInsights.first { $0.id == selectedRoute?.id }?.check
+    }
+
+    /// What is missing for an answer, when the driver can do something about it.
+    var tripCheckHint: String? {
+        guard let economy, supply == nil else { return nil }
+        if economy.wattHoursPerMile != nil { return "Connect your adapter to see if you'll make it" }
+        guard economy.milesPerGallon != nil else { return nil }
+        return (dashboard ?? .shared).tankGallons == nil
+            ? "Add your tank size to see if you'll make it"
+            : "Connect an adapter that reads fuel level to see if you'll make it"
+    }
+
+    /// The answer and advice on separate lines, for CarPlay's opened card.
+    private func note(_ check: TripCheck.Result?) -> String {
+        [check?.text(units: .region), check?.advice(units: .region)].compactMap { $0 }.joined(separator: "\n")
+    }
+
+    var carPlayNote: String { note(tripCheck) }
 
     private static func viaPoints(for routes: [MapRoute]) -> [Int: NavCoordinate] {
         var points: [Int: NavCoordinate] = [:]
@@ -470,7 +511,7 @@ final class DriveMapModel: ObservableObject {
                 isMostEfficient: insight.isMostEfficient,
                 pin: pin,
                 via: insight.isFastest ? nil : pin,
-                note: insight.arrivalText ?? ""
+                note: note(insight.check)
             )
         }
     }
