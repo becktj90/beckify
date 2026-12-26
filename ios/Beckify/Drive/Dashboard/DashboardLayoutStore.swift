@@ -42,6 +42,11 @@ final class DashboardPreferences: ObservableObject {
         didSet { defaults?.set(navigationVoice, forKey: Key.navigationVoice) }
     }
 
+    /// Share the Bolt's charge with House Explorer. Only matters in a build with a key.
+    @Published var sharesChargeLevel = true {
+        didSet { defaults?.set(sharesChargeLevel, forKey: Key.sharesChargeLevel) }
+    }
+
     private let defaults: UserDefaults?
 
     private enum Key {
@@ -52,6 +57,7 @@ final class DashboardPreferences: ObservableObject {
         static let torque = "beckify.drive.units.torque"
         static let appearance = "beckify.drive.appearance"
         static let navigationVoice = "beckify.drive.navigationVoice"
+        static let sharesChargeLevel = "beckify.drive.sharesChargeLevel"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -66,6 +72,7 @@ final class DashboardPreferences: ObservableObject {
         )
         appearance = defaults.string(forKey: Key.appearance).flatMap(DriveAppearance.init(rawValue:)) ?? .dark
         navigationVoice = defaults.string(forKey: Key.navigationVoice) ?? NavVoiceLibrary.defaultID
+        sharesChargeLevel = defaults.object(forKey: Key.sharesChargeLevel) as? Bool ?? true
     }
 
     /// In-memory preferences for previews.

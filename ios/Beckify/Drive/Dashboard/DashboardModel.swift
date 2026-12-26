@@ -446,6 +446,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
             trip.reset()
             tripSource = nil
             insights = DriveInsights(spec: session.profile.spec)
+            HouseExplorerService.shared.forgetCar()
         }
         // This runs for every adapter reply, several times a second. Assign only
         // what changed so an unchanged reply does not redraw every card.
@@ -480,6 +481,9 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         if let torqueNm { updated.peakTorqueNm = max(updated.peakTorqueNm, abs(torqueNm)) }
         if updated.peakPowerKW != insights.peakPowerKW || updated.peakTorqueNm != insights.peakTorqueNm {
             insights = updated
+        }
+        if HouseExplorerService.shared.isConfigured {
+            HouseExplorerService.shared.update(profile: profile, book: book, rangeMiles: planningRangeMiles, isLive: isLive)
         }
     }
 

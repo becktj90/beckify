@@ -65,7 +65,7 @@ enum DashboardFixtures {
             book: book,
             histories: histories,
             linkTitle: linkTitle ?? (live ? "Live" : "No adapter"),
-            linkDetail: linkDetail ?? (live ? "On-device. A blank gauge was not read from the car." : "Scan for an ELM327-class Bluetooth LE adapter. Nothing is uploaded."),
+            linkDetail: linkDetail ?? (live ? "On-device. A blank gauge was not read from the car." : "Scan for an ELM327-class Bluetooth LE adapter."),
             carPlayLink: live ? "Live · \(profile.title)" : "No adapter",
             planning: planning,
             trip: trip,

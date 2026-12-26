@@ -1,0 +1,7 @@
+// Copy to HouseExplorer.local.xcconfig in this folder and add the key after
+// the equals sign, without quotes. Git ignores the copy. Never commit the key.
+//
+// Anyone who has the built app can extract the key, so use it only in builds
+// for your own phone. In an xcconfig file, two slashes start a comment, so the
+// key cannot contain them.
+VEHICLE_INGEST_KEY =

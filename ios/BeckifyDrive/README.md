@@ -181,7 +181,19 @@ Trevor has to turn the capability on before a signed device build will succeed. 
 
 ## Privacy
 
-No account, no analytics, no OBD upload, and no location history. The latest GPS fix is saved on the device for the weather fallback above. The network calls are the Open-Meteo weather and air quality lookups and the US National Weather Service smoke check, which send a location rounded to about 1 km. Location and Motion & Fitness are optional and requested from a card. See [`docs/PRIVACY.md`](docs/PRIVACY.md).
+No account, no analytics, no location history, and no OBD upload except the optional charge sharing below. The latest GPS fix is saved on the device for the weather fallback above. The network calls are the Open-Meteo weather and air quality lookups and the US National Weather Service smoke check, which send a location rounded to about 1 km. Location and Motion & Fitness are optional and requested from a card. See [`docs/PRIVACY.md`](docs/PRIVACY.md).
+
+## House Explorer charge sharing
+
+Posts the Bolt's charge level, estimated range and reading time to `https://home.beckify.com/api/vehicles`. It is off, with no setting shown, unless the build has a key:
+
+1. Copy `ios/Config/HouseExplorer.example.xcconfig` to `ios/Config/HouseExplorer.local.xcconfig` (git ignores the copy).
+2. Add the key after `VEHICLE_INGEST_KEY =`.
+3. Run `make drive-device` from `ios/`.
+
+Anyone who has the app file can extract the key, and every Bolt driver with that build would post to the same house. So `drive_ship.sh` leaves the key out of TestFlight builds unless you add `--with-house-key`. Do not submit a build with the key to the App Store.
+
+`at` is the time the car's reply reached the phone, not the time of the post. OBD-II replies carry no clock of their own.
 
 ## Mac
 

@@ -6,6 +6,7 @@
 # team 9TR6R5LV8M, automatic signing. No API keys or certificates to manage.
 #
 #   ios/scripts/drive_ship.sh             # archive + upload to TestFlight
+#   ios/scripts/drive_ship.sh --with-house-key   # TestFlight, House Explorer key included
 #   ios/scripts/drive_ship.sh --device    # build + install + launch on your iPhone
 #
 # Each TestFlight upload gets a fresh build number from the clock
@@ -20,12 +21,14 @@ PORTAL_URL="https://developer.apple.com/account/resources/identifiers/list"
 TESTFLIGHT_URL="https://appstoreconnect.apple.com/apps"
 
 usage() {
-  sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 MODE="testflight"
+HOUSE_KEY_ARGS=(VEHICLE_INGEST_KEY=)
 case "${1:-}" in
   "" | --testflight) MODE="testflight" ;;
+  --with-house-key) HOUSE_KEY_ARGS=() ;;
   --device) MODE="device" ;;
   -h | --help) usage; exit 0 ;;
   *) echo "Unknown option: $1" >&2; usage; exit 2 ;;
@@ -153,12 +156,20 @@ BUILD_NUMBER="${BUILD_NUMBER:-$(date +%y%m%d%H%M%S)}"
 ARCHIVE="$OUT/BeckifyDrive-$BUILD_NUMBER.xcarchive"
 EXPORT_OPTIONS="$OUT/ExportOptions.plist"
 
+# Anyone who has the app can read a key inside it, so uploads leave it out.
+if [ "${#HOUSE_KEY_ARGS[@]}" -gt 0 ]; then
+  echo "House Explorer charge sharing is off in this build (add --with-house-key to include your key)."
+else
+  echo "Including your House Explorer key if one is set. Keep this build to your own testers."
+fi
+
 step "Archiving $SCHEME, build $BUILD_NUMBER (5–10 minutes)"
 run_logged xcodebuild \
   -project "$PROJECT" -scheme "$SCHEME" -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
   -allowProvisioningUpdates DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+  ${HOUSE_KEY_ARGS[@]+"${HOUSE_KEY_ARGS[@]}"} \
   archive
 
 cat >"$EXPORT_OPTIONS" <<PLIST

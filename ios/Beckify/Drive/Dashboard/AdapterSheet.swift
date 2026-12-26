@@ -28,7 +28,7 @@ struct DriveAdapterSheet: View {
                             }
                             .foregroundStyle(DriveTheme.accent)
                         }
-                        Text("Bluetooth LE only. This is not an MFi or classic Bluetooth pairing. Vehicle data stays on this device.")
+                        Text("Bluetooth LE only. This is not an MFi or classic Bluetooth pairing. \(HouseExplorerService.dataNote)")
                             .font(.footnote)
                             .foregroundStyle(DriveTheme.muted)
                     }

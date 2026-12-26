@@ -9,3 +9,6 @@ build/
 *.xcarchive
 ExportOptions.plist
 build.log
+
+# Secrets for local builds (House Explorer key)
+Config/*.local.xcconfig
