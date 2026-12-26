@@ -8,4 +8,10 @@ public enum VehicleSetup {
     public static func profile(stored: String?, selection: VehicleSelection?) -> VehicleProfile? {
         stored.flatMap(VehicleProfile.init(rawValue:)) ?? selection?.obdProfile
     }
+
+    /// The chosen car, while the adapter is still set to the kind of car it
+    /// is. Its figures must not follow onto a different one.
+    public static func selection(_ selection: VehicleSelection?, drivenAs profile: VehicleProfile) -> VehicleSelection? {
+        selection?.obdProfile == profile ? selection : nil
+    }
 }

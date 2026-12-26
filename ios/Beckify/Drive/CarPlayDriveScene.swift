@@ -30,6 +30,10 @@ private struct CarPlaySnapshot: Equatable {
     let tiles: [DriveCarPlayTile]
     let readings: [DriveCarPlayReadingSection]
     let headline: String
+    /// The Car tab's. Two cars can share every reading, so a change of car has
+    /// to count as a change by itself.
+    let car: VehicleSelection?
+    let assumedCar: String?
 
     static func current() -> CarPlaySnapshot {
         let units = DriveUnitPreference.region
@@ -39,8 +43,21 @@ private struct CarPlaySnapshot: Equatable {
             copy: copy,
             tiles: DriveCarPlayTiles.makePhoneFirst(inputs, units: units),
             readings: DriveCarPlayReadings.makePhoneFirst(inputs, units: units, link: copy.link),
-            headline: DriveCarPlayTiles.headline(flow: DashboardModel.shared.flow, link: copy.link, speedSource: inputs.speedSource)
+            headline: DriveCarPlayTiles.headline(flow: DashboardModel.shared.flow, link: copy.link, speedSource: inputs.speedSource),
+            car: chosenCar,
+            assumedCar: namedProfile
         )
+    }
+
+    /// The chosen car, unless the adapter has since been set to another kind.
+    private static var chosenCar: VehicleSelection? {
+        VehicleSelectionStore.shared.selection(matching: OBDBluetoothSession.shared.profile)
+    }
+
+    /// Named when only the adapter profile was picked; nil on a new install.
+    private static var namedProfile: String? {
+        let session = OBDBluetoothSession.shared
+        return session.carIsChosen ? session.profile.title : nil
     }
 }
 
@@ -60,9 +77,6 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var detailsTemplate: CPListTemplate?
     private var carTemplate: CPListTemplate?
     private var carStep = CarPlayVehiclePicker.Step.home
-    /// The choice the Car tab last showed; the phone can change it too.
-    private var carShown: VehicleSelection?
-    private var assumedCarShown: String?
     private var mapTemplate: CPPointOfInterestTemplate?
     private var mapPins: [CarPlayMap.Pin] = []
     private var mapPublishedAt: Date?
@@ -167,9 +181,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let detailChanged = detailDue && snapshot != lastDetail
         guard homeChanged || detailChanged else { return }
         if homeChanged {
+            let previous = lastHome
             lastHome = snapshot
             clock.mark(.home, at: now)
-            updateHome(snapshot, interfaceController: interfaceController)
+            updateHome(snapshot, replacing: previous, interfaceController: interfaceController)
         }
         if detailChanged {
             lastDetail = snapshot
@@ -179,7 +194,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         armTimer()
     }
 
-    private func updateHome(_ snapshot: CarPlaySnapshot, interfaceController: CPInterfaceController) {
+    private func updateHome(_ snapshot: CarPlaySnapshot, replacing previous: CarPlaySnapshot?, interfaceController: CPInterfaceController) {
         let tiles = snapshot.tiles
         let headline = snapshot.headline
         let sections = readingSections(snapshot.readings, usedItems: 0, usedSections: 0, linkWhenTruncated: false)
@@ -189,7 +204,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             list.tabTitle = "Readings"
             list.tabImage = UIImage(systemName: "list.bullet")
             readingsTemplate = list
-            let car = CPListTemplate(title: "Car", sections: carSections())
+            let car = CPListTemplate(title: "Car", sections: carSections(snapshot))
             car.tabTitle = "Car"
             car.tabImage = UIImage(systemName: "car.fill")
             carTemplate = car
@@ -207,8 +222,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         }
         #endif
         readingsTemplate?.updateSections(sections)
-        if carShown != VehicleSelectionStore.shared.selection || assumedCarShown != Self.assumedCar {
-            carTemplate?.updateSections(carSections())
+        if previous?.car != snapshot.car || previous?.assumedCar != snapshot.assumedCar {
+            carTemplate?.updateSections(carSections(snapshot))
         }
     }
 
@@ -533,22 +548,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     // MARK: Car
 
-    /// Named when only the adapter profile was picked; nil on a new install.
-    private static var assumedCar: String? {
-        let session = OBDBluetoothSession.shared
-        return session.carIsChosen ? session.profile.title : nil
-    }
-
     /// The Car tab at its current step. It changes in place rather than
     /// opening screens, because CarPlay limits how many an app may stack.
-    private func carSections() -> [CPListSection] {
-        let store = VehicleSelectionStore.shared
-        let assumed = Self.assumedCar
-        carShown = store.selection
-        assumedCarShown = assumed
+    private func carSections(_ snapshot: CarPlaySnapshot) -> [CPListSection] {
         let rows = CarPlayVehiclePicker.rows(
-            carStep, current: store.selection, assumed: assumed,
-            recents: store.recents, limit: Int(CPListTemplate.maximumItemCount)
+            carStep, current: snapshot.car, assumed: snapshot.assumedCar,
+            recents: VehicleSelectionStore.shared.recents, limit: Int(CPListTemplate.maximumItemCount)
         )
         return [CPListSection(items: rows.map(carItem))]
     }
@@ -579,7 +584,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             // The other tabs are still showing the last car's figures.
             publish(force: true)
         }
-        carTemplate?.updateSections(carSections())
+        carTemplate?.updateSections(carSections(.current()))
     }
 
     // MARK: Readings

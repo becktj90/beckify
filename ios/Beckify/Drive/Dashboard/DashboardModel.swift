@@ -242,7 +242,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
     /// sheet has since switched to a different kind of car. Nil before a choice.
     var carName: String? {
         guard carIsChosen else { return nil }
-        if session != nil, let selection = VehicleSelectionStore.shared.selection, selection.obdProfile == profile {
+        if session != nil, let selection = VehicleSelectionStore.shared.selection(matching: profile) {
             return selection.displayName
         }
         return profile.title

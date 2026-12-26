@@ -115,15 +115,23 @@ public enum CarPlayMap {
     ) -> [Pin] {
         let others = recents.filter { place in current.map { !place.isSamePlace(as: $0) } ?? true }
         var pins = others.map { Pin(title: $0.name, subtitle: $0.address, coordinate: $0.coordinate, destination: $0, offersComparison: true) }
-        if let current, progress == nil, routes.count > 1 {
-            let ordered = routes.filter(\.isMostEfficient) + routes.filter { !$0.isMostEfficient }
-            pins = ordered.map {
-                Pin(title: $0.title, subtitle: $0.detail, coordinate: $0.pin, destination: current, via: $0.via, note: $0.summary)
-            } + pins
-        } else if let current {
-            pins.insert(Pin(title: current.name, subtitle: progress ?? current.address,
+        if let current {
+            let plain = Pin(title: current.name, subtitle: progress ?? current.address,
                             coordinate: current.coordinate, destination: current,
-                            offersComparison: progress == nil && routes.isEmpty), at: 0)
+                            offersComparison: progress == nil && routes.isEmpty)
+            // A route is worth offering when Apple Maps would not take it anyway.
+            if progress == nil, routes.contains(where: { $0.via != nil }) {
+                func offer(_ choices: [RouteChoice]) -> [Pin] {
+                    choices.map {
+                        Pin(title: $0.title, subtitle: $0.detail, coordinate: $0.pin, destination: current, via: $0.via, note: $0.summary)
+                    }
+                }
+                // Without the route Apple Maps would pick, plain directions stand in for it.
+                let direct = routes.contains { $0.via == nil } ? [] : [plain]
+                pins = offer(routes.filter(\.isMostEfficient)) + direct + offer(routes.filter { !$0.isMostEfficient }) + pins
+            } else {
+                pins.insert(plain, at: 0)
+            }
         }
         if pins.isEmpty, let car {
             pins = [Pin(title: "You are here", subtitle: "Choose one on your iPhone",

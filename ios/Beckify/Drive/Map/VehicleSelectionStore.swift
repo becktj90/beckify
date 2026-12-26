@@ -47,16 +47,19 @@ final class VehicleSelectionStore: ObservableObject {
         }
     }
 
-    /// The selected vehicle's planning defaults, but only while the active
-    /// OBD profile is the one that vehicle drives with.
+    /// The selected vehicle, but only while the active OBD profile is the one
+    /// that vehicle drives with.
+    func selection(matching profile: VehicleProfile) -> VehicleSelection? {
+        VehicleSetup.selection(selection, drivenAs: profile)
+    }
+
+    /// The selected vehicle's planning defaults, under the same rule.
     func planningDefaults(matching profile: VehicleProfile) -> DrivePlanning.Defaults? {
-        guard let selection, selection.obdProfile == profile else { return nil }
-        return selection.planningDefaults
+        selection(matching: profile)?.planningDefaults
     }
 
     /// The selected vehicle's full-tank range, under the same rule.
     func fuelRangeMiles(matching profile: VehicleProfile) -> Double? {
-        guard let selection, selection.obdProfile == profile else { return nil }
-        return selection.fuelRangeMiles
+        selection(matching: profile)?.fuelRangeMiles
     }
 }

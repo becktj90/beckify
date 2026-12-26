@@ -54,9 +54,12 @@ final class DriveMapModel: ObservableObject {
     @Published private(set) var completions: [MKLocalSearchCompletion] = []
 
     // Routing
-    @Published private(set) var routes: [MapRoute] = []
+    @Published private(set) var routes: [MapRoute] = [] {
+        // Here so a reroute can never be offered with the old routes' points.
+        didSet { viaPoints = Self.viaPoints(for: routes) }
+    }
     @Published private(set) var selectedRouteID: Int?
-    /// Where each route leaves the others, found once per calculation.
+    /// Where each route leaves the others, found once per set of routes.
     private var viaPoints: [Int: NavCoordinate] = [:]
     /// Set while guiding on a route picked to save energy, so leaving it
     /// finds the most efficient way back and not just the fastest.
@@ -380,7 +383,6 @@ final class DriveMapModel: ObservableObject {
                 // Hold the route overview: while following, the next GPS fix
                 // would zoom straight back to the driver.
                 self.followsUser = false
-                self.viaPoints = Self.viaPoints(for: built)
                 self.routes = built
                 self.selectedRouteID = built.first?.id
                 self.routeRevision += 1
@@ -436,7 +438,7 @@ final class DriveMapModel: ObservableObject {
         return RouteEfficiency.compare(
             routes.map { .init(id: $0.id, distanceMeters: $0.route.distance, travelTime: $0.plan.expectedTravelTime) },
             economy: dashboard.carIsChosen ? RouteEfficiency.economy(
-                for: VehicleSelectionStore.shared.selection,
+                for: VehicleSelectionStore.shared.selection(matching: dashboard.profile),
                 wattHoursPerMile: planning.whPerMile,
                 layout: dashboard.layout
             ) : nil,

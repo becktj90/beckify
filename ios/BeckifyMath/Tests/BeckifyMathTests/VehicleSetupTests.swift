@@ -36,4 +36,17 @@ final class VehicleSetupTests: XCTestCase {
         XCTAssertEqual(insights.map(\.isMostEfficient), [false, false])
         XCTAssertEqual(insights.map(\.useText), [nil, nil])
     }
+
+    /// The adapter sheet can switch the car type after a model was chosen. The
+    /// old model's fuel and energy figures must not follow.
+    func testAChosenCarStopsCountingWhenTheAdapterIsSetToAnotherKind() {
+        let truck = VehicleSelection.catalog(id: "ram-1500")
+        XCTAssertEqual(VehicleSetup.selection(truck, drivenAs: truck.obdProfile), truck)
+        XCTAssertNil(VehicleSetup.selection(truck, drivenAs: .boltEV))
+        XCTAssertNil(VehicleSetup.selection(nil, drivenAs: .boltEV))
+        let economy = RouteEfficiency.economy(
+            for: VehicleSetup.selection(truck, drivenAs: .boltEV), wattHoursPerMile: 251, layout: .ev
+        )
+        XCTAssertEqual(economy, RouteEfficiency.Economy(shape: .electric, wattHoursPerMile: 251))
+    }
 }

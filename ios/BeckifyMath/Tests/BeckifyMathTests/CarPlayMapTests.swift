@@ -49,6 +49,35 @@ final class CarPlayMapTests: XCTestCase {
         XCTAssertLessThanOrEqual(empty[0].subtitle.count, 25)
     }
 
+    // MARK: One route left
+
+    /// Two routes that nearly overlap can't be told apart by Apple Maps, which
+    /// can leave a single alternative to offer.
+    private func alternative(efficient: Bool) -> CarPlayMap.RouteChoice {
+        let at = NavCoordinate(latitude: 28.15, longitude: -80.7)
+        return CarPlayMap.RouteChoice(name: "Via US-1", detail: "", isFastest: false, isMostEfficient: efficient, pin: at, via: at)
+    }
+
+    func testALoneEfficientRouteIsOfferedAheadOfPlainDirections() {
+        let route = alternative(efficient: true)
+        let pins = CarPlayMap.pins(current: place("Work"), recents: [], routes: [route], progress: nil, car: nil)
+        XCTAssertEqual(pins.map(\.title), ["Most efficient", "Work"])
+        XCTAssertEqual(pins.map(\.via), [route.via, nil])
+        XCTAssertEqual(pins.map(\.offersComparison), [false, false])
+    }
+
+    func testALoneOrdinaryAlternativeComesAfterPlainDirections() {
+        let pins = CarPlayMap.pins(current: place("Work"), recents: [], routes: [alternative(efficient: false)], progress: nil, car: nil)
+        XCTAssertEqual(pins.map(\.title), ["Work", "Via US-1"])
+    }
+
+    func testALoneFastestRouteIsJustTheDestination() {
+        let at = NavCoordinate(latitude: 28.15, longitude: -80.7)
+        let fastest = CarPlayMap.RouteChoice(name: "Via I-95", detail: "", isFastest: true, isMostEfficient: true, pin: at, via: nil)
+        let pins = CarPlayMap.pins(current: place("Work"), recents: [], routes: [fastest], progress: nil, car: nil)
+        XCTAssertEqual(pins.map(\.title), ["Work"])
+    }
+
     // MARK: Recents
 
     func testRecentsAreNewestFirstWithoutRepeats() {
