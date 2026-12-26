@@ -255,6 +255,19 @@ export const DARLENE_GUIDRY_ELEVEN_VOICE_SETTINGS = {
  */
 export const DARLENE_GUIDRY_LEGACY_VOICE_ID = "lRGgBdmdfHYNiqPVpbiS";
 
+/**
+ * Ray Delgado (Ybor City, Tampa): voice designed for Beckify and saved as "Ray Delgado".
+ * Creative stability (0) on eleven_v4 keeps him emotive; also the voice of the Drive
+ * navigation pack.
+ */
+export const RAY_DELGADO_ELEVEN_VOICE_SETTINGS = {
+  stability: 0,
+  similarity_boost: 0.78,
+  style: 0.5,
+  speed: 0.97,
+  use_speaker_boost: true,
+} as const;
+
 export const CREW_TALK_ELEVEN_VOICES = {
   bodieHale: "XVO6RhOYU9ZEKHFXrx6b",
   titoSolano: "goyf4sY4AqSvMIeO1hb5",
@@ -280,6 +293,8 @@ export const CREW_TALK_ELEVEN_VOICES = {
   genX: "CwhRBWXzGAHq8TQ4Fs17",
   // Jaxon (Gen Alpha): Liam, bright young premade.
   genAlpha: "TX3LPaxmHKxFdv7VOQHJ",
+  // Ray Delgado (Ybor City, Tampa): retired master electrician, designed voice.
+  rayDelgado: "DESKFuIe2uBJLpPcYIAH",
 } as const;
 
 /** Deterministic ElevenLabs seed for Sloane Merritt. Other crew voices omit seed. */

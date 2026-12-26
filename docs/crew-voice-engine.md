@@ -70,6 +70,7 @@ Kokoro v1.0 fp32, per line of about 6–8 s of audio, measured through the real 
 | Millennial (Tyler) | am_liam 0.6 + am_eric 0.4 | 1.00 | 0 | Friendly, slightly ironic late-20s to 30s voice |
 | Gen X (Gary) | am_adam 0.5 + am_echo 0.5 | 0.92 | −1.0 st | Dry, laid-back 40s-50s voice |
 | Gen Alpha (Jaxon) | am_liam 0.7 + am_puck 0.3 | 1.08 | +0.8 st | Bright, quick, very young voice. Slang stays in the words |
+| Ray Delgado | am_santa 0.55 + am_michael 0.45 | 0.93 | −0.8 st | Ybor City retired master electrician, 68: warm, unhurried. The ElevenLabs voice is a designed one, `DESKFuIe2uBJLpPcYIAH` |
 | Humberto (EN) | em_alex 0.6 + am_adam 0.4 | 0.88 | −1.2 st | Courteous; Spanish-speaker color from the style blend |
 | Humberto (ES) | em_alex 0.75 + em_santa 0.25 | 0.88 | −1.2 st | Measured Caracas Spanish |
 | Tito Solano | em_santa 0.6 + em_alex 0.4 | 0.90 | −2.2 st | Deep, weathered jobsite Spanish |
