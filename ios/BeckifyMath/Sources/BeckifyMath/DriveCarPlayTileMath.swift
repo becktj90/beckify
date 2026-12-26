@@ -208,6 +208,10 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
     public var harshBrakes: Int?
     public var harshAccels: Int?
     public var hardCorners: Int?
+    /// Why the weather range can't be shown ("Allow location", "Offline"), for the tile note.
+    public var weatherRangeHint: String?
+    /// True when the weather range uses only temperature (no wind: no weather lookup yet).
+    public var weatherRangeTempOnly: Bool
     /// Extra sources the derived tiles and the readings list use.
     public var gpsSpeedKph: Double?
     public var gradePercent: Double?
@@ -272,6 +276,8 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
         harshBrakes: Int? = nil,
         harshAccels: Int? = nil,
         hardCorners: Int? = nil,
+        weatherRangeHint: String? = nil,
+        weatherRangeTempOnly: Bool = false,
         gpsSpeedKph: Double? = nil,
         gradePercent: Double? = nil,
         altitudeMeters: Double? = nil,
@@ -325,6 +331,8 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
         self.harshBrakes = harshBrakes
         self.harshAccels = harshAccels
         self.hardCorners = hardCorners
+        self.weatherRangeHint = weatherRangeHint
+        self.weatherRangeTempOnly = weatherRangeTempOnly
         self.gpsSpeedKph = gpsSpeedKph
         self.gradePercent = gradePercent
         self.altitudeMeters = altitudeMeters
@@ -861,12 +869,15 @@ public enum DriveCarPlayTiles {
 
     static func weatherRange(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
         guard let miles = finite(input.weatherRangeMiles), miles >= 0 else {
-            return notRead(.weatherRange, title: "Weather range", symbol: "cloud.sun.fill", estimate: true)
+            return notRead(
+                .weatherRange, title: "Weather range", symbol: "cloud.sun.fill", estimate: true,
+                note: input.weatherRangeHint ?? "Not read"
+            )
         }
         return DriveCarPlayTile(
             kind: .weatherRange, title: "Weather range",
             value: String(format: "%.0f", units.distance(fromKilometers: miles * DriveUnitPreference.kmPerMile)),
-            unit: units.distanceLabel, note: "est.", gauge: .symbol, tone: .estimated,
+            unit: units.distanceLabel, note: input.weatherRangeTempOnly ? "Temp only" : "est.", gauge: .symbol, tone: .estimated,
             symbol: "cloud.sun.fill", isEstimate: true
         )
     }
