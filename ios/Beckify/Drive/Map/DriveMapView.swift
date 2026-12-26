@@ -107,6 +107,7 @@ private struct DriveMapContent: View {
         }
         .onAppear {
             model.attach(.phoneMap)
+            mapModel.connect(to: model)
             mapModel.units = preferences.units
         }
         .onDisappear { model.detach(.phoneMap) }
@@ -114,15 +115,13 @@ private struct DriveMapContent: View {
             mapModel.units = units
         }
         .onChange(of: scenePhase) { _, phase in
+            // Not on .inactive: a call banner or Control Center would stop
+            // the sensors with the map still in view.
             if phase == .active {
                 model.attach(.phoneMap)
-            } else {
+            } else if phase == .background {
                 model.detach(.phoneMap)
             }
-        }
-        .onChange(of: sensors.coordinate) { _, coordinate in
-            guard let coordinate else { return }
-            mapModel.locationUpdated(coordinate)
         }
         .sheet(isPresented: $mapModel.showingSearch) {
             MapSearchSheet(model: mapModel)
@@ -241,7 +240,7 @@ private struct DriveMapContent: View {
     private var locationCardText: String {
         switch sensors.locationAccess {
         case .notAsked:
-            return "Beckify Map centers on you, reads GPS speed for the telemetry below, and routes from where you are. Your exact location stays on the phone; for weather, the app sends only your location rounded to 0.01° to Open-Meteo."
+            return "Beckify Map centers on you, reads GPS speed for the telemetry below, and routes from where you are. Searching and routing ask Apple Maps, which receives your location; for weather, the app sends only your location rounded to 0.01° to Open-Meteo. Beckify's own servers get neither."
         case .denied:
             return "Without location the map can't center on you, GPS speed is unavailable, and routing has no starting point."
         case .unavailable:
@@ -347,7 +346,7 @@ private struct DriveMapContent: View {
                     .foregroundStyle(DriveTheme.text)
             } else if let step = mapModel.engine?.nextStep ?? mapModel.engine?.currentStep {
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "arrow.turn.up.right")
+                    Image(systemName: (mapModel.engine?.nextManeuver ?? .arrive).symbolName)
                         .font(.title3.weight(.bold))
                         .foregroundStyle(DriveTheme.accent)
                     VStack(alignment: .leading, spacing: 2) {
