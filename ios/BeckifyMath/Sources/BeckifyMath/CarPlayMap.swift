@@ -85,8 +85,16 @@ public enum CarPlayMap {
             }
         }
 
-        var subtitle: String {
-            [isFastest || isMostEfficient ? name : "", detail].filter { !$0.isEmpty }.joined(separator: " · ")
+        /// Under the title there is room for about 25 characters, so the
+        /// energy comes first and the road waits for the opened card.
+        public static func detail(use: String?, arrival: String) -> String {
+            guard let use else { return "arrive \(arrival)" }
+            return "\(use) · \(arrival)"
+        }
+
+        /// The opened card: the road, unless it is the title, and the charge left.
+        var summary: String {
+            [isFastest || isMostEfficient ? name : "", note].filter { !$0.isEmpty }.joined(separator: "\n")
         }
     }
 
@@ -110,7 +118,7 @@ public enum CarPlayMap {
         if let current, progress == nil, routes.count > 1 {
             let ordered = routes.filter(\.isMostEfficient) + routes.filter { !$0.isMostEfficient }
             pins = ordered.map {
-                Pin(title: $0.title, subtitle: $0.subtitle, coordinate: $0.pin, destination: current, via: $0.via, note: $0.note)
+                Pin(title: $0.title, subtitle: $0.detail, coordinate: $0.pin, destination: current, via: $0.via, note: $0.summary)
             } + pins
         } else if let current {
             pins.insert(Pin(title: current.name, subtitle: progress ?? current.address,
@@ -118,10 +126,17 @@ public enum CarPlayMap {
                             offersComparison: progress == nil && routes.isEmpty), at: 0)
         }
         if pins.isEmpty, let car {
-            pins = [Pin(title: "You are here", subtitle: "Pick a destination in Beckify's Map on your iPhone",
+            pins = [Pin(title: "You are here", subtitle: "Choose one on your iPhone",
                         coordinate: car, destination: nil)]
         }
         return Array(pins.prefix(maximumPins))
+    }
+
+    /// The panel's heading. It has room for about 20 characters.
+    public static func title(_ pins: [Pin], isRouting: Bool) -> String {
+        if isRouting { return "Finding routes…" }
+        if pins.contains(where: { $0.via != nil }) { return "Choose a route" }
+        return pins.contains { $0.destination != nil } ? "Where to?" : "No destination"
     }
 
     /// Newest first, no repeats.

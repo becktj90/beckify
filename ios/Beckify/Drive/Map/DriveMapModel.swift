@@ -463,7 +463,7 @@ final class DriveMapModel: ObservableObject {
             let arrival = Date.now.addingTimeInterval(route.plan.expectedTravelTime).formatted(date: .omitted, time: .shortened)
             return CarPlayMap.RouteChoice(
                 name: route.summary,
-                detail: ["arrive \(arrival)", insight.useText].compactMap { $0 }.joined(separator: " · "),
+                detail: CarPlayMap.RouteChoice.detail(use: insight.useText, arrival: arrival),
                 isFastest: insight.isFastest,
                 isMostEfficient: insight.isMostEfficient,
                 pin: pin,

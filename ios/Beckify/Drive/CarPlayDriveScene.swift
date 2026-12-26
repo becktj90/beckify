@@ -62,6 +62,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var carStep = CarPlayVehiclePicker.Step.home
     /// The choice the Car tab last showed; the phone can change it too.
     private var carShown: VehicleSelection?
+    private var assumedCarShown: String?
     private var mapTemplate: CPPointOfInterestTemplate?
     private var mapPins: [CarPlayMap.Pin] = []
     private var mapPublishedAt: Date?
@@ -206,7 +207,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         }
         #endif
         readingsTemplate?.updateSections(sections)
-        if carShown != VehicleSelectionStore.shared.selection {
+        if carShown != VehicleSelectionStore.shared.selection || assumedCarShown != OBDBluetoothSession.shared.profile.title {
             carTemplate?.updateSections(carSections())
         }
     }
@@ -483,9 +484,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     private func mapTitle(_ pins: [CarPlayMap.Pin]) -> String {
-        if DriveMapModel.shared.isRouting { return "Finding routes…" }
-        if pins.contains(where: { $0.via != nil }) { return "Choose a route" }
-        return pins.contains { $0.destination != nil } ? "Where to?" : "Pick a place on your iPhone"
+        CarPlayMap.title(pins, isRouting: DriveMapModel.shared.isRouting)
     }
 
     private func pointOfInterest(_ pin: CarPlayMap.Pin) -> CPPointOfInterest {
@@ -538,9 +537,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     /// opening screens, because CarPlay limits how many an app may stack.
     private func carSections() -> [CPListSection] {
         let store = VehicleSelectionStore.shared
+        let assumed = OBDBluetoothSession.shared.profile.title
         carShown = store.selection
+        assumedCarShown = assumed
         let rows = CarPlayVehiclePicker.rows(
-            carStep, current: store.selection, recents: store.recents, limit: Int(CPListTemplate.maximumItemCount)
+            carStep, current: store.selection, assumed: assumed,
+            recents: store.recents, limit: Int(CPListTemplate.maximumItemCount)
         )
         return [CPListSection(items: rows.map(carItem))]
     }

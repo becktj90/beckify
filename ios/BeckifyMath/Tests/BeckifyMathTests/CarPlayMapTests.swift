@@ -36,6 +36,19 @@ final class CarPlayMapTests: XCTestCase {
         XCTAssertTrue(CarPlayMap.pins(current: nil, recents: [], routes: [], progress: nil, car: nil).isEmpty)
     }
 
+    /// CarPlay cut "Pick a place on your iPhone" to "Pick a place on your
+    /// iP." and the hint under "You are here" to 26 characters (CarPlay
+    /// Simulator, Dec 26, 2026).
+    func testTheMapsWordsFitItsPanel() {
+        let car = NavCoordinate(latitude: 28, longitude: -80)
+        let empty = CarPlayMap.pins(current: nil, recents: [], routes: [], progress: nil, car: car)
+        let places = CarPlayMap.pins(current: nil, recents: [place("Home")], routes: [], progress: nil, car: car)
+        XCTAssertEqual(CarPlayMap.title(empty, isRouting: false), "No destination")
+        XCTAssertEqual(CarPlayMap.title(places, isRouting: false), "Where to?")
+        XCTAssertEqual(CarPlayMap.title(places, isRouting: true), "Finding routes…")
+        XCTAssertLessThanOrEqual(empty[0].subtitle.count, 25)
+    }
+
     // MARK: Recents
 
     func testRecentsAreNewestFirstWithoutRepeats() {

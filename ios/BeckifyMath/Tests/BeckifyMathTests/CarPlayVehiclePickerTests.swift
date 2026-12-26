@@ -28,6 +28,16 @@ final class CarPlayVehiclePickerTests: XCTestCase {
         return found
     }
 
+    /// The phone's map names the car Beckify assumes until one is chosen, so
+    /// CarPlay must not say there is none.
+    func testBeforeAChoiceTheAssumedCarIsNamed() {
+        let home = CarPlayVehiclePicker.rows(.home, current: nil, assumed: "Bolt EV", recents: [], limit: 12)
+        XCTAssertEqual(home[0].title, "Bolt EV")
+        XCTAssertEqual(home[0].detail, "Assumed until you choose your car")
+        XCTAssertNil(home[0].action)
+        XCTAssertFalse(home[0].isCurrent)
+    }
+
     func testEveryCatalogVehicleCanBeChosenWithinCarPlaysRowLimit() {
         let all = Set(VehicleCatalog.all.map(\.id))
         for limit in [4, 6, 12, 24, 100] {

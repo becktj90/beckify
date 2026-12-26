@@ -37,11 +37,12 @@ public enum CarPlayVehiclePicker {
     private static let minimumLimit = 3
     public static let recentsKept = 4
 
-    public static func rows(_ step: Step, current: VehicleSelection?, recents: [VehicleSelection], limit: Int) -> [Row] {
+    public static func rows(_ step: Step, current: VehicleSelection?, assumed: String? = nil, recents: [VehicleSelection], limit: Int) -> [Row] {
         let limit = max(minimumLimit, limit)
         switch step {
         case .home:
             let car = current.map { Row($0.displayName, $0.detailLine, symbol: "car.fill", action: nil, isCurrent: true) }
+                ?? assumed.map { Row($0, "Assumed until you choose your car", symbol: "car", action: nil) }
                 ?? Row("No car chosen", "Choose yours for the right range and economy", symbol: "car", action: nil)
             let choose = Row("Choose a car", "By make and model", symbol: "list.bullet", action: .open(.makes(page: 0)))
             let recent = recents.filter { $0 != current }.prefix(limit - 2).map {

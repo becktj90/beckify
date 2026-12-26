@@ -136,9 +136,9 @@ final class RouteEfficiencyTests: XCTestCase {
         ]
         let pins = CarPlayMap.pins(current: place, recents: [place, other], routes: routes, progress: nil, car: nil)
         XCTAssertEqual(pins.map(\.title), ["Most efficient", "Fastest", "Home"])
-        XCTAssertEqual(pins[0].subtitle, "Via US-1 · 18 mi")
+        XCTAssertEqual(pins[0].subtitle, "18 mi")
         XCTAssertEqual(pins[0].via, at)
-        XCTAssertEqual(pins[0].note, "arrive with 62%")
+        XCTAssertEqual(pins[0].note, "Via US-1\narrive with 62%")
         XCTAssertFalse(pins[0].offersComparison)
         XCTAssertTrue(pins[2].offersComparison)
         // Once driving, the choice is made.
@@ -149,5 +149,25 @@ final class RouteEfficiencyTests: XCTestCase {
     func testARouteThatIsBothSaysSo() {
         let both = CarPlayMap.RouteChoice(name: "Via I-95", detail: "", isFastest: true, isMostEfficient: true, pin: NavCoordinate(latitude: 0, longitude: 0), via: nil)
         XCTAssertEqual(both.title, "Fastest and most efficient")
+    }
+
+    /// CarPlay shows about 25 characters under each route. With the road name
+    /// first, the energy figure was cut off (CarPlay Simulator, Dec 26, 2026).
+    func testCarPlayShowsEnergyAndArrivalWithinTheRow() {
+        for use in ["13.7 kWh est.", "0.52 gal est."] {
+            let row = CarPlayMap.RouteChoice.detail(use: use, arrival: "10:47 PM")
+            XCTAssertTrue(row.hasPrefix(use), row)
+            XCTAssertTrue(row.hasSuffix("10:47 PM"), row)
+            XCTAssertLessThanOrEqual(row.count, 25, row)
+        }
+        XCTAssertEqual(CarPlayMap.RouteChoice.detail(use: nil, arrival: "4:47 PM"), "arrive 4:47 PM")
+    }
+
+    /// A route with no badge already has its road as the title.
+    func testTheRoadIsNamedOnce() {
+        let at = NavCoordinate(latitude: 0, longitude: 0)
+        let plain = CarPlayMap.RouteChoice(name: "Via I-4", detail: "", isFastest: false, isMostEfficient: false, pin: at, via: at, note: "arrive with 62%")
+        XCTAssertEqual(plain.title, "Via I-4")
+        XCTAssertEqual(plain.summary, "arrive with 62%")
     }
 }
