@@ -34,6 +34,8 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
     /// Last raw reply per command, for the debug PID inspector. Not in release builds.
     @Published private(set) var rawReplies: [String: RawReply] = [:]
     #endif
+    /// False on a new install, while `profile` is only a stand-in.
+    @Published private(set) var carIsChosen: Bool
     @Published var profile: VehicleProfile {
         didSet {
             guard profile != oldValue else { return }
@@ -125,8 +127,12 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
     }
 
     override init() {
-        let stored = defaults.string(forKey: Key.profile) ?? VehicleProfile.boltEUV.rawValue
-        let resolved = VehicleProfile(rawValue: stored) ?? .boltEUV
+        let chosen = VehicleSetup.profile(
+            stored: defaults.string(forKey: Key.profile),
+            selection: VehicleSelectionStore.shared.selection
+        )
+        let resolved = chosen ?? VehicleSetup.unknownCar
+        carIsChosen = chosen != nil
         profile = resolved
         // Leave the fields empty when the driver has not typed a figure for
         // this vehicle. DrivePlanning.effective then applies that vehicle's
@@ -219,6 +225,7 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
 
     func select(profile next: VehicleProfile) {
         isSwitchingProfile = true
+        carIsChosen = true
         if next != profile {
             profile = next
         }
@@ -235,12 +242,6 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
         notify()
     }
 
-    /// Reload typed pack / Wh/mi after the catalog selection changes, even
-    /// when two vehicles share the same OBD profile.
-    func reloadPlanningForCurrentVehicle() {
-        select(profile: profile)
-    }
-
     private func parse(_ text: String) -> Double? {
         let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
         guard !cleaned.isEmpty, let value = Double(cleaned), value.isFinite else { return nil }
@@ -249,7 +250,8 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
 
     private func persist() {
         guard !isSwitchingProfile else { return }
-        defaults.set(profile.rawValue, forKey: Key.profile)
+        // The stand-in must not be remembered as a choice.
+        if carIsChosen { defaults.set(profile.rawValue, forKey: Key.profile) }
         persistPlanning(scope: Self.planningScope(profile: profile))
     }
 

@@ -92,8 +92,16 @@ public enum RouteEfficiency {
         return curve.base + curve.drag * speed * speed + curve.idle / speed
     }
 
-    /// One insight per route, in the order given. Labels need a rival.
-    public static func compare(_ routes: [Route], economy: Economy, battery: Battery?) -> [Insight] {
+    /// One insight per route, in the order given. Labels need a rival, and
+    /// "most efficient" needs a car: electric and engine cars can disagree.
+    public static func compare(_ routes: [Route], economy: Economy?, battery: Battery?) -> [Insight] {
+        guard let economy else {
+            let fastest = routes.min { $0.travelTime < $1.travelTime }?.id
+            return routes.map {
+                Insight(id: $0.id, isFastest: routes.count > 1 && $0.id == fastest, isMostEfficient: false,
+                        amount: nil, unit: "", arrivalPercent: nil)
+            }
+        }
         let costs = routes.map { route -> Double in
             let kph = route.travelTime > 0 ? route.distanceMeters / route.travelTime * 3.6 : 0
             return route.distanceMeters / 1_609.344 * relativeUse(economy.shape, averageKph: kph)

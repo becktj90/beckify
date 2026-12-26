@@ -229,6 +229,54 @@ final class DriveTripTests: XCTestCase {
     }
 }
 
+/// A new install must be asked for its car, not shown somebody else's.
+final class NewDriverTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    func testANewDriverIsAskedForTheirCar() {
+        continueAfterFailure = false
+        // Launch arguments outrank saved settings, so this is a new install
+        // however the simulator was used before.
+        app.launchArguments = [
+            "-skipLaunchSplash",
+            "-beckify.drive.profile", "",
+            "-beckify.drive.vehicleSelection.v1", "",
+            "-beckify.drive.askedForCar", "NO",
+        ]
+        app.launch()
+        let drive = app.tabBars.buttons["Drive"]
+        XCTAssertTrue(drive.waitForExistence(timeout: 10))
+        drive.tap()
+
+        let picker = app.navigationBars["Choose your car"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 10), "a new driver was not asked for a car")
+        capture("Asked for a car")
+        picker.buttons["Not now"].tap()
+
+        let card = app.buttons["drive.chooseCar"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Bolt EUV"].exists)
+        XCTAssertFalse(app.staticTexts["Bolt EV"].exists)
+        capture("No car yet")
+
+        card.tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        let car = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Mach-E'")).firstMatch
+        for _ in 0..<8 where !(car.exists && car.isHittable) { app.swipeUp() }
+        car.tap()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5), "still asking after a car was chosen")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Adapter:' AND label CONTAINS 'Mach-E'")).firstMatch.exists, "Drive does not name the chosen car")
+        capture("Car chosen")
+    }
+
+    private func capture(_ name: String) {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+}
+
 final class WorkspaceTests: XCTestCase {
     private let app = XCUIApplication()
     override func setUpWithError() throws {

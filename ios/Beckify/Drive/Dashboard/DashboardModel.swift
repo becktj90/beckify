@@ -58,6 +58,8 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
     }
 
     @Published private(set) var profile: VehicleProfile
+    /// False on a new install, until the driver says which car this is.
+    @Published private(set) var carIsChosen = true
     @Published private(set) var book: OBDReadingBook
     @Published private(set) var linkTitle: String
     @Published private(set) var linkDetail: String
@@ -116,6 +118,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         // reply never reads as a future timestamp (which freshness rejects).
         now = Date()
         profile = session.profile
+        carIsChosen = session.carIsChosen
         book = session.book
         linkTitle = session.linkTitle
         linkDetail = session.linkDetail
@@ -220,6 +223,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         if let session {
             planning = session.planning
             profile = session.profile
+            carIsChosen = session.carIsChosen
         }
         vehicleDefaults = VehicleSelectionStore.shared.planningDefaults(matching: profile)
         fullTankMiles = VehicleSelectionStore.shared.fuelRangeMiles(matching: profile)
@@ -232,6 +236,16 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         VehicleSelectionStore.shared.select(selection)
         session?.select(profile: selection.obdProfile)
         refreshVehicleSelection()
+    }
+
+    /// The car as the phone names it: the chosen model, unless the adapter
+    /// sheet has since switched to a different kind of car. Nil before a choice.
+    var carName: String? {
+        guard carIsChosen else { return nil }
+        if session != nil, let selection = VehicleSelectionStore.shared.selection, selection.obdProfile == profile {
+            return selection.displayName
+        }
+        return profile.title
     }
 
     func obdSessionDidUpdate() {
@@ -469,6 +483,7 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         // This runs for every adapter reply, several times a second. Assign only
         // what changed so an unchanged reply does not redraw every card.
         update(\.profile, session.profile)
+        update(\.carIsChosen, session.carIsChosen)
         if session.book != book {
             // Samples are stamped when they arrive; keep `now` current so a fresh
             // reply never reads as a future timestamp (which freshness rejects).

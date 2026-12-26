@@ -435,11 +435,11 @@ final class DriveMapModel: ObservableObject {
         }
         return RouteEfficiency.compare(
             routes.map { .init(id: $0.id, distanceMeters: $0.route.distance, travelTime: $0.plan.expectedTravelTime) },
-            economy: RouteEfficiency.economy(
+            economy: dashboard.carIsChosen ? RouteEfficiency.economy(
                 for: VehicleSelectionStore.shared.selection,
                 wattHoursPerMile: planning.whPerMile,
                 layout: dashboard.layout
-            ),
+            ) : nil,
             battery: battery
         )
     }

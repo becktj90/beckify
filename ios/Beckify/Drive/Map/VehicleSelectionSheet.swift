@@ -20,6 +20,14 @@ struct VehicleSelectionSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                if !dashboard.carIsChosen {
+                    Section {
+                        Text("Beckify uses your car's published figures for range, energy use and the most efficient route. You can change it any time.")
+                            .font(.subheadline)
+                            .foregroundStyle(DriveTheme.muted)
+                            .listRowBackground(Color.clear)
+                    }
+                }
                 ForEach(VehiclePowertrain.allCases, id: \.self) { powertrain in
                     Section(powertrain.title) {
                         ForEach(VehicleCatalog.vehicles(for: powertrain)) { vehicle in
@@ -63,7 +71,7 @@ struct VehicleSelectionSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button(dashboard.carIsChosen ? "Cancel" : "Not now") { dismiss() }
                 }
             }
             .sheet(isPresented: $showingCustomForm) {
@@ -117,6 +125,18 @@ struct VehicleSelectionSheet: View {
     private func apply(_ selection: VehicleSelection) {
         dashboard.choose(selection)
         dismiss()
+    }
+}
+
+/// Asks a new user for their car the first time they open Drive or Map. After
+/// that the screens keep a button for it instead of asking again.
+enum VehiclePrompt {
+    private static let askedKey = "beckify.drive.askedForCar"
+
+    @MainActor static func askOnce(_ dashboard: DashboardModel, show: () -> Void) {
+        guard !dashboard.carIsChosen, !UserDefaults.standard.bool(forKey: askedKey) else { return }
+        UserDefaults.standard.set(true, forKey: askedKey)
+        show()
     }
 }
 

@@ -112,6 +112,7 @@ private struct DriveMapContent: View {
         .sheet(isPresented: $mapModel.showingSearch) {
             MapSearchSheet(model: mapModel)
         }
+        .onAppear { VehiclePrompt.askOnce(model) { showingVehiclePicker = true } }
         .sheet(isPresented: $showingVehiclePicker) {
             VehicleSelectionSheet(dashboard: model, store: vehicleStore)
         }
@@ -136,15 +137,14 @@ private struct DriveMapContent: View {
     /// ribbon's cell set follows the newly selected vehicle's layout.
     /// The vehicle control opens the general vehicle catalog (any
     /// CarPlay-capable car, plus custom entries). The label shows the
-    /// selected vehicle, falling back to the active OBD profile's title
-    /// before any selection has been made.
+    /// selected vehicle, or asks for one before any has been chosen.
     private var vehicleMenu: some View {
         Button {
             showingVehiclePicker = true
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "car.fill")
-                Text(vehicleStore.selection?.displayName ?? model.profile.title)
+                Text(model.carName ?? "Choose your car")
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down")
@@ -156,7 +156,7 @@ private struct DriveMapContent: View {
             .retroMapChip()
         }
         .accessibilityLabel("Vehicle")
-        .accessibilityValue(vehicleStore.selection?.displayName ?? model.profile.title)
+        .accessibilityValue(model.carName ?? "Choose your car")
     }
 
     private var searchButton: some View {
@@ -253,6 +253,14 @@ private struct DriveMapContent: View {
     private var routePanel: some View {
         let insights = mapModel.routeInsights
         return VStack(alignment: .leading, spacing: 10) {
+            if !model.carIsChosen {
+                Button { showingVehiclePicker = true } label: {
+                    Label("Choose your car to see which route uses the least", systemImage: "car.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(DriveTheme.accent)
+                        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                }
+            }
             ForEach(mapModel.routes) { route in
                 let insight = insights.first { $0.id == route.id }
                 Button {

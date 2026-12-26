@@ -207,7 +207,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         }
         #endif
         readingsTemplate?.updateSections(sections)
-        if carShown != VehicleSelectionStore.shared.selection || assumedCarShown != OBDBluetoothSession.shared.profile.title {
+        if carShown != VehicleSelectionStore.shared.selection || assumedCarShown != Self.assumedCar {
             carTemplate?.updateSections(carSections())
         }
     }
@@ -533,11 +533,17 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     // MARK: Car
 
+    /// Named when only the adapter profile was picked; nil on a new install.
+    private static var assumedCar: String? {
+        let session = OBDBluetoothSession.shared
+        return session.carIsChosen ? session.profile.title : nil
+    }
+
     /// The Car tab at its current step. It changes in place rather than
     /// opening screens, because CarPlay limits how many an app may stack.
     private func carSections() -> [CPListSection] {
         let store = VehicleSelectionStore.shared
-        let assumed = OBDBluetoothSession.shared.profile.title
+        let assumed = Self.assumedCar
         carShown = store.selection
         assumedCarShown = assumed
         let rows = CarPlayVehiclePicker.rows(
