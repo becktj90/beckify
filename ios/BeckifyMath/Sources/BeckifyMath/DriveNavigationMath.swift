@@ -490,11 +490,15 @@ public struct NavigationEngine: Equatable, Sendable {
                 guard !announced.contains(key) else { continue }
                 // This band covers every wider band too: a fix that jumps
                 // from 1,200 m out to 300 m out announces the 400 band once,
-                // not a stale 1,000 then 400.
-                for wider in Self.announceBandsMeters where wider >= band {
+                // not a stale 1,000 then 400. When a short leg starts just
+                // outside a narrower band, say that one: 165 m out is
+                // "in 500 feet", not the 400 m notice.
+                let narrower = Self.announceBandsMeters.last { $0 < band }
+                let spoken = narrower.flatMap { distance / $0 < band / distance ? $0 : nil } ?? band
+                for wider in Self.announceBandsMeters where wider >= spoken {
                     announced.insert("\(next)-\(wider)")
                 }
-                prompts.append(.announce(stepIndex: next, bandMeters: band))
+                prompts.append(.announce(stepIndex: next, bandMeters: spoken))
                 break
             }
         }

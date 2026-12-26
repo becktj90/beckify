@@ -284,7 +284,6 @@ private final class StillnessAdvertiserScan: NSObject, CBCentralManagerDelegate 
 
 struct StillnessWatchView: View {
     @EnvironmentObject private var jobs: JobStore
-    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var model = StillnessWatchModel()
     @ObservedObject private var spectrum = MicrophoneSpectrumCenter.shared
     @State private var micToken = UUID()
@@ -370,25 +369,12 @@ struct StillnessWatchView: View {
             }
             SaveJobBar(jobName: $jobName, notes: $notes, canSave: model.baseline != nil) { save() }
         }
-        .onAppear {
+        .activeWhileVisible {
             model.start()
             spectrum.retain(micToken, role: "Stillness")
-        }
-        .onDisappear {
+        } stop: {
             model.stop()
             spectrum.release(micToken)
-        }
-        .onChange(of: scenePhase) { _, phase in
-            switch phase {
-            case .active:
-                model.start()
-                spectrum.retain(micToken, role: "Stillness")
-            case .background:
-                model.stop()
-                spectrum.release(micToken)
-            default:
-                break
-            }
         }
         .onChange(of: spectrum.rmsDBFS) { _, db in
             if spectrum.hasReading { model.noteMic(db) }

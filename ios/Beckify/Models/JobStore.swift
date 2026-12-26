@@ -157,9 +157,12 @@ final class JobStore: ObservableObject {
 
     private func load() {
         guard let data = defaults.data(forKey: key) else { return }
-        if let decoded = try? JSONDecoder().decode([SavedJob].self, from: data) {
-            jobs = decoded.sorted { $0.updatedAt > $1.updatedAt }
+        let stored = SalvagedList<SavedJob>(data: data)
+        if stored.lostEntries {
+            // The next save writes only the readable jobs, so keep the original.
+            defaults.set(data, forKey: key + ".unreadable")
         }
+        jobs = stored.items.sorted { $0.updatedAt > $1.updatedAt }
     }
 
     private func persist() {

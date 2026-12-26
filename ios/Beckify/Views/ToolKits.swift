@@ -28,14 +28,29 @@ struct ToolKit: Codable, Identifiable {
     }
 }
 
+extension ToolKit {
+    /// A tool this version no longer has drops out of the kit instead of
+    /// making the kit unreadable.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        name = try values.decode(String.self, forKey: .name)
+        tools = try values.decode([String].self, forKey: .tools).compactMap(ToolID.init(rawValue:))
+        done = Set(try values.decode([String].self, forKey: .done).compactMap(ToolID.init(rawValue:)))
+    }
+}
+
 struct KitRoute: Hashable { let id: UUID }
 
 @MainActor final class ToolKits: ObservableObject {
     @Published private(set) var saved: [ToolKit]
     private let key = "com.beckify.toolbox.kits.v1"
     init() {
-        let data = UserDefaults.standard.data(forKey: key) ?? Data()
-        saved = (try? JSONDecoder().decode([ToolKit].self, from: data)) ?? []
+        guard let data = UserDefaults.standard.data(forKey: key) else {
+            saved = []
+            return
+        }
+        saved = SalvagedList<ToolKit>(data: data).items
     }
 
     func update(_ kit: ToolKit) {

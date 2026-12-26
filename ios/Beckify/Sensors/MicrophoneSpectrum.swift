@@ -56,7 +56,7 @@ final class MicrophoneSpectrumCenter: ObservableObject {
 
     private var tokens: [UUID: String] = [:]
     private var playbackHolds = 0
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     private let player = RoomStimulusPlayer()
     private var sourceNode: AVAudioSourceNode?
     private var playAndRecord = false
@@ -70,6 +70,7 @@ final class MicrophoneSpectrumCenter: ObservableObject {
     private let workerLock = OSAllocatedUnfairLock(initialState: WorkerFlags())
     private var lastPublish = Date.distantPast
     private let notificationObservers = MicrophoneNotificationObservers()
+    private var interruptions: AudioEngineInterruptions?
     private var nextFrameID: UInt64 = 0
 
     private struct WorkerFlags: Sendable {
@@ -90,6 +91,34 @@ final class MicrophoneSpectrumCenter: ObservableObject {
 
     private init() {
         observeRouteChanges()
+        interruptions = AudioEngineInterruptions { [weak self] event in
+            self?.recover(from: event)
+        }
+    }
+
+    /// A call, or headphones going in or out, stops the engine underneath us.
+    /// Without this the meters froze on their last reading.
+    private func recover(from event: AudioEngineInterruptions.Event) {
+        guard playbackHolds == 0, !tokens.isEmpty,
+              AVAudioApplication.shared.recordPermission == .granted else { return }
+        switch event {
+        case .paused:
+            status = "Microphone paused by another app or a call"
+        case .canResume, .engineStopped:
+            guard !engine.isRunning else { return }
+            recycleAndStart()
+        }
+    }
+
+    /// iOS restarted its audio service, so the old engine and nodes are dead.
+    private func rebuildAfterMediaReset() {
+        noteRouteOrGainChange()
+        signalWorkerStop()
+        engine = AVAudioEngine()
+        sourceNode = nil
+        installed = false
+        running = false
+        startEngineIfNeeded()
     }
 
     func retain(_ token: UUID, role: String) {
@@ -157,7 +186,7 @@ final class MicrophoneSpectrumCenter: ObservableObject {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in self?.noteRouteOrGainChange() }
+            Task { @MainActor in self?.rebuildAfterMediaReset() }
         }
     }
 
@@ -913,6 +942,36 @@ final class WindowBox: @unchecked Sendable {
 /// Owns notification tokens independently of the main-actor microphone center.
 /// NotificationCenter supports removing observers from any thread, so this
 /// teardown needs no experimental isolated-deinit language feature.
+/// Reports when iOS stops or releases audio input, on the main actor.
+@MainActor
+final class AudioEngineInterruptions {
+    enum Event {
+        case paused
+        case canResume
+        case engineStopped
+    }
+
+    private var observers: [NSObjectProtocol] = []
+
+    init(_ handler: @escaping @MainActor (Event) -> Void) {
+        let center = NotificationCenter.default
+        observers = [
+            center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { note in
+                let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                let event: Event = raw == AVAudioSession.InterruptionType.began.rawValue ? .paused : .canResume
+                Task { @MainActor in handler(event) }
+            },
+            center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { _ in
+                Task { @MainActor in handler(.engineStopped) }
+            },
+        ]
+    }
+
+    deinit {
+        observers.forEach(NotificationCenter.default.removeObserver)
+    }
+}
+
 private final class MicrophoneNotificationObservers {
     var routeObserver: NSObjectProtocol?
     var mediaResetObserver: NSObjectProtocol?

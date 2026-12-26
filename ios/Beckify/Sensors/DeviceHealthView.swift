@@ -41,7 +41,7 @@ final class DeviceHealthModel: ObservableObject {
     func stop() {
         tick?.cancel()
         tick = nil
-        UIDevice.current.isBatteryMonitoringEnabled = false
+        // Battery monitoring stays on: Drive reads the same device-wide switch.
     }
 
     func refresh() {

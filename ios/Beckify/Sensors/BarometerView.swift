@@ -141,7 +141,6 @@ private final class AltimeterSession {
 
 struct BarometerView: View {
     @EnvironmentObject private var jobs: JobStore
-    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var model = BarometerModel()
     @StoredInput(.barometer, "jobName", default: "Barometer") private var jobName
     @State private var notes = ""
@@ -187,18 +186,7 @@ struct BarometerView: View {
             }
             SaveJobBar(jobName: $jobName, notes: $notes, canSave: model.kPa != nil) { save() }
         }
-        .onAppear { model.start() }
-        .onDisappear { model.stop() }
-        .onChange(of: scenePhase) { _, phase in
-            switch phase {
-            case .active:
-                model.start()
-            case .background:
-                model.stop()
-            default:
-                break
-            }
-        }
+        .activeWhileVisible { model.start() } stop: { model.stop() }
     }
 
     private var sticky: String? {

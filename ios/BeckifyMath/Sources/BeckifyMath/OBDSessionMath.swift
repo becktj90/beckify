@@ -177,8 +177,13 @@ public struct OBDSupportMap: Equatable, Sendable {
     }
 
     public func allows(_ pid: UInt8) -> Bool {
-        if !isKnown { return true }
-        return supported.contains(pid)
+        guard isKnown, pid > 0 else { return true }
+        let block = (pid - 1) / 32 * 32
+        if blocksSeen.contains(block) { return supported.contains(pid) }
+        // This block's query got no answer. The last bit of the nearest block
+        // that did answer says whether anything exists beyond it.
+        guard let previous = blocksSeen.filter({ $0 < block }).max() else { return true }
+        return supported.contains(previous + 32)
     }
 }
 
@@ -255,12 +260,13 @@ public enum OBDDecode {
         if compact.hasPrefix("AT") { return .adapter }
         if isFault(reply) { return .fault }
         if compact.count == 4, compact.hasPrefix("01"), let pid = UInt8(compact.dropFirst(2), radix: 16) {
-            guard let data = payload(reply: reply, prefix: String(format: "41%02X", pid)) else {
-                return .ignored
-            }
+            let prefix = String(format: "41%02X", pid)
             if pid == 0x00 || pid == 0x20 || pid == 0x40 || pid == 0x60 {
-                guard data.count >= 4 else { return .ignored }
-                return .support(block: pid, data: Array(data.prefix(4)))
+                guard let mask = supportMask(reply: reply, prefix: prefix) else { return .ignored }
+                return .support(block: pid, data: mask)
+            }
+            guard let data = payload(reply: reply, prefix: prefix) else {
+                return .ignored
             }
             let values = mode01Values(pid: pid, data: data)
             return values.isEmpty ? .ignored : .readings(values)
@@ -273,6 +279,33 @@ public enum OBDDecode {
             return values.isEmpty ? .ignored : .readings(values)
         }
         return .ignored
+    }
+
+    /// True when a reply answers a different request than `command`: the answer
+    /// to one that already timed out. Pairing it with `command` would shift
+    /// every later reply by one.
+    public static func isLateReply(_ reply: String, for command: String) -> Bool {
+        guard !isFault(reply) else { return false }
+        let compact = command.uppercased().filter { !$0.isWhitespace }
+        var expected: String?
+        if compact.hasPrefix("01") { expected = "41" + compact.dropFirst(2) }
+        if compact.hasPrefix("22") { expected = "62" + compact.dropFirst(2) }
+        let lines = reply.uppercased().split(whereSeparator: \.isNewline).map { $0.filter { !$0.isWhitespace } }
+        if let expected, lines.contains(where: { $0.contains(expected) }) { return false }
+        return lines.contains { line in
+            guard line.allSatisfy(\.isHexDigit) else { return false }
+            return (line.hasPrefix("41") && line.count >= 6) || (line.hasPrefix("62") && line.count >= 8)
+        }
+    }
+
+    /// Every controller on the bus answers a support query on its own line.
+    /// A PID is available when any of them reports it.
+    private static func supportMask(reply: String, prefix: String) -> [UInt8]? {
+        let masks = reply.split(whereSeparator: \.isNewline)
+            .compactMap { payload(reply: String($0), prefix: prefix) }
+            .filter { $0.count >= 4 }
+        guard !masks.isEmpty else { return nil }
+        return (0..<4).map { index in masks.reduce(0) { $0 | $1[index] } }
     }
 
     static func payload(reply: String, prefix: String) -> [UInt8]? {

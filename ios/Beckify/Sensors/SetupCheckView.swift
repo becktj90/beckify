@@ -6,6 +6,7 @@ import BeckifyMath
 struct SetupCheckView: View {
     @EnvironmentObject private var jobs: JobStore
     @Environment(\.scenePhase) private var scenePhase
+    @State private var isVisible = false
     @ObservedObject private var spectrum = MicrophoneSpectrumCenter.shared
     @State private var micToken = UUID()
     @State private var stimulus: RoomRigStimulusKind = .listen
@@ -237,8 +238,12 @@ struct SetupCheckView: View {
             SaveJobBar(jobName: $jobName, notes: $notes, canSave: spectrum.hasReading) { save() }
         }
         .preferredColorScheme(.dark)
-        .onAppear { retainMic() }
+        .onAppear {
+            isVisible = true
+            retainMic()
+        }
         .onDisappear {
+            isVisible = false
             if testRunning { cancelTest(.leftScreen) }
             if baselineCapturing { cancelBaseline() }
             spectrum.endStimulus()
@@ -247,7 +252,8 @@ struct SetupCheckView: View {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
-                retainMic()
+                // A tab the user has left still hears this.
+                if isVisible { retainMic() }
             case .background:
                 if testRunning { cancelTest(.backgrounded) }
                 if baselineCapturing { cancelBaseline() }

@@ -36,6 +36,27 @@ final class BreathFluteModel: ObservableObject {
     private var trackedFloor: Double?
     @Published var breathDBFS = SoundLevel.silenceFloorDBFS
     @Published var isCalibrating = true
+    private var interruptions: AudioEngineInterruptions?
+
+    init() {
+        interruptions = AudioEngineInterruptions { [weak self] event in
+            self?.recover(from: event)
+        }
+    }
+
+    /// A call, or headphones going in or out, stops the engine underneath us.
+    private func recover(from event: AudioEngineInterruptions.Event) {
+        guard wantsRunning, !permissionDenied, installed || running else { return }
+        switch event {
+        case .paused:
+            status = "Microphone paused by another app or a call"
+        case .canResume, .engineStopped:
+            guard !engine.isRunning else { return }
+            tearDownPartial()
+            installed = false
+            beginEngine()
+        }
+    }
 
     func start() {
         wantsRunning = true
@@ -423,7 +444,6 @@ private final class FluteSynth: @unchecked Sendable {
 }
 
 struct BreathFluteView: View {
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @StateObject private var model = BreathFluteModel()
@@ -454,16 +474,8 @@ struct BreathFluteView: View {
         }
         .onAppear {
             applyFingering()
-            model.start()
         }
-        .onDisappear { model.stop() }
-        .onChange(of: scenePhase) { _, phase in
-            switch phase {
-            case .active: model.start()
-            case .background: model.stop()
-            default: break
-            }
-        }
+        .activeWhileVisible { model.start() } stop: { model.stop() }
     }
 
     /// Deepest held hole from embouchure — each hole is a distinct pitch on phone.

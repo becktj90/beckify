@@ -3,7 +3,6 @@ import BeckifyMath
 
 struct AcousticImagerView: View {
     @EnvironmentObject private var jobs: JobStore
-    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var spectrum = MicrophoneSpectrumCenter.shared
     @State private var micToken = UUID()
     @State private var history: [[Double]] = []
@@ -54,15 +53,7 @@ struct AcousticImagerView: View {
             }
             SaveJobBar(jobName: $jobName, notes: $notes, canSave: spectrum.hasReading) { save() }
         }
-        .onAppear { retainMic() }
-        .onDisappear { spectrum.release(micToken) }
-        .onChange(of: scenePhase) { _, phase in
-            switch phase {
-            case .active: retainMic()
-            case .background: spectrum.release(micToken)
-            default: break
-            }
-        }
+        .activeWhileVisible { retainMic() } stop: { spectrum.release(micToken) }
         .onChange(of: spectrum.bands) { _, bands in
             guard !bands.isEmpty else { return }
             history.append(bands.map(\.dbFS))

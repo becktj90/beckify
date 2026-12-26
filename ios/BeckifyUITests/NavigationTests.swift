@@ -17,8 +17,7 @@ final class NavigationTests: XCTestCase {
 
         let tool = element("toolTile.voltageDrop")
         XCTAssertTrue(tool.waitForExistence(timeout: 5))
-        tool.tap()
-        XCTAssertTrue(toolToolbar("voltageDrop").waitForExistence(timeout: 5))
+        openTool("voltageDrop", from: tool)
         XCTAssertTrue(toolToolbar("voltageDrop").isHittable)
         XCTAssertFalse(app.navigationBars["Jobsite"].exists)
 
@@ -59,8 +58,7 @@ final class NavigationTests: XCTestCase {
         shelf.tap()
         let tool = element("toolTile.voltageDrop")
         XCTAssertTrue(tool.waitForExistence(timeout: 5))
-        tool.tap()
-        XCTAssertTrue(toolToolbar("voltageDrop").waitForExistence(timeout: 5))
+        openTool("voltageDrop", from: tool)
 
         let pin = app.buttons.matching(NSPredicate(
             format: "label == %@ OR label == %@",
@@ -81,6 +79,16 @@ final class NavigationTests: XCTestCase {
         app.navigationBars["Jobsite"].buttons.element(boundBy: 0).tap()
         XCTAssertTrue(element("homeAreaPicker").waitForExistence(timeout: 5))
         XCTAssertTrue(element("homeAreaPicker").isHittable)
+    }
+
+    /// A tap that lands while the shelf is still sliding in is ignored, which a
+    /// slow CI simulator hits now and then. Tap once more only if the tile is still there.
+    private func openTool(_ toolID: String, from tile: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        tile.tap()
+        if !toolToolbar(toolID).waitForExistence(timeout: 10), tile.exists, tile.isHittable {
+            tile.tap()
+        }
+        XCTAssertTrue(toolToolbar(toolID).waitForExistence(timeout: 10), file: file, line: line)
     }
 
     private func toolToolbar(_ toolID: String) -> XCUIElement {

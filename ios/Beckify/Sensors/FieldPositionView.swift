@@ -29,8 +29,11 @@ final class FieldPositionModel: NSObject, ObservableObject, CLLocationManagerDel
     }
 
     private var didRequest = false
+    /// The permission prompt can be answered after this screen has closed.
+    private var wantsUpdates = false
 
     func start() {
+        wantsUpdates = true
         denied = false
         switch manager.authorizationStatus {
         case .notDetermined:
@@ -49,6 +52,7 @@ final class FieldPositionModel: NSObject, ObservableObject, CLLocationManagerDel
     }
 
     func stop() {
+        wantsUpdates = false
         manager.stopUpdatingLocation()
     }
 
@@ -72,7 +76,7 @@ final class FieldPositionModel: NSObject, ObservableObject, CLLocationManagerDel
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         Task { @MainActor in
-            start()
+            if wantsUpdates { start() }
         }
     }
 
@@ -569,7 +573,6 @@ struct GroundChipRow: View {
 
 struct GroundSpeedView: View {
     @EnvironmentObject private var jobs: JobStore
-    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var model = GroundSpeedModel()
     @StoredInput(.groundSpeed, "source", default: "live") private var sourceRaw
     @StoredInput(.groundSpeed, "units", default: "us") private var unitsRaw
@@ -612,12 +615,8 @@ struct GroundSpeedView: View {
             comparisonCard
             SaveJobBar(jobName: $jobName, notes: $notes, canSave: calcSpeed != nil) { save() }
         }
-        .onAppear { applySource() }
-        .onDisappear { model.stop() }
+        .activeWhileVisible { applySource() } stop: { model.stop() }
         .onChange(of: sourceRaw) { _, _ in applySource() }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { applySource() } else { model.stop() }
-        }
         .onReceive(ticker) { date in
             if source == .live { now = date }
         }

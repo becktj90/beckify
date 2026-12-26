@@ -141,7 +141,7 @@ final class PhoneSensorStore: NSObject, ObservableObject {
         motionManager.stopDeviceMotionUpdates()
         motionFrame = nil
         altimeter.stopRelativeAltitudeUpdates()
-        UIDevice.current.isBatteryMonitoringEnabled = false
+        // Battery monitoring stays on: Device Health reads the same device-wide switch.
         NotificationCenter.default.removeObserver(self, name: UIDevice.batteryLevelDidChangeNotification, object: nil)
         NotificationCenter.default.removeObserver(self, name: UIDevice.batteryStateDidChangeNotification, object: nil)
     }
@@ -308,6 +308,7 @@ extension PhoneSensorStore: CLLocationManagerDelegate {
             headingDegrees = nil
             coordinate = nil
             courseDegrees = nil
+            altitudeMeters = nil
         }
     }
 
