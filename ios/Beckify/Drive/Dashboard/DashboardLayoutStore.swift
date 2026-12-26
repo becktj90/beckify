@@ -47,6 +47,34 @@ final class DashboardPreferences: ObservableObject {
         didSet { defaults?.set(mapReadings.saved, forKey: Key.mapReadings) }
     }
 
+    /// Prices as typed. Gallons and liters are kept apart so changing units
+    /// never turns one into the other.
+    @Published var electricityPrice = "" {
+        didSet { defaults?.set(electricityPrice, forKey: Key.electricityPrice) }
+    }
+    @Published private var gallonPrice = "" {
+        didSet { defaults?.set(gallonPrice, forKey: Key.gallonPrice) }
+    }
+    @Published private var literPrice = "" {
+        didSet { defaults?.set(literPrice, forKey: Key.literPrice) }
+    }
+
+    func fuelPrice(units: DriveUnitPreference) -> String { units.speed == .mph ? gallonPrice : literPrice }
+
+    /// For the settings field, in the units shown there.
+    var fuelPrice: String {
+        get { fuelPrice(units: units) }
+        set { if units.speed == .mph { gallonPrice = newValue } else { literPrice = newValue } }
+    }
+
+    /// "$1.23", or nil without a price for what the car uses.
+    func costText(_ insight: RouteEfficiency.Insight, units: DriveUnitPreference) -> String? {
+        let prices = EnergyPrices(perKWh: EnergyPrices.parse(electricityPrice),
+                                  perFuelUnit: EnergyPrices.parse(fuelPrice(units: units)))
+        return insight.cost(prices, units: units)?
+            .formatted(.currency(code: Locale.autoupdatingCurrent.currency?.identifier ?? "USD"))
+    }
+
     private let defaults: UserDefaults?
 
     private enum Key {
@@ -58,6 +86,9 @@ final class DashboardPreferences: ObservableObject {
         static let appearance = "beckify.drive.appearance"
         static let navigationVoice = "beckify.drive.navigationVoice"
         static let mapReadings = "beckify.drive.mapReadings"
+        static let electricityPrice = "beckify.drive.price.kWh"
+        static let gallonPrice = "beckify.drive.price.gallon"
+        static let literPrice = "beckify.drive.price.liter"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -73,6 +104,9 @@ final class DashboardPreferences: ObservableObject {
         appearance = defaults.string(forKey: Key.appearance).flatMap(DriveAppearance.init(rawValue:)) ?? .dark
         navigationVoice = defaults.string(forKey: Key.navigationVoice) ?? NavVoiceLibrary.defaultID
         mapReadings = MapReadings(saved: defaults.string(forKey: Key.mapReadings))
+        electricityPrice = defaults.string(forKey: Key.electricityPrice) ?? ""
+        gallonPrice = defaults.string(forKey: Key.gallonPrice) ?? ""
+        literPrice = defaults.string(forKey: Key.literPrice) ?? ""
     }
 
     /// In-memory preferences for previews.

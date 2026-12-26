@@ -51,8 +51,8 @@ final class RouteEfficiencyTests: XCTestCase {
         let car = E.Economy(shape: .electric, wattHoursPerMile: 263)
         let result = E.compare([route(0, miles: 62.7, minutes: 69), route(1, miles: 63.2, minutes: 72), route(2, miles: 65.4, minutes: 81)],
                                economy: car, supply: nil)
-        let shown = result.compactMap(\.useText)
-        XCTAssertEqual(result.first(where: \.isMostEfficient)?.useText, shown.min())
+        let shown = result.compactMap { $0.useText(units: .systemDefault(measurementSystem: "us")) }
+        XCTAssertEqual(result.first(where: \.isMostEfficient)?.useText(units: .systemDefault(measurementSystem: "us")), shown.min())
         XCTAssertNotEqual(shown[0], shown.min())
     }
 
@@ -68,10 +68,10 @@ final class RouteEfficiencyTests: XCTestCase {
     func testAmountsUseTheCarsOwnFigures() {
         let ev = E.compare([route(0, miles: 20, minutes: 20 / 48.467 * 60)], economy: electric, supply: nil)[0]
         XCTAssertEqual(ev.amount ?? 0, 20 * 0.25 * 1.02, accuracy: 0.05)
-        XCTAssertEqual(ev.useText, String(format: "%.1f kWh est.", ev.amount ?? 0))
+        XCTAssertEqual(ev.useText(units: .systemDefault(measurementSystem: "us")), String(format: "%.1f kWh est.", ev.amount ?? 0))
         let car = E.compare([route(0, miles: 26, minutes: 26 / 48.467 * 60)], economy: gas, supply: nil)[0]
         XCTAssertEqual(car.amount ?? 0, 0.85, accuracy: 0.02)
-        XCTAssertTrue(car.useText?.hasSuffix("gal est.") ?? false)
+        XCTAssertTrue(car.useText(units: .systemDefault(measurementSystem: "us"))?.hasSuffix("gal est.") ?? false)
     }
 
     func testAnUnknownCarIsRankedWithoutInventedAmounts() {
@@ -79,7 +79,7 @@ final class RouteEfficiencyTests: XCTestCase {
                                economy: E.Economy(shape: .electric), supply: nil)
         XCTAssertTrue(result[1].isMostEfficient)
         XCTAssertNil(result[1].amount)
-        XCTAssertNil(result[1].useText)
+        XCTAssertNil(result[1].useText(units: .systemDefault(measurementSystem: "us")))
     }
 
     func testTheAnswerAgreesWithTheAmountShown() throws {

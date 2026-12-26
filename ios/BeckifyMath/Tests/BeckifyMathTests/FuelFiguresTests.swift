@@ -58,6 +58,6 @@ final class FuelFiguresTests: XCTestCase {
     func testRoutesInAGasCarAreInGallons() {
         let economy = RouteEfficiency.economy(for: .catalog(id: "ram-1500"), wattHoursPerMile: 300, layout: .powertrain)
         let routes = [RouteEfficiency.Route(id: 0, distanceMeters: 40_000, travelTime: 1_500)]
-        XCTAssertEqual(RouteEfficiency.compare(routes, economy: economy, supply: nil)[0].useText?.contains("gal"), true)
+        XCTAssertEqual(RouteEfficiency.compare(routes, economy: economy, supply: nil)[0].useText(units: .systemDefault(measurementSystem: "us"))?.contains("gal"), true)
     }
 }

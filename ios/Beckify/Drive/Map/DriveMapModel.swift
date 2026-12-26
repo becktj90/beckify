@@ -495,12 +495,15 @@ final class DriveMapModel: ObservableObject {
             let arrival = Date.now.addingTimeInterval(route.plan.expectedTravelTime).formatted(date: .omitted, time: .shortened)
             return CarPlayMap.RouteChoice(
                 name: route.summary,
-                detail: CarPlayMap.RouteChoice.detail(use: insight.useText, arrival: arrival),
+                detail: CarPlayMap.RouteChoice.detail(use: insight.useText(units: .region), arrival: arrival),
                 isFastest: insight.isFastest,
                 isMostEfficient: insight.isMostEfficient,
                 pin: pin,
                 via: insight.isFastest ? nil : pin,
-                note: note(insight.check)
+                note: [
+                    DashboardPreferences.shared.costText(insight, units: .region).map { "Costs about \($0)" },
+                    note(insight.check),
+                ].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
             )
         }
     }
@@ -542,6 +545,30 @@ final class DriveMapModel: ObservableObject {
     /// outside `MapFixtureView`.
     var fixtureRouteLines: [MapRouteLine]?
     var fixtureDestination: CLLocationCoordinate2D?
+
+    private final class FixtureRoute: MKRoute {
+        private let title: String
+        init(title: String) { self.title = title }
+        override var name: String { title }
+    }
+
+    /// Choosing between three routes, for checking the route list.
+    static func planningFixture() -> DriveMapModel {
+        let model = guidanceFixture()
+        model.engine = nil
+        let points = [NavCoordinate(latitude: 28.0836, longitude: -80.6081), NavCoordinate(latitude: 28.1045, longitude: -80.5830)]
+        model.routes = [("I-95 N", 48_000.0, 1_620.0), ("US-1 N", 39_000, 2_280), ("FL-A1A", 43_000, 2_700)]
+            .enumerated().map { index, route in
+                MapRoute(id: index, route: FixtureRoute(title: route.0), plan: NavRoutePlan(
+                    points: points,
+                    steps: [NavRouteStep(instructions: "Arrive at Melbourne Beach", distanceMeters: route.1)],
+                    expectedTravelTime: route.2
+                ))
+            }
+        model.selectedRouteID = 0
+        model.phase = .planning
+        return model
+    }
 
     /// Mid-guidance on a synthetic route in Melbourne, FL, for the
     /// screenshot job: the plan is built directly (no MKDirections), the
