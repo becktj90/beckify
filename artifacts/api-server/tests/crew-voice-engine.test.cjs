@@ -181,6 +181,11 @@ async function main() {
   assert.equal(CREW_VOICE_PROFILES.reneBoudreaux.speed, 0.95);
   assert.equal(CREW_VOICE_PROFILES.reneBoudreaux.pitchSemitones, -1.1);
   assert.deepEqual(CREW_VOICE_PROFILES.reneBoudreaux.voices, [["am_onyx", 0.55], ["am_fenrir", 0.45]]);
+  // Ray Delgado: designed ElevenLabs voice id and an older, unhurried Kokoro blend.
+  assert.equal(resolveCrewVoiceKey("DESKFuIe2uBJLpPcYIAH", undefined, "en"), "rayDelgado");
+  assert.equal(resolveCrewVoiceKey("", "rayDelgado", "en"), "rayDelgado");
+  assert.equal(CREW_VOICE_PROFILES.rayDelgado.lang, "en-us");
+  for (const [name] of CREW_VOICE_PROFILES.rayDelgado.voices) assert.ok(KOKORO_VOICES.has(name), name);
   // Darlene Guidry (New Orleans, LA): Jarin raspy female voice id and low raspy Kokoro blend.
   assert.equal(LEGACY_CREW_VOICE_IDS.lRGgBdmdfHYNiqPVpbiS, "darleneGuidry");
   assert.equal(resolveCrewVoiceKey("", "darleneGuidry", "en"), "darleneGuidry");

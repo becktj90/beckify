@@ -105,6 +105,11 @@ assert.match(speakPrompt, /DARLENE_GUIDRY_LEGACY_VOICE_ID = "lRGgBdmdfHYNiqPVpbi
 assert.match(speakPrompt, /DARLENE_GUIDRY_ELEVEN_VOICE_SETTINGS = \{\s*stability: 0,\s*similarity_boost: 0\.78,\s*style: 0\.68,\s*speed: 0\.99,\s*use_speaker_boost: true,/);
 assert.doesNotMatch(speakPrompt, /yvh7AEPIKjR3FJta17EZ/);
 
+// Ray Delgado's designed voice is allowlisted with server-side settings.
+assert.match(speakPrompt, /rayDelgado: "DESKFuIe2uBJLpPcYIAH"/);
+assert.match(speakPrompt, /RAY_DELGADO_ELEVEN_VOICE_SETTINGS = \{\s*stability: 0,\s*similarity_boost: 0\.78,\s*style: 0\.5,\s*speed: 0\.97,\s*use_speaker_boost: true,/);
+assert.match(elevenProvider, /RAY_DELGADO_ELEVEN_VOICE_SETTINGS/);
+
 // Gen Z, Millennial, Gen X helpers use distinct ElevenLabs premade voices and are allowlisted.
 assert.match(speakPrompt, /genZ: "cgSgspJ2msm6clMCkdW9"/);
 assert.match(speakPrompt, /millennial: "bIHbv24MWmeRgasZH58o"/);

@@ -28,6 +28,7 @@ const CREW = {
   millennial: "bIHbv24MWmeRgasZH58o",
   genX: "CwhRBWXzGAHq8TQ4Fs17",
   genAlpha: "TX3LPaxmHKxFdv7VOQHJ",
+  rayDelgado: "DESKFuIe2uBJLpPcYIAH",
 };
 /** Retired voice id. It was allowlisted before and must now fail before any provider call. */
 const RETIRED_VOICE = "uYsaRSYDSuxmtyipO9Qt";
