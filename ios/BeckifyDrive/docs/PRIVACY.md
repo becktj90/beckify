@@ -46,7 +46,7 @@ Deleting the app removes that store, subject to device backup. The adapter ident
 
 ## Saved trips
 
-Drive saves a trip summary only when you choose **Save and start new trip**. Up to 50 summaries stay in the app’s local preferences, subject to device backup. Each contains an optional name, start time, duration, distance, moving and stopped times, stop count, longest stop and peak speed. Summaries contain no coordinates, route traces or adapter identifiers. Drive groups repeat trips by the name you entered. Open a saved trip and choose **Delete saved trip** to remove it.
+Drive saves a trip summary only when you choose **Save and start new trip**. Up to 50 summaries stay in the app’s local preferences, subject to device backup. Each contains an optional name, start time, duration, distance, moving and stopped times, stop count, longest stop, peak speed and a 0 to 100 driver score (how smooth the drive was). Summaries contain no coordinates, route traces or adapter identifiers. Drive groups repeat trips by the name you entered. Open a saved trip and choose **Delete saved trip** to remove it.
 
 ## Location
 
@@ -64,7 +64,7 @@ The last weather reading (temperature, wind, time, and that rounded location) is
 
 ## Motion & Fitness
 
-The barometer card asks for Motion & Fitness the first time you tap it. The app reads air pressure and altitude change on the phone. The G-force plot uses the motion sensors, which do not need that permission. Motion data is not stored or uploaded.
+The barometer card asks for Motion & Fitness the first time you tap it. The app reads air pressure and altitude change on the phone. The G-force plot uses the motion sensors, which do not need that permission. Motion data is not stored or uploaded; only the driver score worked out from it is kept, and only in a trip you save.
 
 ## Phone battery
 

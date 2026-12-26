@@ -215,6 +215,9 @@ final class DriveTripTests: XCTestCase {
             app.swipeUp()
         }
         XCTAssertTrue(save.isHittable)
+        let score = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'out of 100, Professional chauffeur'")).firstMatch
+        XCTAssertTrue(score.exists, "the ride has no driver score")
         capture("Trip review")
         save.tap()
         XCTAssertTrue(app.navigationBars["Trip"].waitForExistence(timeout: 5))
@@ -225,6 +228,7 @@ final class DriveTripTests: XCTestCase {
         XCTAssertTrue(saved.waitForExistence(timeout: 5))
         saved.tap()
         XCTAssertTrue(app.navigationBars["Trip"].waitForExistence(timeout: 5))
+        XCTAssertTrue(score.waitForExistence(timeout: 5), "the saved trip lost its driver score")
         capture("Saved trip")
     }
 }

@@ -78,6 +78,17 @@ enum DashboardFixtures {
         )
     }
 
+    /// Ten minutes of smooth driving with one hard stop: a driver score and
+    /// nothing else.
+    static func scoredRide() -> DriveInsights {
+        var insights = DriveInsights()
+        for second in 0..<600 {
+            let window = GWindow(peakBrakeG: second == 300 ? 0.5 : 0.08, peakAccelG: 0.08, peakLateralG: 0.08, samples: 15)
+            insights.skill.add(window: window, speedKph: 84, throttlePercent: nil, at: now.addingTimeInterval(Double(second - 600)))
+        }
+        return insights
+    }
+
     /// 34 minutes of synthetic driving fed through the real estimators.
     static func drivingInsights() -> DriveInsights {
         var insights = DriveInsights()
@@ -210,6 +221,7 @@ enum DashboardScenarioViews {
                 live: true,
                 trip: DashboardFixtures.trip(minutes: 18, kph: 84),
                 tripSource: .obd,
+                insights: DashboardFixtures.scoredRide(),
                 sensors: DashboardFixtures.drivingSensors
             ),
             preferences: DashboardPreferences(preview: DashboardFixtures.usUnits)
