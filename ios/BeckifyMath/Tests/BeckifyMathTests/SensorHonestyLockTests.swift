@@ -159,7 +159,7 @@ final class SensorHonestyLockTests: XCTestCase {
         XCTAssertLessThan(banner, gauge, "Wi-Fi honesty banner must sit above the gauge")
         XCTAssertTrue(wifi.contains(#"title: "No Wi‑Fi dBm on iOS""#))
         XCTAssertTrue(wifi.contains("App Store apps cannot read RSSI or dBm."))
-        XCTAssertTrue(wifi.contains("Percent and four bars use Apple’s 0…1 signalStrength. Not dBm."))
+        XCTAssertTrue(wifi.contains("Percent and four bars use Apple’s 0…1 strength. Not dBm."))
     }
 
     func testCellularPathShowsTheHonestyBannerAboveTheGauges() throws {
@@ -169,9 +169,9 @@ final class SensorHonestyLockTests: XCTestCase {
         let gauges = try XCTUnwrap(body.range(of: "CellularNetworkGauges(")?.lowerBound, "Cellular gauges missing from the body")
         XCTAssertLessThan(banner, gauges, "Cellular honesty banner must sit above the gauges")
         XCTAssertTrue(cell.contains(#"title: "No cellular dBm on iOS""#))
-        XCTAssertTrue(cell.contains("App Store apps cannot read RSRP, RSRQ, SINR, RSSI, or bar-count"))
+        XCTAssertTrue(cell.contains("iOS does not let apps read signal strength (RSRP, RSRQ, SINR, RSSI, or dBm) or bars."))
         XCTAssertTrue(cell.contains("Generation is the reported radio access technology, not RSRP. The other gauge is TCP connect time in milliseconds, not dBm."))
-        XCTAssertTrue(cell.contains("It does not report RSRP, RSRQ, SINR, RSSI, or dBm."))
+        XCTAssertTrue(cell.contains("It does not share RSRP, RSRQ, SINR, RSSI, or dBm."))
     }
 
     func testRFViewsNeverDisplayAPowerNumber() throws {

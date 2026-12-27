@@ -348,6 +348,38 @@ final class WorkspaceTests: XCTestCase {
         shot("Quick entry result")
     }
 
+    /// Crew Talk’s words go to outside AI services, so it asks before the first one is sent.
+    /// The answer here is no, so this test never sends anything.
+    func testCrewTalkAsksBeforeSendingWords() {
+        // Launch arguments outrank saved settings, so this is someone who was never asked.
+        app.launchArguments = ["-skipLaunchSplash", "-beckify.crewTalk.onlineTranslation", ""]
+        app.launch()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("crew talk")
+        let tool = app.descendants(matching: .any)["search.spanishTranslator"].firstMatch
+        XCTAssertTrue(tool.waitForExistence(timeout: 5))
+        tool.tap()
+
+        let line = app.descendants(matching: .any)["spanishTranslator.composer"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 10))
+        line.tap()
+        line.typeText("Turn off the breaker")
+        app.buttons["Translate"].firstMatch.tap()
+
+        let question = app.alerts["Allow online translation?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 5), "Crew Talk did not ask first")
+        let words = question.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " ")
+        for name in ["api.beckify.com", "OpenAI", "ElevenLabs"] {
+            XCTAssertTrue(words.contains(name), "the question does not name \(name)")
+        }
+        shot("Crew Talk asks first")
+        question.buttons["Don’t Allow"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+        shot("Crew Talk without online translation")
+    }
+
     func testFavoritesCanAddTools() {
         app.tabBars.buttons["Favorites"].tap()
         app.buttons["addFavorite"].tap()

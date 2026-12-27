@@ -4,10 +4,12 @@ public struct TransformerOCPD: Equatable, Sendable {
     public var percent: Int
     public var note: String
     public var ceilingAmps: Double
-    public var deviceAmps: Int?
+    public var deviceAmps: Double?
     public var roundsUp: Bool
 
-    public init(percent: Int, note: String, ceilingAmps: Double, deviceAmps: Int?, roundsUp: Bool) {
+    public var deviceText: String? { deviceAmps.map(FormatTrace.amps) }
+
+    public init(percent: Int, note: String, ceilingAmps: Double, deviceAmps: Double?, roundsUp: Bool) {
         self.percent = percent
         self.note = note
         self.ceilingAmps = ceilingAmps
@@ -98,8 +100,11 @@ public enum TransformerSizing {
         }
 
         let designKVA = continuous ? loadKVA * 1.25 : loadKVA
-        guard let selected = NECTables.standardTransformerKVA.first(where: { $0 >= designKVA }) else {
-            throw CalcError.notListed("Load \(designKVA) kVA exceeds the largest standard rating in this list.")
+        let standard = NECTables.standardTransformerKVA(threePhase: system == .threePhase)
+        guard let selected = standard.first(where: { $0 + 1e-9 >= designKVA }) else {
+            throw CalcError.notListed(
+                "\(FormatTrace.number(designKVA, digits: 1)) kVA is above the largest standard \(system == .threePhase ? "three-phase" : "single-phase") size listed here (\(FormatTrace.number(standard.last ?? 0, digits: 0)) kVA)."
+            )
         }
 
         let ip = (selected * 1000) / (mult * vp)
@@ -108,16 +113,16 @@ public enum TransformerSizing {
         let p1 = primaryOnlyLimit(ip)
         let p1Ceiling = ip * Double(p1.percent) / 100
         let p1Device = p1.roundsUp
-            ? NECTables.nextStandardOCPD(p1Ceiling)
-            : NECTables.largestStandardOCPD(atOrBelow: p1Ceiling)
+            ? NECTables.nextStandardOCPD(p1Ceiling).map(Double.init)
+            : NECTables.largestDevice(atOrBelow: p1Ceiling)
 
         let p2Ceiling = ip * 2.5
-        let p2Device = NECTables.largestStandardOCPD(atOrBelow: p2Ceiling)
+        let p2Device = NECTables.largestDevice(atOrBelow: p2Ceiling)
         let s2 = secondaryLimit(`is`)
         let s2Ceiling = `is` * Double(s2.percent) / 100
         let s2Device = s2.roundsUp
-            ? NECTables.nextStandardOCPD(s2Ceiling)
-            : NECTables.largestStandardOCPD(atOrBelow: s2Ceiling)
+            ? NECTables.nextStandardOCPD(s2Ceiling).map(Double.init)
+            : NECTables.largestDevice(atOrBelow: s2Ceiling)
 
         return TransformerSizingResult(
             loadKVA: loadKVA,

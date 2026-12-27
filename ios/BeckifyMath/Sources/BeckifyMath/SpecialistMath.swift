@@ -177,30 +177,40 @@ public struct ISLoopResult: Equatable, Sendable {
     public var currentOK: Bool
     public var capacitanceOK: Bool
     public var inductanceOK: Bool
+    /// Nil when the device's Pi was not entered.
+    public var powerOK: Bool?
+    /// No failed check. Read `powerOK` too: an unknown Pi is unchecked, not passed.
     public var isSafe: Bool
     public var totalCapacitance: Double
     public var totalInductance: Double
+    /// Watts: the barrier's Po, or Voc × Isc / 4 when it was not entered.
+    public var barrierPower: Double
 
     public init(
         voltageOK: Bool,
         currentOK: Bool,
         capacitanceOK: Bool,
         inductanceOK: Bool,
+        powerOK: Bool?,
         isSafe: Bool,
         totalCapacitance: Double,
-        totalInductance: Double
+        totalInductance: Double,
+        barrierPower: Double
     ) {
         self.voltageOK = voltageOK
         self.currentOK = currentOK
         self.capacitanceOK = capacitanceOK
         self.inductanceOK = inductanceOK
+        self.powerOK = powerOK
         self.isSafe = isSafe
         self.totalCapacitance = totalCapacitance
         self.totalInductance = totalInductance
+        self.barrierPower = barrierPower
     }
 }
 
-/// The four Entity Concept inequalities from IEC 60079-11 / ISA RP12.06.01:
+/// The Entity Concept inequalities from IEC 60079-11 / ISA RP12.06.01 (voltage, current,
+/// capacitance, inductance, and power when the device's Pi is known):
 /// the barrier's output must never be able to supply more than the field
 /// device can safely receive, and the field wiring's reactive parameters must
 /// fit inside what the barrier was certified against.
@@ -219,7 +229,9 @@ public enum ISLoopVerifier {
         deviceCi: Double,
         deviceLi: Double,
         cableCapacitance: Double,
-        cableInductance: Double
+        cableInductance: Double,
+        barrierPo: Double? = nil,
+        devicePi: Double? = nil
     ) throws -> ISLoopResult {
         for (value, name) in [
             (barrierVoc, "Barrier Voc"), (barrierIsc, "Barrier Isc"),
@@ -230,7 +242,13 @@ public enum ISLoopVerifier {
         ] {
             guard value.isFinite, value >= 0 else { throw CalcError.nonPositive(name) }
         }
+        for (value, name) in [(barrierPo, "Barrier Po"), (devicePi, "Device Pi")] {
+            if let value { _ = try Positive.require(value, name: name) }
+        }
 
+        // The most a resistive barrier can deliver is at matched load: half of Voc at half of Isc.
+        let power = barrierPo ?? barrierVoc * barrierIsc / 4
+        let powerOK = devicePi.map { power <= $0 }
         let totalC = deviceCi + cableCapacitance
         let totalL = deviceLi + cableInductance
         let voltageOK = barrierVoc <= deviceVmax
@@ -243,9 +261,11 @@ public enum ISLoopVerifier {
             currentOK: currentOK,
             capacitanceOK: capacitanceOK,
             inductanceOK: inductanceOK,
-            isSafe: voltageOK && currentOK && capacitanceOK && inductanceOK,
+            powerOK: powerOK,
+            isSafe: voltageOK && currentOK && capacitanceOK && inductanceOK && powerOK != false,
             totalCapacitance: totalC,
-            totalInductance: totalL
+            totalInductance: totalL,
+            barrierPower: power
         )
     }
 }

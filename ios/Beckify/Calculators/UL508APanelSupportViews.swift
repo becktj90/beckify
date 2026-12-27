@@ -213,16 +213,16 @@ struct UL508ACPTView: View {
         PanelLabScreen(
             title: "Control Transformer",
             bullets: [
-                "Primary planning bands: 500% at 2 A or under, 167% through 9 A, 125% above that.",
-                "Secondary is planned at 125% of secondary current. A power transformer with both sides protected belongs in Transformer Sizing.",
+                "Primary limits: 500% under 2 A for a motor control circuit, 167% from 2 A to under 9 A, 125% from 9 A.",
+                "Secondary limits: 167% under 9 A, 125% from 9 A. Only a 125% limit may go to the next size up. A power transformer with both sides protected belongs in Transformer Sizing.",
                 "Class 2 and other limited-energy secondaries are not sized like a power branch.",
                 "If control power taps the feeder, the primary device is in the panel SCCR. The coils on its load side are not.",
             ],
             stickyAnswer: session.displayedResult.flatMap { plan in
-                plan.primaryDeviceAmps.map { "Primary \($0) A" }
+                plan.primaryDeviceText.map { "Primary \($0)" }
             },
             copyText: session.displayedResult.map { plan in
-                "CPT primary \(plan.primaryDeviceAmps.map { "\($0) A" } ?? Format.amps(plan.primaryCeilingAmps)), secondary \(plan.secondaryDeviceAmps.map { "\($0) A" } ?? Format.amps(plan.secondaryCeilingAmps))"
+                "CPT primary \(plan.primaryDeviceText ?? Format.amps(plan.primaryCeilingAmps)), secondary \(plan.secondaryDeviceText ?? Format.amps(plan.secondaryCeilingAmps))"
             }
         ) {
             NumberField(title: "Transformer", unit: "VA", text: $va, fieldID: "cptVA", onSubmit: calculate)
@@ -247,10 +247,10 @@ struct UL508ACPTView: View {
                     ResultRow(label: "Primary current", value: Format.amps(plan.primaryFLA))
                     ResultRow(label: "Primary band", value: Format.percent(plan.primaryPercent))
                     ResultRow(label: "Primary ceiling", value: Format.amps(plan.primaryCeilingAmps))
-                    ResultRow(label: "Primary device", value: plan.primaryDeviceAmps.map { "\($0) A" } ?? "—", emphasis: true, tone: Theme.good)
+                    ResultRow(label: "Primary device", value: plan.primaryDeviceText ?? "—", emphasis: true, tone: Theme.good)
                     ResultRow(label: "Secondary current", value: Format.amps(plan.secondaryFLA))
                     ResultRow(label: "Secondary ceiling", value: Format.amps(plan.secondaryCeilingAmps))
-                    ResultRow(label: "Secondary device", value: plan.secondaryDeviceAmps.map { "\($0) A" } ?? "—")
+                    ResultRow(label: "Secondary device", value: plan.secondaryDeviceText ?? "—")
                     Text(plan.bandNote)
                         .font(Theme.TypeRole.help)
                         .foregroundStyle(Theme.muted)
@@ -278,7 +278,7 @@ struct UL508ACPTView: View {
                         name: jobName,
                         toolID: .ul508aPanelLab,
                         inputs: ["step": "cpt", "VA": va],
-                        outputs: ["primary": plan.primaryDeviceAmps.map(String.init) ?? ""]
+                        outputs: ["primary": plan.primaryDeviceText ?? ""]
                     ))
                 }
             }

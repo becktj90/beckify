@@ -155,7 +155,7 @@ struct LabMathView: View {
 
 /// Left-to-right row that wraps before a child would overflow. Used for the
 /// top-level transfer line so a long H(s) stays inside the card at Dynamic Type.
-private struct MathFlow: Layout {
+struct MathFlow: Layout {
     var spacing: CGFloat
     var lineSpacing: CGFloat
 
@@ -175,7 +175,7 @@ private struct MathFlow: Layout {
             var x = bounds.minX
             for _ in 0..<line.count {
                 let sub = subviews[cursor]
-                let size = sub.sizeThatFits(.unspecified)
+                let size = measure(sub, maxWidth: bounds.width)
                 let dy = line.height - size.height
                 sub.place(at: CGPoint(x: x, y: y + max(0, dy / 2)), proposal: ProposedViewSize(size))
                 x += size.width + spacing
@@ -189,6 +189,14 @@ private struct MathFlow: Layout {
         var count: Int
         var width: CGFloat
         var height: CGFloat
+    }
+
+    /// A piece wider than the whole row wraps inside it. Everything else keeps its natural size.
+    private func measure(_ sub: LayoutSubview, maxWidth: CGFloat) -> CGSize {
+        let natural = sub.sizeThatFits(.unspecified)
+        guard natural.width > maxWidth else { return natural }
+        let fitted = sub.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+        return CGSize(width: min(fitted.width, maxWidth), height: fitted.height)
     }
 
     private func lines(maxWidth: CGFloat, subviews: Subviews) -> [Line] {
@@ -205,7 +213,7 @@ private struct MathFlow: Layout {
             }
         }
         for sub in subviews {
-            let size = sub.sizeThatFits(.unspecified)
+            let size = measure(sub, maxWidth: maxWidth)
             let next = width == 0 ? size.width : width + spacing + size.width
             if width > 0, next > maxWidth {
                 flush()

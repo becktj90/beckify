@@ -10818,8 +10818,10 @@
           <summary>ℹ More Info — articles actually coded</summary>
           <div class="section-info-body">
             Only these NEC 220 pieces are implemented — nothing else is implied:<ul>
-              <li><strong>220.42</strong> — general lighting demand-factor table (dwelling / hospital / hotel / warehouse / all others). Factors are shown and each row can override them.</li>
-              <li><strong>220.52</strong> — dwelling standard method: kitchen / small-appliance and receptacle rows ride with lighting through 220.42.</li>
+              <li><strong>Table 220.45</strong> — general lighting demand factors (dwelling / hotel / warehouse; hospitals and all others are 100%). Factors are shown and each row can override them.</li>
+              <li><strong>220.47</strong> — non-dwelling receptacles: the first 10 kVA at 100%, the rest at 50%.</li>
+              <li><strong>430.24</strong> — motors at 100% plus 25% of the largest one.</li>
+              <li><strong>220.52</strong> — dwelling standard method: kitchen / small-appliance and receptacle rows ride with lighting through Table 220.45.</li>
               <li><strong>220.53</strong> — dwelling: 75% on four or more other / appliance rows.</li>
               <li><strong>220.54</strong> — dryer rows use the VA you enter (enter the larger of 5 kW or nameplate).</li>
               <li><strong>220.82</strong> — optional dwelling: 100% of the first 10 kVA of general loads + 40% of the remainder; HVAC stays at 100% of entered VA.</li>
@@ -10836,17 +10838,17 @@
               <div>
                 <label for="lw_method">Method</label>
                 <select id="lw_method">
-                  <option value="commercial">Commercial / general — 220.42 on lighting</option>
-                  <option value="dwelling">Dwelling standard — 220.42 / 220.52 / 220.53 / 220.54</option>
+                  <option value="commercial">Commercial / general — 220.45 / 220.47 / 430.24</option>
+                  <option value="dwelling">Dwelling standard — 220.45 / 220.52 / 220.53 / 220.54</option>
                   <option value="dwelling-optional">Optional dwelling — 220.82</option>
                 </select>
               </div>
               <div>
-                <label for="lw_occupancy">220.42 occupancy table</label>
+                <label for="lw_occupancy">Lighting occupancy (Table 220.45)</label>
                 <select id="lw_occupancy">
                   <option value="other">All others (100%)</option>
                   <option value="dwelling">Dwelling units</option>
-                  <option value="hospital">Hospitals</option>
+                  <option value="hospital">Hospitals (100%)</option>
                   <option value="hotel">Hotels / motels</option>
                   <option value="warehouse">Warehouses (storage)</option>
                 </select>
@@ -10896,7 +10898,7 @@
         <div class="card">
           <div class="card-title">Optional VA/ft² seed (does not replace the sheet)</div>
           <div class="card-body">
-            <p class="note">Adds lighting and receptacle rows from area and outlet count. Not a 220.12 / 220.14 service calculation by itself.</p>
+            <p class="note">Adds lighting and receptacle rows from area and outlet count. Rates are NEC 2023 Table 220.42(A), with the 125% for continuous load already in them. Not a service calculation by itself.</p>
             <div class="input-group">
               <div>
                 <label for="bl_sqft">Area (ft²)</label>
@@ -10911,12 +10913,12 @@
               <div>
                 <label for="bl_occupancy">VA/ft² occupancy (seed only)</label>
                 <select id="bl_occupancy">
-                  <option value="industrial">Industrial (1.0 VA/sq ft)</option>
-                  <option value="office">Office / Commercial (3.5 VA/sq ft)</option>
-                  <option value="warehouse">Warehouse (0.25 VA/sq ft)</option>
-                  <option value="retail">Retail Store (3.0 VA/sq ft)</option>
-                  <option value="school">School (3.0 VA/sq ft)</option>
-                  <option value="hospital">Hospital (2.0 VA/sq ft)</option>
+                  <option value="industrial">Manufacturing (2.2 VA/sq ft)</option>
+                  <option value="office">Office (1.3 VA/sq ft)</option>
+                  <option value="warehouse">Warehouse (1.2 VA/sq ft)</option>
+                  <option value="retail">Retail store (1.9 VA/sq ft)</option>
+                  <option value="school">School (1.5 VA/sq ft)</option>
+                  <option value="hospital">Hospital (1.6 VA/sq ft)</option>
                 </select>
               </div>
             </div>

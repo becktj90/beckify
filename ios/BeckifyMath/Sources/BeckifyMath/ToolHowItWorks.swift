@@ -59,8 +59,8 @@ public enum ToolHowItWorksCatalog {
             summary: "Balanced Y–Y, Y–Δ, Δ–Y, and Δ–Δ line and phase values, plus P, Q, and S.",
             context: "Field → Power, beside Power. 480 V class defaults. Power still does the quick kVA check.",
             bullets: [
-                "Wye: V_LL = √3 × Vφ and I_L = Iφ. Delta: I_L = √3 × Iφ and V_LL = Vφ.",
-                "P = √3 × V_LL × I_L × cos θ. |S| = √3 × V_LL × I_L. S = P + jQ.",
+                "Wye: line voltage is √3 × phase voltage, and the currents match. Delta: line current is √3 × phase current, and the voltages match.",
+                "With line values, P = √3 × V × I × cos θ and |S| = √3 × V × I. S = P + jQ.",
                 "A delta load is solved as Z ÷ 3 on one phase. Balanced neutral current is zero.",
                 "Line ohms are one conductor. The magnetizing branch and a motor model are not included.",
             ]
@@ -70,7 +70,7 @@ public enum ToolHowItWorksCatalog {
             context: "Saved-job deep link. New work uses Power on the Field shelf.",
             bullets: [
                 "Same identities as Power; kept so old jobs still open.",
-                "HP current is an estimate. Not for 430.22 or Table 430.52 — use Tables 430.248/250 (430.6(A)(1)).",
+                "HP current is an estimate. Not for 430.22 or Table 430.52(C)(1) — use Tables 430.248/250 (430.6(A)(1)).",
                 "Locked-rotor amps come from the NEMA code letter (430.7(B)), not HP × 746.",
             ]
         ),
@@ -137,8 +137,8 @@ public enum ToolHowItWorksCatalog {
             context: "Conductor and SCPD starting point when the nameplate FLA is missing.",
             bullets: [
                 "Table FLA is for conductors and the branch SCPD (430.6(A)(1)). Overload is 430.32 on the nameplate, not 430.52.",
-                "SCPD percent is Table 430.52 of this table FLA. Conductors are 430.22 — at least 125% of table FLA.",
-                "EGC uses Table 250.122 from the device you install. A Table 430.52 breaker is often larger than 125%.",
+                "SCPD percent is Table 430.52(C)(1) of this table FLA. Conductors are 430.22 — at least 125% of table FLA.",
+                "EGC uses Table 250.122 from the device you install. A Table 430.52(C)(1) breaker is often larger than 125%.",
                 "Squirrel-cage / induction tables only — not DC, wound-rotor, or servo.",
             ]
         ),
@@ -156,10 +156,10 @@ public enum ToolHowItWorksCatalog {
             summary: "NEC Table 310.16 ampacity with a to-scale conductor cross-section, ambient/CCC derating, termination cap, and continuous load.",
             context: "Pick a copper or aluminum size that still carries the load after derating.",
             bullets: [
-                "Usable ampacity = min(table × ambient × CCC, termination column). The result names which clamp won.",
+                "Usable ampacity = min(table × ambient × CCC, termination column). Ambient is 310.15(B)(1), CCC is 310.15(C)(1). The result names which clamp won.",
                 "Cross-section uses Chapter 9 Table 5 construction (THHN/XHHW/RHW) and Table 8 metal Ø — drawn to scale, not actual size. Construction is not invented from 60/75/90 °C.",
                 "Parallels are 1/0 and larger (310.10(G)). 240.4(D) small-conductor OCPD limits are material-specific. EGC from an entered OCPD; otherwise provisional.",
-                "Continuous loads use 125% as the required amps. Ambient is 310.15(B)(1). CCC adjustment is 310.15(C)(1).",
+                "A continuous load needs 125% at the terminals before derating. The derated ampacity has to carry the load itself. The two are not multiplied together.",
             ]
         ),
         "conductorCost": ToolHowItWorks(
@@ -240,17 +240,17 @@ public enum ToolHowItWorksCatalog {
             ]
         ),
         "cellularStatus": ToolHowItWorks(
-            summary: "Online / Captive, radio generation from RAT (2G…5G), optional TCP RTT, and carrier / PLMN chips.",
+            summary: "Online / Captive, radio generation (2G…5G), optional TCP RTT, and carrier / PLMN chips.",
             context: "Which radio and whether the path is online — not a field-strength meter.",
             bullets: [
                 "iOS does not expose RSRP, RSRQ, SINR, RSSI, or dBm to third-party apps. Nothing here is invented.",
-                "Gauges are generation (from RAT) and TCP RTT milliseconds — not signal bars.",
+                "Gauges are the radio generation and TCP RTT in milliseconds — not signal bars.",
                 "Online / Captive is the same HTTP hotspot-detect probe as Wi-Fi Path — captive vs online, not RSRP.",
-                "CTCarrier is deprecated as of iOS 16 with no public replacement; empty subscriber fields stay blank.",
+                "iOS no longer shares the carrier name with apps, so those fields can stay blank.",
             ]
         ),
         "bluetoothScan": ToolHowItWorks(
-            summary: "CoreBluetooth scan: public ads, RSSI radar, RF activity index, room mix, and device-ID churn.",
+            summary: "Bluetooth scan: public ads, RSSI radar, RF activity index, room mix, and device-ID churn.",
             context: "Find a nearby peripheral. Activity, mix, and churn are RF density — not occupancy. Radar is an RSSI estimate; angle is layout, not bearing.",
             bullets: [
                 "RSSI is the phone’s BLE reading, uncalibrated. Meter bands and the RF activity index are estimates, not occupancy.",
@@ -273,7 +273,7 @@ public enum ToolHowItWorksCatalog {
             summary: "Live spectrum and time activity from the microphone using an on-device FFT.",
             context: "Level, spectrum, and recent bands. Not a sound camera or a leak locator.",
             bullets: [
-                "AVAudioEngine tap plus Accelerate FFT. Not ultrasonic beamforming or a Fluke-style imager.",
+                "One microphone and an on-device FFT. Not ultrasonic beamforming or a Fluke-style imager.",
                 "Not a calibrated SPL meter, and not a gas-leak certification tool.",
                 "One microphone shows level, spectrum, and recent time activity. It cannot place a leak.",
                 "Audio stays on device. Save stores numbers, never a recording. RigScope shares this tap.",
@@ -284,16 +284,16 @@ public enum ToolHowItWorksCatalog {
             context: "Compare a listening spot or a rig on this phone. Not a lab mic and not a certificate.",
             bullets: [
                 "Phone speaker demos plus mic are not a calibrated measurement mic. Relative shape and trends only. No invented dB SPL.",
-                "Pick Music, Movies, or Gaming for future score targets. Notes are intent only — scoring is not in this build.",
+                "Pick Music, Movies, or Gaming to change the listening tip. The measurements stay the same.",
                 "Capture a quiet-room baseline first. Signal above background is not SNR. Route or gain changes invalidate it.",
                 "Plots stay live from the DSP worker. Start test locks ~8 s; A/B needs matching stimulus and route.",
             ]
         ),
         "bubbleLevel": ToolHowItWorks(
-            summary: "Pitch, roll, and plumb from CoreMotion gravity.",
+            summary: "Pitch, roll, and plumb from the phone’s motion sensor.",
             context: "Conduit, panel, or phone-on-the-rail check — not a machinist level.",
             bullets: [
-                "Gravity vector from the IMU. Case sit and calibration offset the bubble.",
+                "Which way is down comes from the phone’s motion sensor. Case sit and calibration offset the bubble.",
                 "Field check. Not a survey instrument.",
             ]
         ),
@@ -307,7 +307,7 @@ public enum ToolHowItWorksCatalog {
             ]
         ),
         "barometer": ToolHowItWorks(
-            summary: "CMAltimeter pressure and relative altitude from the current reference.",
+            summary: "Barometer pressure and relative altitude from where you started.",
             context: "Relative height change on a floor or a shaft — not surveyed elevation.",
             bullets: [
                 "Relative to where you started the tool, not NAVD88 / MSL.",
@@ -318,7 +318,7 @@ public enum ToolHowItWorksCatalog {
             summary: "Device-motion gravity and user acceleration as a g-force snapshot.",
             context: "Quick IMU read. Not a vibration analyzer or a ride logger.",
             bullets: [
-                "CoreMotion user acceleration, not a calibrated accelerometer chain.",
+                "The phone’s own motion sensor, not a calibrated accelerometer.",
                 "A snapshot, not a spectrum. Coupled Vibration is the separate relative A/B tool.",
             ]
         ),
@@ -365,9 +365,9 @@ public enum ToolHowItWorksCatalog {
             context: "Why the phone is slow, hot, or almost full — not a charger tester or pack health %.",
             bullets: [
                 "Not Apple Battery Health (Maximum Capacity). Third-party apps cannot read that.",
-                "utsname.machine is Apple’s internal code — iPhone18,1 is iPhone 17 Pro, not “iPhone 18”. Unmapped ids stay raw.",
-                "Thermal is Apple’s throttle band, not a thermometer. Storage is FileManager volume capacity.",
-                "Simulator often reports batteryLevel −1. Unavailable rows stay blank rather than inventing a value.",
+                "Apple’s internal model code differs from the name: iPhone18,1 is iPhone 17 Pro. Models the app does not know show the code.",
+                "Thermal is Apple’s throttle band, not a thermometer. Storage can differ a little from Settings, which rounds.",
+                "A reading the phone does not share stays blank. Nothing is invented.",
             ]
         ),
         "receptacleSelector": ToolHowItWorks(
@@ -381,10 +381,10 @@ public enum ToolHowItWorksCatalog {
             ]
         ),
         "reactance": ToolHowItWorks(
-            summary: "X_L, X_C, series Z and angle, or LC resonance with Q and bandwidth.",
+            summary: "XL, XC, series Z and angle, or LC resonance with Q and bandwidth.",
             context: "Bench AC and filter ballpark from R, L, C, and f.",
             bullets: [
-                "X_L = 2πfL, X_C = 1/(2πfC). Resonance f₀ = 1/(2π√(LC)).",
+                "XL = 2πfL, XC = 1/(2πfC). Resonance f₀ = 1/(2π√(LC)).",
                 "Ideal lumped parts. Not a measured impedance or a Smith chart.",
             ]
         ),
@@ -451,14 +451,14 @@ public enum ToolHowItWorksCatalog {
             bullets: [
                 "Build or load a one-line, map signals/breakers, script events, and watch transfer traces, timing, and explanations.",
                 "Analyze runs static lint, settled-state enumeration, latch comparison, and saved-scenario timer checks. Findings need judgment — not pass/fail.",
-                "Project autosaves on device (UserDefaults). Share JSON / CSV / HTML via the system share sheet — review export, never a vendor-loadable file.",
+                "The project saves itself on this device. Share JSON / CSV / HTML via the system share sheet — review export, never a vendor-loadable file.",
             ]
         ),
         "panelDirectory": ToolHowItWorks(
             summary: "Take a picture of a panel directory. Local OCR is the default; optional Analyze after an explicit tap. Confirm rows with Needs review / Conflict / Verified.",
             context: "Directory / Nameplate / Deadfront roles. Cloud Analyze uploads only if you tap it. Confirmed rows are not measured load — no capacity from trips alone.",
             bullets: [
-                "On-device flatten, contrast, and two Vision passes when the first read is weak. Analyze POSTs to /api/analyze-panel only if you tap it.",
+                "On-device flatten, contrast, and two Vision passes when the first read is weak. Analyze sends the photo to api.beckify.com only if you tap it.",
                 "Conflicts queue instead of silent first-wins. Inferred circuit numbers and incomplete coverage stay visible.",
                 "Trip-as-conservative-connected is a labeled scenario — not measured load and not available capacity from OCR.",
                 "Worksheet handoff previews merge or replace with provenance. Design aid — not a PE stamp or code-compliance claim.",
@@ -481,7 +481,7 @@ public enum ToolHowItWorksCatalog {
             ]
         ),
         "phasorDiagram": ToolHowItWorks(
-            summary: "Quick sum of 2–3 phasors. The balanced 3-phase set is one tap away.",
+            summary: "Adds 2 or 3 phasors. The balanced 3-phase set is one tap away.",
             context: "Same sum as Phasors & Impedance. Polar in, resultant out.",
             bullets: [
                 "Ideal phasors at one frequency. Not a measured oscilloscope capture.",
@@ -562,9 +562,9 @@ public enum ToolHowItWorksCatalog {
         ),
         "isLoopVerifier": ToolHowItWorks(
             summary: "Entity Concept check: barrier Voc/Isc/Ca/La against the field device and cable.",
-            context: "IS loop paperwork — the four inequalities, not the control drawing.",
+            context: "IS loop paperwork — the Entity inequalities, not the control drawing.",
             bullets: [
-                "Pass means the four Entity inequalities hold with the numbers you typed.",
+                "Pass means the Entity inequalities hold with the numbers you typed. Power is checked only when you enter the device’s Pi.",
                 "Not a substitute for the system control drawing or a qualified-person sign-off.",
             ]
         ),
@@ -593,11 +593,11 @@ public enum ToolHowItWorksCatalog {
             ]
         ),
         "motorNameplate": ToolHowItWorks(
-            summary: "Overload (430.32), Table 430.52 SCPD, 430.22 conductor, and code-letter LRA from the plate.",
+            summary: "Overload (430.32), Table 430.52(C)(1) SCPD, 430.22 conductor, and code-letter LRA from the plate.",
             context: "Overloads use nameplate FLA; conductors and SCPD use reviewed NEC table FLC (430.6(A)(1)).",
             bullets: [
                 "MOCP and LRA are never treated as FLA.",
-                "EGC uses NEC 2023 Table 250.122 from the Table 430.52 device, not from FLA.",
+                "EGC uses NEC 2023 Table 250.122 from the Table 430.52(C)(1) device, not from FLA.",
                 "Table picks are a design aid. Confirm the edition and the controller type.",
             ]
         ),
@@ -605,7 +605,7 @@ public enum ToolHowItWorksCatalog {
             summary: "Take a picture of a plate; on-device Vision fills a shared schema. Optional Analyze, then you confirm.",
             context: "Seed FLA / Analyzer / Speed after you review. Analyze uploads only if you tap it.",
             bullets: [
-                "Heuristic extract first. Confirm marks reviewed. Analyze POSTs to /api/analyze-nameplate.",
+                "Heuristic extract first. Confirm marks reviewed. Analyze sends the photo to api.beckify.com only if you tap it.",
                 "MOCP and LRA are never used as FLA. Recognition can misread a stamped plate.",
             ]
         ),
@@ -657,7 +657,7 @@ public enum ToolHowItWorksCatalog {
         ),
         "hazardousLocations": ToolHowItWorks(
             summary: "Classify a hazardous location (Class/Division/Group or Zone), pick a T-code from autoignition temperature, and see allowed protection and seal rules.",
-            context: "Sorting out a classified area, equipment marking, or conduit seals. Includes an Article 490 card.",
+            context: "Sorting out a classified area, equipment marking, or conduit seals. Includes an Article 495 card.",
             bullets: [
                 "Material, how often it is present, and group map to Class I–III, Div 1/2, Zone 0/1/2 or 20/21/22.",
                 "T-code must not exceed the autoignition temperature in °C.",
@@ -665,10 +665,11 @@ public enum ToolHowItWorksCatalog {
             ]
         ),
         "loadWorksheet": ToolHowItWorks(
-            summary: "NEC 220.42 lighting demand plus motor and continuous VA totals.",
+            summary: "NEC Article 220 demand for lighting, receptacles, motors, and continuous loads.",
             context: "Service / feeder worksheet from lighting VA and added loads.",
             bullets: [
-                "Lighting demand follows 220.42. Other rows are the VA you enter.",
+                "Lighting demand follows Table 220.45. Receptacles over 10 kVA count at 50% (220.47).",
+                "Only the largest motor gets the extra 25% (430.24).",
                 "Not a full dwelling 220.82 optional calc or a utility service study.",
             ]
         ),
@@ -691,7 +692,7 @@ public enum ToolHowItWorksCatalog {
         ),
         "solarDesign": ToolHowItWorks(
             summary: "PV from rooftop to utility: array size, phone-sensor aim, optional storage.",
-            context: "Planning a roof or a small ground mount. IMU/compass are the phone’s.",
+            context: "Planning a roof or a small ground mount. Tilt and compass come from the phone.",
             bullets: [
                 "Energy from watts, peak sun hours, and derates you enter.",
                 "Not a shade study, PE stamp, or interconnection model.",
@@ -706,7 +707,7 @@ public enum ToolHowItWorksCatalog {
             ]
         ),
         "noiseSNR": ToolHowItWorks(
-            summary: "Johnson and optional shot noise, amp e_n / i_n, total referred noise, SNR, and a rough NF.",
+            summary: "Johnson and optional shot noise, amplifier noise, total referred noise, SNR, and a rough NF.",
             context: "Spot / brick-wall input-referred estimate for a bench front end.",
             bullets: [
                 "√(4kTRB) plus the terms you enable. Bandwidth is a hard brick wall.",
@@ -834,7 +835,7 @@ public enum ToolHowItWorksCatalog {
                 "English → Spanish, Spanish → English, French → English, or Auto. Quick chips and Hey! stay. Mic stays local; Auto sends a short clip to api.beckify.com, then drops it.",
                 "Tito, Lupita, and Humberto speak Spanish. Mathieu and Steve speak Montréal French; the rest speak English. Speak plays their line, not the raw text.",
                 "The dock shows the other language. Cuban, Mexican, and Venezuelan Spanish included.",
-                "Speak posts that voice to /api/speak (eleven_v3). The sprite swaps idle and talk while audio plays, then stops. Apple voice if cloud TTS fails.",
+                "Speak sends the line to api.beckify.com for that person’s voice. The Apple voice takes over if that fails.",
             ]
         ),
         "controlStrategies": ToolHowItWorks(

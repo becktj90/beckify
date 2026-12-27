@@ -11,6 +11,7 @@ const T = ctx.BeckifyTool;
 const run = (over) => { const d = T.registry.cableLadder; return T.run(d, Object.assign(T.defaults(d), over || {})); };
 const cell = (r, l) => r.r.rows.find((x) => x[0] === l)[1];
 let r = run(); assert.equal(cell(r, 'Allowable'), '14.00 in²'); assert.match(cell(r, 'Fill'), /^24\.2/); assert.equal(cell(r, 'Status'), 'PASS');
+assert.ok(r.r.notes.some((n) => /4\/0/.test(n)), 'says that bigger feeders have another rule');
 assert.equal(cell(run({ cover: 'solid' }), 'Allowable'), '11.00 in²'); // solid column
 assert.equal(cell(run({ width: '9', type: 'solid' }), 'Allowable'), '8.00 in²'); // published 9 in solid
 assert.equal(cell(run({ width: '15' }), 'Allowable'), '17.50 in²'); // interpolation

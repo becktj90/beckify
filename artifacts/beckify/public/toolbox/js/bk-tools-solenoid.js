@@ -29,7 +29,8 @@
     if (vs != null && !(vs > 0)) throw new Error('Supply voltage must be positive.');
     const volts = vs != null ? vs : I * res, loss = I * I * res, J = I / awgA(awg);
     const B = axial(0, L, R, N, I, mur), H = N / L * I, Lh = MU0 * mur * N * N * Math.PI * R * R / L, E = 0.5 * Lh * I * I;
-    const force = (g) => (N * I) * (N * I) * MU0 * mur * Math.PI * R * R / (2 * g * g);
+    /* Iron plunger and frame: the gap takes nearly all the ampere-turns, so the core's permeability is not a factor. */
+    const force = (g) => (N * I) * (N * I) * MU0 * Math.PI * R * R / (2 * g * g);
     const rows = [['Center B', si(B, 'T'), true], ['Ampere-turns', fx(N * I, 1, 'A·t')], ['H field', fx(H, 0, 'A/m')], ['Inductance', si(Lh, 'H')], ['Stored energy', si(E, 'J')], ['Wire length', fx(wireLen, 2, 'm')], ['Resistance', si(res, 'Ω')], ['Voltage for ' + fx(I, 2, 'A'), si(volts, 'V')], ['Copper loss', si(loss, 'W'), true], ['Current density', fx(J, 2, 'A/mm²')], ['Turns × layers', tpl + ' per layer × ' + layers], ['Fill factor', fx(fill * 100, 0, '%')], ['Outer radius', fx(outer * 1000, 2, 'mm')]];
     if (gapMm != null) rows.push(['Plunger force', fx(force(gapMm / 1000), 2, 'N'), true]);
     const warn = [];
@@ -37,10 +38,11 @@
     if (J > 6) warn.push('Current density ' + fx(J, 1) + ' A/mm² is aggressive for continuous duty without cooling.');
     if (mur > 1.5) warn.push('µᵣ > 1 assumes a soft-iron path without saturation (real B saturates near 1.5–2 T).');
     if (B > 1.8) warn.push('Center B exceeds ~1.8 T: iron would saturate; treat the air-core math only.');
+    if (gapMm != null) { const gapB = MU0 * N * I / (gapMm / 1000); if (gapB > 1.8) warn.push('The air gap would need ' + fx(gapB, 1) + ' T, but iron saturates near 2 T. The real force is lower than shown.'); }
     const ax = Array.from({ length: 81 }, (_, i) => { const z = L * (i - 40) / 40; return [z * 1000, axial(z, L, R, N, I, mur) * 1000]; });
     let svg = plot(ax, 'mm', 'mT', 'On-axis field B(z) in mT', (y) => fx(y, 1));
     if (gapMm != null) svg += plot(Array.from({ length: 24 }, (_, i) => { const g = Math.max(L * 0.002, L * 0.25 * (i + 1) / 24); return [g * 1000, force(g)]; }), 'mm gap', 'N', 'Plunger force vs gap in N', (y) => fx(y, 1));
-    return { headline: 'B = ' + si(B, 'T') + ' at ' + fx(N * I, 0) + ' A·turns', rows, warning: warn.join(' '), steps: ['B(0) = ½ μ₀ μᵣ N I / √(R² + (ℓ/2)²)', 'L ≈ μ₀ μᵣ N² A / ℓ', 'R = ρ × (2πR N) / A_wire, ρ = 1.724e-8 Ω·m', 'F ≈ (NI)² μ₀ μᵣ A / (2 g²)'], notes: ['Design aid, not FEA. The coil is modeled as a thin current sheet at the mean radius.', 'Winding packs at 1.15 × the bare wire diameter.'], svg };
+    return { headline: 'B = ' + si(B, 'T') + ' at ' + fx(N * I, 0) + ' A·turns', rows, warning: warn.join(' '), steps: ['B(0) = ½ μ₀ μᵣ N I / √(R² + (ℓ/2)²)', 'L ≈ μ₀ μᵣ N² A / ℓ', 'R = ρ × (2πR N) / A_wire, ρ = 1.724e-8 Ω·m', 'F ≈ (NI)² μ₀ A / (2 g²)'], notes: ['Design aid, not FEA. The coil is modeled as a thin current sheet at the mean radius.', 'Winding packs at 1.15 × the bare wire diameter.'], svg };
   }
   T.define({ id: 'solenoidDesign', root: 'bk-sol-root', title: 'Solenoid design', lede: 'Center field, inductance, copper loss and plunger force for an air-core or soft-iron solenoid.',
     fields: [{ id: 'len', label: 'Coil length', unit: 'mm', def: '50' }, { id: 'rad', label: 'Mean radius', unit: 'mm', def: '10' }, { id: 'turns', label: 'Turns', def: '500' }, { id: 'current', label: 'Current', unit: 'A', def: '1' },

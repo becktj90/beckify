@@ -32,7 +32,7 @@ final class LevelModel: ObservableObject {
             self.pitch = tilt.y
             self.plumb = LevelMath.portraitPlumbDeviationDegrees(gravityX: g.x, gravityY: g.y, gravityZ: g.z)
             self.hasReading = true
-            self.status = "CoreMotion gravity"
+            self.status = "Phone motion sensors"
         }
     }
 

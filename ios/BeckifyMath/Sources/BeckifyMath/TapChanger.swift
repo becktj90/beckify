@@ -64,7 +64,7 @@ public enum TapChanger {
             return TapPositionResult(
                 tapPercent: tap,
                 expectedSecondaryVolts: expected,
-                errorVolts: abs(expected - secondary),
+                errorVolts: abs(expected - secondary) > secondary * 1e-9 ? abs(expected - secondary) : 0,
                 isCurrent: abs(tap - currentTapPercent) < 1e-9,
                 isRecommended: false
             )

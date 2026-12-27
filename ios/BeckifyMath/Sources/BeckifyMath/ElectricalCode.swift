@@ -244,7 +244,7 @@ public enum ElectricalCodeSupport {
         case "conductorCost":
             return "Sizes and ampacity are NEC. The ranking does not switch to AS/NZS 3008."
         case "loadWorksheet":
-            return "Demand is NEC Table 220.42. AS/NZS maximum-demand tables are not in this tool."
+            return "Demand is NEC Tables 220.45 and 220.47. AS/NZS maximum-demand tables are not in this tool."
         case "motorNameplate":
             return "Overload, SCPD, and conductor rows cite the NEC. AS/NZS motor protection is not in this tool."
         case "conductorLength":

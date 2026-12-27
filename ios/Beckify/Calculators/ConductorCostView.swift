@@ -83,7 +83,7 @@ struct ConductorCostView: View {
             system.rawValue, voltage, load, loadUnit.rawValue, powerFactor,
             material.rawValue, construction.rawValue, insulation.rawValue, termination.rawValue,
             ambient, ccc, continuous ? "1" : "0", length, target, maxRuns,
-            dollarsPerKft, priceJSON, includeEGC ? "1" : "0", egcMaterial.rawValue,
+            dollarsPerKft, ConductorCost.priceKey(savedJSON: priceJSON), includeEGC ? "1" : "0", egcMaterial.rawValue,
             dollarsPerKwh, hours,
         ].joined(separator: "|")
     }
@@ -160,7 +160,7 @@ struct ConductorCostView: View {
             priceBookSection
 
             NumberField(
-                title: "Uniform $/kft (optional)",
+                title: "Uniform $/kft",
                 unit: "$/kft",
                 text: $dollarsPerKft,
                 optional: true,
@@ -373,7 +373,7 @@ struct ConductorCostView: View {
 
         ResultCard(title: "Code references") {
             ForEach(Array(r.citations.enumerated()), id: \.offset) { _, cite in
-                ResultRow(label: cite.articleOrTable, value: cite.edition.displayName, tone: Theme.muted)
+                ResultRow(label: cite.articleOrTable, value: cite.originLabel, tone: Theme.muted)
             }
         }
 
@@ -502,7 +502,9 @@ struct ConductorCostView: View {
 
     private func persistPriceOverrides() {
         let map = parsedPriceOverrides()
-        guard let data = try? JSONEncoder().encode(map),
+        // No overrides is stored as "", the same as before anything was typed. Writing "{}" here
+        // changed the inputs during Calculate and marked the new answer out of date.
+        guard !map.isEmpty, let data = try? JSONEncoder().encode(map),
               let json = String(data: data, encoding: .utf8) else {
             priceJSON = ""
             return

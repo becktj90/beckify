@@ -193,6 +193,13 @@ public struct ConductorCostResult: Equatable, Sendable {
 /// Planning-allowance comparison of compliant sizes and parallel runs.
 /// Not a live quote, LME ticker, or bid.
 public enum ConductorCost {
+    /// One text for one set of saved prices, for telling whether the inputs changed.
+    public static func priceKey(savedJSON: String) -> String {
+        guard let data = savedJSON.data(using: .utf8),
+              let prices = try? JSONDecoder().decode([String: Double].self, from: data) else { return "" }
+        return prices.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
+    }
+
     /// Shared planning book, $/ft. Same numbers as the website toolbox.
     public static let planningPricePerFootCopper: [String: Double] = [
         "14": 0.12, "12": 0.18, "10": 0.28, "8": 0.52, "6": 0.80, "4": 1.25,
@@ -361,7 +368,7 @@ public enum ConductorCost {
                     continuousLoad: input.continuousLoad,
                     loadAmps: current
                 ))
-                guard let amp, amp.usableTotal + 1e-9 >= designCurrent else { continue }
+                guard let amp, amp.passesLoad == true else { continue }
 
                 let vd = try VoltageDropSizing.calculate(VoltageDropSizingInput(
                     system: input.system,
@@ -538,14 +545,14 @@ public enum ConductorCost {
             ),
             DesignWarning(
                 severity: .info,
-                message: "Parallel runs are offered only for 1/0 AWG and larger (310.10(G) spirit). Every conductor of a paralleled set must be the same length, size, and material.",
+                message: "Parallel runs are offered only for 1/0 AWG and larger (310.10(G)). Every conductor of a paralleled set must be the same length, size, and material.",
                 provenance: .codeRequirement
             ),
         ]
         if input.continuousLoad {
             warnings.append(DesignWarning(
                 severity: .info,
-                message: "Continuous load is sized at 125% (210.19(A) / 215.2(A)). I²R energy uses the operating current, not the 125% design current.",
+                message: "Continuous load: terminals and device are sized at 125% before derating, and the derated conductor carries the load itself (210.19(A)(1) / 215.2(A)(1)). I²R energy uses the operating current.",
                 provenance: .codeRequirement
             ))
         }
@@ -619,10 +626,10 @@ public enum ConductorCost {
             priceSource: priceSource,
             formula: input.includeEGC && egcRecommendation != nil
                 ? (input.continuousLoad
-                    ? "Required = 1.25 × I; rank size×runs by first-cost including Table 250.122 EGC"
+                    ? "Terminals ≥ 1.25 × I, derated ≥ I; rank size×runs by first-cost including Table 250.122 EGC"
                     : "Required = I; rank size×runs by first-cost including Table 250.122 EGC")
                 : (input.continuousLoad
-                    ? "Required = 1.25 × I; rank compliant size×runs by modeled first-cost"
+                    ? "Terminals ≥ 1.25 × I, derated ≥ I; rank compliant size×runs by modeled first-cost"
                     : "Required = I; rank compliant size×runs by modeled first-cost"),
             warnings: warnings,
             citations: citations,

@@ -160,6 +160,7 @@ public enum ToolCalculationPolicy {
             "magneticsLab",
             "emFields",
             "statistics",
+            "referenceLibrary",
             "lightningProtection",
             "hazardousLocations":
             return .live

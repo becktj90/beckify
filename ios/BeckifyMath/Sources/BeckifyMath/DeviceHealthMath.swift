@@ -169,7 +169,7 @@ public enum DeviceHealthMath {
     public static let publicBatterySignalsNote =
         "Public: charge %, state, Low Power Mode, thermal band. Not pack health, cycle count, or Maximum Capacity."
     public static let storageCaption =
-        "Capacity is FileManager volumeTotalCapacity (decimal GB). Settings → General → About may round that to the marketing size (for example 256 GB). Available is volumeAvailableCapacityForImportantUsage — space for user files, closer to About’s Available, and can include purgeable space. Free (caches) is opportunistic capacity. Not a SMART disk test."
+        "Settings → General → About may round the capacity to the size on the box (for example 256 GB). Available is space for user files, including what iOS can clear when you need it. Free (caches) is what is left for temporary files. This is not a disk health test."
 
     /// `UIDevice.batteryLevel` is 0…1, or −1 when unknown (Simulator).
     public static func batteryPercentText(level: Double) -> String {

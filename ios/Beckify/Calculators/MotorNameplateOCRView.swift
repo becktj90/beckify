@@ -70,7 +70,7 @@ struct MotorNameplateOCRView: View {
                 symbolic: "Vision lines → nameplate fields (HP, RPM, V, A, …) → optional Analyze → human confirm",
                 substituted: substituted,
                 meaning: "On-device text recognition is evidence, not the nameplate. The heuristic agent maps labeled lines into the shared nameplate schema (value + confidence + reviewed). Optional Analyze POSTs an upright JPEG to /api/analyze-nameplate and fills empty fields. Confirm marks reviewed. MOCP and LRA are never used as FLA. Then optionally seed Motor FLA, Motor Nameplate Analyzer, or Motor Speed. Design aid — not a PE stamp.",
-                citation: "Apple Vision on-device. Optional cloud Analyze uses the same JSON contract as the website. Parser is a heuristic agent unless you tap Analyze. NEC math stays in Motor Nameplate Analyzer."
+                citation: "Read on this device with Apple Vision. Analyze is optional and reads the photo online. Either way it is a draft to check against the plate. NEC math stays in Motor Nameplate Analyzer."
             )
 
             photoBlock
@@ -359,7 +359,7 @@ struct MotorNameplateOCRView: View {
                 MotorSCPDDevice(rawValue: raw)?.label ?? raw
             }
             NumberField(
-                title: "Temp rise (optional)",
+                title: "Temp rise",
                 unit: "°C",
                 text: $necRise,
                 optional: true,
@@ -420,7 +420,7 @@ struct MotorNameplateOCRView: View {
                             context: EquipmentGroundingContext.from(phases: Int(filledDraft[.phases] ?? "3") ?? 3),
                             ampsAreOCPDRating: true,
                             ungroundedSize: r.suggestedConductorSize,
-                            extraNote: "OCPD basis is the Table 430.52 next standard device, not nameplate FLA. A smaller breaker can allow a smaller EGC."
+                            extraNote: "OCPD basis is the Table 430.52(C)(1) next standard device, not nameplate FLA. A smaller breaker can allow a smaller EGC."
                         )
                     )
                     .opacity(necSession.isStale ? 0.72 : 1)

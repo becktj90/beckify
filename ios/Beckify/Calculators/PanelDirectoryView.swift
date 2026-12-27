@@ -88,10 +88,10 @@ struct PanelDirectoryView: View {
         ) {
             ShowWorkCard(
                 toolID: .panelDirectory,
-                symbolic: "Sanitize → multi-pass Vision → fuzzy grid → circuit · name · trip · poles → optional Analyze → confirm → 220.42 demand / remaining A",
+                symbolic: "Sanitize → multi-pass Vision → fuzzy grid → circuit · name · trip · poles → optional Analyze → confirm → Article 220 demand / remaining A",
                 substituted: substituted,
-                meaning: "On-device text recognition is evidence, not the sticker. The photo is flattened and contrast-lifted on this device, then read in two Vision passes when the first pass is weak or drops circuit numbers. A fuzzy grid cleans common misreads and can infer odd-left / even-right numbers when the print is missing. The heuristic agent maps those lines into an editable schedule (value + confidence + reviewed). Optional Analyze POSTs upright JPEGs to /api/analyze-panel and fills empty rows. Confirm marks reviewed. Demand treats trip as a conservative connected-amp estimate, then uses the same NEC 220.42 worksheet as Load Calculation Worksheet. Capacity-to-add is remaining main amps after that demand. Design aid — not a PE stamp.",
-                citation: "Apple Vision on-device. Optional cloud Analyze uses the same JSON contract as the website. Parser is a heuristic agent unless you tap Analyze. NEC Table 220.42 as coded in Load Worksheet."
+                meaning: "On-device text recognition is evidence, not the sticker. The photo is flattened and contrast-lifted on this device, then read in two Vision passes when the first pass is weak or drops circuit numbers. A fuzzy grid cleans common misreads and can infer odd-left / even-right numbers when the print is missing. The heuristic agent maps those lines into an editable schedule (value + confidence + reviewed). Optional Analyze POSTs upright JPEGs to /api/analyze-panel and fills empty rows. Confirm marks reviewed. Demand treats trip as a conservative connected-amp estimate, then uses the same NEC Article 220 rules as Load Calculation Worksheet. Capacity-to-add is remaining main amps after that demand. Design aid — not a PE stamp.",
+                citation: "Read on this device with Apple Vision. Analyze is optional and reads the photo online. Either way it is a draft to check against the panel. NEC 2023 Table 220.45, 220.47, and 430.24, as in Load Calculation Worksheet."
             )
 
             photoRolePicker

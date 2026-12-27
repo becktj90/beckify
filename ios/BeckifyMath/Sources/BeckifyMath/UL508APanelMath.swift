@@ -1551,10 +1551,13 @@ public struct ControlTransformerPlan: Equatable, Sendable {
     public var secondaryFLA: Double
     public var primaryPercent: Double
     public var primaryCeilingAmps: Double
-    public var primaryDeviceAmps: Int?
+    public var primaryDeviceAmps: Double?
     public var secondaryCeilingAmps: Double
-    public var secondaryDeviceAmps: Int?
+    public var secondaryDeviceAmps: Double?
     public var bandNote: String
+
+    public var primaryDeviceText: String? { primaryDeviceAmps.map(FormatTrace.amps) }
+    public var secondaryDeviceText: String? { secondaryDeviceAmps.map(FormatTrace.amps) }
     public var sccrNote: String
     public var limitedEnergyNote: String
 
@@ -1563,9 +1566,9 @@ public struct ControlTransformerPlan: Equatable, Sendable {
         secondaryFLA: Double,
         primaryPercent: Double,
         primaryCeilingAmps: Double,
-        primaryDeviceAmps: Int?,
+        primaryDeviceAmps: Double?,
         secondaryCeilingAmps: Double,
-        secondaryDeviceAmps: Int?,
+        secondaryDeviceAmps: Double?,
         bandNote: String,
         sccrNote: String,
         limitedEnergyNote: String
@@ -1590,7 +1593,8 @@ public enum PanelControlTransformer {
     public static let limitedEnergyNote =
         "A Class 2 supply or other limited-energy secondary is a different circuit. Do not size it like a power branch, and keep it separated from power wiring."
 
-    /// Planning primary bands used for a control transformer: 500% at or under 2 A, 167% through 9 A, 125% above that.
+    /// Primary bands for a control transformer: 500% under 2 A (430.72(C)(4)), 167% from 2 A to under 9 A,
+    /// 125% from 9 A (450.3(B)). The first two are hard limits. Only 125% may go to the next standard size.
     public static func plan(va: Double, primaryVolts: Double, secondaryVolts: Double) throws -> ControlTransformerPlan {
         let voltAmps = try Positive.require(va, name: "Transformer VA")
         let primaryV = try Positive.require(primaryVolts, name: "Primary voltage")
@@ -1598,26 +1602,20 @@ public enum PanelControlTransformer {
         let primary = voltAmps / primaryV
         let secondary = voltAmps / secondaryV
         let percent: Double
-        let roundsUp: Bool
         let band: String
-        if primary <= 2 {
+        if primary < 2 {
             percent = 500
-            roundsUp = true
-            band = "Primary current is 2 A or less, so the planning primary device is 500% of primary current, next standard size."
-        } else if primary <= 9 {
+            band = "Primary current is under 2 A. A motor control circuit allows up to 500% (430.72(C)(4)); for any other load use 300% (450.3(B)). Do not go above the ceiling."
+        } else if primary < 9 {
             percent = 167
-            roundsUp = true
-            band = "Primary current is over 2 A through 9 A, so the planning primary device is 167%, next standard size."
+            band = "Primary current is 2 A to under 9 A, so the limit is 167%. Do not go above the ceiling."
         } else {
             percent = 125
-            roundsUp = false
-            band = "Primary current is over 9 A, so the planning primary device is 125%, not above that ceiling."
+            band = "Primary current is 9 A or more, so the limit is 125%, and the next standard size up is allowed."
         }
         let primaryCeiling = primary * percent / 100
-        let primaryDevice = roundsUp
-            ? NECTables.nextStandardOCPD(primaryCeiling)
-            : NECTables.largestStandardOCPD(atOrBelow: primaryCeiling)
-        let secondaryCeiling = secondary * 1.25
+        let primaryDevice = device(ceiling: primaryCeiling, mayRoundUp: primary >= 9)
+        let secondaryCeiling = secondary * (secondary >= 9 ? 1.25 : 1.67)
         return ControlTransformerPlan(
             primaryFLA: primary,
             secondaryFLA: secondary,
@@ -1625,11 +1623,15 @@ public enum PanelControlTransformer {
             primaryCeilingAmps: primaryCeiling,
             primaryDeviceAmps: primaryDevice,
             secondaryCeilingAmps: secondaryCeiling,
-            secondaryDeviceAmps: NECTables.largestStandardOCPD(atOrBelow: secondaryCeiling) ?? NECTables.nextStandardOCPD(secondaryCeiling),
+            secondaryDeviceAmps: device(ceiling: secondaryCeiling, mayRoundUp: secondary >= 9),
             bandNote: band + " Power transformers with both primary and secondary protection still belong in Transformer Sizing (450.3(B)).",
             sccrNote: sccrNote,
             limitedEnergyNote: limitedEnergyNote
         )
+    }
+
+    private static func device(ceiling: Double, mayRoundUp: Bool) -> Double? {
+        mayRoundUp ? NECTables.nextStandardOCPD(ceiling).map(Double.init) : NECTables.largestDevice(atOrBelow: ceiling)
     }
 }
 

@@ -49,8 +49,10 @@ enum CrewDialectRewrite {
             "hi", "hey", "hello", "need", "want", "are", "was", "were", "been", "have",
             "has", "had", "so", "very", "really", "all", "these", "those", "them",
         ]
+        // Short, but they are the point of the sentence.
+        let keep: Set<String> = ["on", "up", "in", "no"]
         let words = extractAsk(raw).split(separator: " ").map(String.init).filter { word in
-            word.count > 2 && !stop.contains(word)
+            (word.count > 2 || keep.contains(word.lowercased())) && !stop.contains(word)
         }
         if words.isEmpty { return "that open item" }
         if words.count == 1 { return words[0] }
@@ -996,15 +998,63 @@ public enum CrewRewriteGuard {
         for (intent, pattern) in patterns where matches(pattern, in: folded) {
             found.append(intent)
         }
-        if matches(#"\b(good at|so good|great at)\b|\byou are\b.*\bgood\b|\byoure\b.*\bgood\b"#, in: folded) {
+        if matches(#"\b(good at|so good|great at)\b|\byou are\b.*\bgood\b|\byou ?re\b.*\bgood\b"#, in: folded) {
             found.append(.compliment)
         }
         if found.count > 1 { return nil }
-        if let only = found.first { return only }
+        // The word alone is not the request: "turn off the breaker" is not "leave the breaker alone".
+        if let only = found.first { return isWholeRequest(only, folded) ? only : .free }
         if folded == "hola" || folded == "hi" || folded == "hey" || folded == "hello" {
             return .greeting
         }
         return .free
+    }
+
+    /// Words that change nothing about a request, dropped before it is compared.
+    private static let filler: Set<String> = [
+        "hey", "hi", "hello", "please", "okay", "ok", "just", "now", "guys", "man", "buddy", "you", "and", "all",
+        "the", "that", "this", "those", "these", "a", "an", "my", "your", "over",
+        "oye", "por", "favor", "ahora", "ya", "ese", "esa", "esos", "esas", "este", "esta", "el", "la", "los", "las", "tu", "su",
+    ]
+
+    /// True when the sentence says what the stock line says, and nothing else.
+    private static func isWholeRequest(_ intent: Intent, _ folded: String) -> Bool {
+        let ask = folded.replacingOccurrences(of: #"\b(i|we) (need|want) you to "#, with: "", options: .regularExpression)
+        let core = ask.split(separator: " ").map(String.init).filter { !filler.contains($0) }.joined(separator: " ")
+        switch intent {
+        case .cutPower:
+            return matches(#"^(kill|cut|disconnect|cut off|shut off|turn off|switch off) power( first)?$"#, in: core)
+                || matches(#"^(cut|shut|turn|switch) power off( first)?$"#, in: core)
+                || matches(#"^(corta|corte|corten|cortar|apaga|apague|apagar|mata|matar|desconecta|desconectar) corriente$"#, in: core)
+        case .conduit:
+            return matches(#"^(hand|pass|give|bring|toss|throw|grab) (me|us) conduit$"#, in: core)
+                || matches(#"^(p[aá]same|p[aá]seme|p[aá]sanos|dame|deme|tr[aá]eme) conduit$"#, in: core)
+        case .ladder:
+            return matches(#"^(move|shift|scoot|slide|mueve|mueva|muevan|corre) (ladder|escalera)$"#, in: core)
+        case .head:
+            return matches(#"^(watch|mind) head( up there| up here)?$"#, in: core)
+                || matches(#"^(cuidado con|ojo con|cuida) cabeza$"#, in: core)
+        case .wire:
+            return matches(#"^((we|i) need|need|bring|bring me|bring us|get me|get us|give me) more wires?$"#, in: core)
+                || matches(#"^(necesitamos|tr[aá]eme|tr[aá]enos|trae|falta|hace falta) (m[aá]s )?(cables?|alambres?)$"#, in: core)
+        case .mess:
+            return matches(#"^(someone|somebody) left mess( here)?$|^clean up mess$|^clean mess up$"#, in: core)
+                || matches(#"^(limpia|limpien|recoge|recojan) desorden$"#, in: core)
+        case .feeder:
+            // The stock lines all say "before lunch".
+            return matches(#"^(stop talking )?(get|pull|land|put|bring) feeder in before lunch$"#, in: core)
+        case .breaker:
+            return matches(#"^(leave|let) breaker (alone|be)$|^deja breaker (quieto|en paz)$"#, in: core)
+        case .racks:
+            return matches(#"^(clean|clean up|limpia|limpien) racks?$|^clean racks? up$"#, in: core)
+        case .hold:
+            // "Hold on", "hold up" and a bare "hold" mean wait.
+            return matches(#"\bhold (this|that|these|those)( steady| still)?( for me)?( for a (second|sec|minute|moment))?( please)?$"#, in: folded)
+        case .compliment:
+            return !matches(#"\bgood to\b"#, in: folded)
+        case .greeting, .free:
+            return true
+        }
     }
 
     /// Persona wording must not flip polarity, negation, or question-ness against the translation.

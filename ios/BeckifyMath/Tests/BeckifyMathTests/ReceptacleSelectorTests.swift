@@ -316,8 +316,8 @@ final class ReceptacleSelectorTests: XCTestCase {
     func testFaceOutlineFollowsFamily() throws {
         XCTAssertEqual(ReceptacleFaces.nema5_15().outline, .rectangular)
         XCTAssertEqual(ReceptacleFaces.nema6_20().outline, .rectangular)
-        XCTAssertEqual(ReceptacleFaces.nema14().outline, .rectangular)
-        XCTAssertEqual(ReceptacleFaces.nema15().outline, .rectangular)
+        XCTAssertEqual(ReceptacleFaces.nema14(amps: 30).outline, .rectangular)
+        XCTAssertEqual(ReceptacleFaces.nema15(amps: 30).outline, .rectangular)
         XCTAssertEqual(ReceptacleFaces.locking(wires: 3, hasNeutral: true, hasThirdHot: false).outline, .round)
         XCTAssertEqual(ReceptacleFaces.iec(poles: .twoPlusE, hour: 4).outline, .round)
         XCTAssertEqual(ReceptacleFaces.meltric(hasNeutral: false, hots: 3).outline, .round)

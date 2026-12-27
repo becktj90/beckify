@@ -151,7 +151,7 @@ Cheap shared-CPU Machines with scale-to-zero. Config lives next to this package:
 
 Speak is also capped at **20** requests per 15 minutes. Translate is capped at **30**. IPv6 clients share a **/64** budget. Toolbox math is not metered. There is no login.
 
-`FLY_APP_NAME` is injected by Fly (used to enable `trust proxy`).
+`FLY_APP_NAME` is injected by Fly. It sets `trust proxy` to 2, because Fly ends `X-Forwarded-For` with the client's address and then this app's own address.
 
 ### Vercel (kept for rollback — not the new production path)
 

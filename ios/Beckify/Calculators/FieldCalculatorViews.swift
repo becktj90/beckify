@@ -43,12 +43,12 @@ struct ReactanceView: View {
             ShowWorkCard(
                 toolID: .reactance,
                 symbolic: mode == .series
-                    ? "X_L = 2πfL    X_C = 1/(2πfC)    Z = √(R² + (X_L − X_C)²)"
+                    ? "XL = 2πfL    XC = 1/(2πfC)    Z = √(R² + (XL − XC)²)"
                     : "f₀ = 1/(2π√(LC))    Q = (1/R)√(L/C)    BW = f₀/Q",
                 substituted: substituted,
                 meaning: mode == .series
-                    ? "Net reactance is inductive when X_L wins, and the angle is positive — current lags."
-                    : "At resonance X_L and X_C cancel and the circuit looks resistive. Q is the sharpness of that peak."
+                    ? "Net reactance is inductive when XL wins, and the angle is positive — current lags."
+                    : "At resonance XL and XC cancel and the circuit looks resistive. Q is the sharpness of that peak."
             )
             MenuField(title: "Mode", selection: $mode, options: Mode.allCases) { $0.rawValue }
             if mode == .series {
@@ -99,8 +99,8 @@ struct ReactanceView: View {
     private func rows(for output: Output) -> some View {
         switch output {
         case .series(let r):
-            ResultRow(label: "X_L", value: "\(Format.number(r.inductiveReactance, digits: 3)) Ω")
-            ResultRow(label: "X_C", value: r.capacitiveReactance.isFinite ? "\(Format.number(r.capacitiveReactance, digits: 3)) Ω" : "open")
+            ResultRow(label: "Inductive reactance XL", value: "\(Format.number(r.inductiveReactance, digits: 3)) Ω")
+            ResultRow(label: "Capacitive reactance XC", value: r.capacitiveReactance.isFinite ? "\(Format.number(r.capacitiveReactance, digits: 3)) Ω" : "open")
             ResultRow(label: "Net X", value: r.netReactance.isFinite ? "\(Format.number(r.netReactance, digits: 3)) Ω" : "—")
             ResultRow(label: "Impedance", value: r.impedance.isFinite ? "\(Format.number(r.impedance, digits: 3)) Ω" : "open", emphasis: true, tone: Theme.good)
             ResultRow(label: "Angle", value: Format.degrees(r.phaseAngleDegrees))
@@ -187,7 +187,7 @@ struct ReactanceView: View {
         guard let output = session.displayedResult else { return nil }
         switch output {
         case .series(let r):
-            return "X_L = \(Format.number(r.inductiveReactance, digits: 3)) Ω    Z = \(Format.number(r.impedance, digits: 3)) Ω ∠ \(Format.number(r.phaseAngleDegrees, digits: 2))°"
+            return "XL = \(Format.number(r.inductiveReactance, digits: 3)) Ω    Z = \(Format.number(r.impedance, digits: 3)) Ω ∠ \(Format.number(r.phaseAngleDegrees, digits: 2))°"
         case .resonance(let r):
             return "f₀ = \(Format.frequency(r.frequency))    Q = \(Format.number(r.qualityFactor, digits: 3))"
         }
@@ -721,15 +721,6 @@ struct MotorSpeedView: View {
                     ? "An induction motor's rotor always lags the rotating field — that lag is what produces torque. A nameplate 1750 on a 4-pole 60 Hz machine is 1800 synchronous minus about 2.8 % slip."
                     : "5252 is 33 000 ft·lb per minute per horsepower divided by 2π. Torque rises as speed falls for the same power, which is why a gearbox output shaft needs the bigger coupling."
             )
-            TryExampleButton(title: "10 HP, 4-pole, 1750 RPM nameplate") {
-                mode = .slip
-                line = .sixty
-                poles = "4"
-                rpm = "1750"
-                horsepower = "10"
-                torqueRPM = "1750"
-                session.prepareForNewInputs()
-            }
 
             MenuField(title: "Mode", selection: $mode, options: Mode.allCases) { $0.rawValue }
 
@@ -1192,7 +1183,7 @@ struct RFLinkView: View {
 
 // MARK: - Phasor diagram
 
-/// Deep link and saved-job host. The shelf entry is the Quick sum station in Phasors & Impedance.
+/// Deep link and saved-job host. The shelf entry is the Add Phasors station in Phasors & Impedance.
 struct PhasorDiagramView: View {
     @State private var stickyText: String?
     @State private var resultStale = false
@@ -1238,13 +1229,6 @@ struct PhasorQuickSumForm: View {
                 substituted: substituted,
                 meaning: "Each phasor is a spinning vector frozen at one instant. Adding them the way you add any vectors — real parts together, imaginary parts together — is exactly how three-phase currents combine (or cancel) on a shared neutral."
             )
-            TryExampleButton(title: "Balanced 120 V three-phase set") {
-                mag1 = "120"; angle1 = "0"
-                mag2 = "120"; angle2 = "-120"
-                mag3 = "120"; angle3 = "-240"
-                useThird = true
-                session.prepareForNewInputs()
-            }
 
             NumberField(title: "Phasor 1 magnitude", unit: "", text: $mag1, fieldID: "mag1", onSubmit: calculate)
             NumberField(title: "Phasor 1 angle", unit: "°", text: $angle1, fieldID: "angle1", onSubmit: calculate)
@@ -1285,7 +1269,7 @@ struct PhasorQuickSumForm: View {
                 .opacity(session.isStale ? 0.72 : 1)
                 ResultCard(copyText: sticky) {
                     ResultRow(label: "Resultant magnitude", value: Format.number(r.resultantMagnitude, digits: 3), emphasis: true, tone: Theme.good)
-                    ResultRow(label: "Resultant angle", value: Format.degrees(r.resultantAngleDegrees))
+                    ResultRow(label: "Resultant angle", value: r.resultantMagnitude > 0 ? Format.degrees(r.resultantAngleDegrees) : "— (they cancel)")
                 }
                 .opacity(session.isStale ? 0.72 : 1)
                 SaveJobBar(jobName: $jobName, canSave: !session.isStale) { save(r) }
@@ -1381,12 +1365,6 @@ struct BatteryBankView: View {
                 substituted: substituted,
                 meaning: "Series strings add voltage without changing amp-hours; parallel strings add amp-hours without changing voltage. Depth of discharge and inverter efficiency both shrink what you actually get to use — a 100 % DoD number is a lab spec, not a runtime plan."
             )
-            TryExampleButton(title: "4× 3.2 V / 100 Ah LiFePO4, 100 W load") {
-                cellVoltage = "3.2"; cellAh = "100"
-                series = "4"; parallel = "1"
-                dod = "80"; loadWatts = "100"; efficiency = "95"
-                session.prepareForNewInputs()
-            }
 
             NumberField(title: "Cell voltage", unit: "V", text: $cellVoltage, fieldID: "cellVoltage", onSubmit: calculate)
             NumberField(title: "Cell capacity", unit: "Ah", text: $cellAh, fieldID: "cellAh", onSubmit: calculate)
@@ -1650,10 +1628,6 @@ struct MagneticCircuitView: View {
                 substituted: substituted,
                 meaning: "This is Ohm's law for a magnetic path: mmf plays the role of voltage, flux plays current, reluctance plays resistance. The steel and the air gap are in series, so their reluctances add. The gap term g / (µ₀ A) has no µᵣ, so a small gap often dominates. Leave the gap blank for a closed core."
             )
-            TryExampleButton(title: "500 At, 20 cm path, 1 cm², µᵣ 1000") {
-                mmf = "500"; length = "0.2"; areaCm2 = "1"; muR = "1000"
-                session.prepareForNewInputs()
-            }
 
             NumberField(title: "Magnetomotive force", unit: "At", text: $mmf, fieldID: "mmf", onSubmit: calculate)
             NumberField(title: "Path length", unit: "m", text: $length, fieldID: "length", onSubmit: calculate)
@@ -1793,12 +1767,6 @@ struct FiberLinkView: View {
                 substituted: substituted,
                 meaning: "NA sets the acceptance cone — how much of a light source's spread the fiber can actually capture. The V-number below 2.405 is the step-index single-mode cutoff for this fiber."
             )
-            TryExampleButton(title: "62.5/125 µm multimode at 1310 nm") {
-                coreIndex = "1.48"; claddingIndex = "1.46"
-                coreRadius = "31.25"; wavelength = "1310"
-                checkMode = true
-                session.prepareForNewInputs()
-            }
 
             NumberField(title: "Core index n₁", unit: "", text: $coreIndex, fieldID: "n1", onSubmit: calculate)
             NumberField(title: "Cladding index n₂", unit: "", text: $claddingIndex, fieldID: "n2", onSubmit: calculate)
@@ -1820,7 +1788,7 @@ struct FiberLinkView: View {
                     checkMode = true
                     session.prepareForNewInputs()
                 },
-                exampleTitle: "Common multimode fiber"
+                exampleTitle: "62.5/125 µm multimode at 1310 nm"
             )
 
             if let error = session.lastValidationError ?? session.error {
@@ -1932,10 +1900,6 @@ struct GaussianBeamView: View {
                 substituted: substituted,
                 meaning: "A real laser beam never stays parallel — it spreads at a rate set entirely by the wavelength and how tightly it's focused at the waist. A tighter waist diverges faster; that trade-off is fixed by the physics, not the laser's power."
             )
-            TryExampleButton(title: "0.5 mm waist, 633 nm HeNe") {
-                waist = "0.5"; wavelength = "633"; distance = ""
-                session.prepareForNewInputs()
-            }
 
             NumberField(title: "Waist radius w₀", unit: "mm", text: $waist, fieldID: "waist", onSubmit: calculate)
             NumberField(title: "Wavelength", unit: "nm", text: $wavelength, fieldID: "wavelength", onSubmit: calculate)
@@ -2078,11 +2042,6 @@ struct TransientCircuitView: View {
                 substituted: substituted,
                 meaning: "One time constant τ covers about 63 % of the change; five time constants is close enough to call it settled. RC and RL share this exact shape — only what τ is made of changes."
             )
-            TryExampleButton(title: "12 V, 1 kΩ, 100 µF, charging at 50 ms") {
-                kind = .rc; direction = .charging
-                amplitude = "12"; resistance = "1000"; capacitance = "100"; time = "0.05"
-                session.prepareForNewInputs()
-            }
 
             MenuField(title: "Circuit", selection: $kind, options: Kind.allCases) { $0.rawValue }
             MenuField(title: "Direction", selection: $direction, options: Direction.allCases) { $0.rawValue }
@@ -2109,7 +2068,7 @@ struct TransientCircuitView: View {
                     amplitude = "12"; resistance = "1000"; capacitance = "100"; time = "0.05"
                     session.prepareForNewInputs()
                 },
-                exampleTitle: "RC charging"
+                exampleTitle: "RC charging, 12 V, 1 kΩ, 100 µF"
             )
 
             if let error = session.lastValidationError ?? session.error {
@@ -2223,11 +2182,6 @@ struct RackCurrentView: View {
                 substituted: substituted,
                 meaning: "The same budget arithmetic whether it's a PLC 5 V logic bus, a 24 VDC panel rail, or a rack backplane — add up every device's continuous draw and see what's left before the bus trips or browns out."
             )
-            TryExampleButton(title: "3 devices on a 4 A rail") {
-                capacity = "4"; device1 = "0.5"; device2 = "1.2"; device3 = "0.3"
-                device4 = ""; device5 = ""; device6 = ""
-                session.prepareForNewInputs()
-            }
 
             NumberField(title: "Bus capacity", unit: "A", text: $capacity, fieldID: "capacity", onSubmit: calculate)
             ForEach(Array(deviceFields.enumerated()), id: \.offset) { index, field in
@@ -2355,12 +2309,8 @@ struct DiodeIVView: View {
                 substituted: substituted,
                 meaning: "The exponential is why a diode looks like an open circuit, then suddenly conducts hard over a few tenths of a volt — current changes by orders of magnitude while the voltage barely moves. That flat forward drop is the whole reason diodes make good rough voltage references."
             )
-            TryExampleButton(title: "Small-signal diode, n = 1.5, 0.6 V") {
-                saturationNanoamps = "2.5"; ideality = "1.5"; temperature = "300"; voltage = "0.6"
-                session.prepareForNewInputs()
-            }
 
-            NumberField(title: "Saturation current I_S", unit: "nA", text: $saturationNanoamps, fieldID: "saturation", onSubmit: calculate)
+            NumberField(title: "Saturation current Is", unit: "nA", text: $saturationNanoamps, fieldID: "saturation", onSubmit: calculate)
             NumberField(title: "Ideality factor n", unit: "", text: $ideality, fieldID: "ideality", onSubmit: calculate)
             NumberField(title: "Temperature", unit: "K", text: $temperature, fieldID: "temperature", onSubmit: calculate)
             NumberField(title: "Forward voltage", unit: "V", text: $voltage, fieldID: "voltage", onSubmit: calculate)
@@ -2384,7 +2334,7 @@ struct DiodeIVView: View {
                     .opacity(session.isStale ? 0.72 : 1)
                 ResultCard(copyText: sticky) {
                     ResultRow(label: "Forward current", value: "\(Format.number(r.current * 1000, digits: 4)) mA", emphasis: true, tone: Theme.good)
-                    ResultRow(label: "Thermal voltage V_T", value: "\(Format.number(r.thermalVoltage * 1000, digits: 3)) mV")
+                    ResultRow(label: "Thermal voltage Vt", value: "\(Format.number(r.thermalVoltage * 1000, digits: 3)) mV")
                 }
                 .opacity(session.isStale ? 0.72 : 1)
                 SaveJobBar(jobName: $jobName, canSave: !session.isStale) { save(r) }
@@ -2449,6 +2399,8 @@ struct ISLoopVerifierView: View {
     @StoredInput(.isLoopVerifier, "li", default: "1") private var liMillihenries
     @StoredInput(.isLoopVerifier, "cableC", default: "50") private var cableCNanofaradsPerCore
     @StoredInput(.isLoopVerifier, "cableL", default: "1") private var cableLMillihenries
+    @StoredInput(.isLoopVerifier, "po", default: "") private var poWatts
+    @StoredInput(.isLoopVerifier, "pi", default: "") private var piWatts
     @StoredInput(.isLoopVerifier, "jobName", default: "IS loop") private var jobName
     @State private var session = ExplicitCalculationState<ISLoopResult>()
     @State private var successTick = 0
@@ -2464,7 +2416,7 @@ struct ISLoopVerifierView: View {
     private var cableLHenries: Double { (cableLMillihenries.parsedDouble ?? .nan) / 1000 }
 
     private var inputFingerprint: String {
-        "\(voc)|\(iscMilliamps)|\(caMicrofarads)|\(laMillihenries)|\(vmax)|\(imaxMilliamps)|\(ciNanofarads)|\(liMillihenries)|\(cableCNanofaradsPerCore)|\(cableLMillihenries)"
+        "\(voc)|\(iscMilliamps)|\(caMicrofarads)|\(laMillihenries)|\(vmax)|\(imaxMilliamps)|\(ciNanofarads)|\(liMillihenries)|\(cableCNanofaradsPerCore)|\(cableLMillihenries)|\(poWatts)|\(piWatts)"
     }
 
     var body: some View {
@@ -2472,21 +2424,15 @@ struct ISLoopVerifierView: View {
             toolID: .isLoopVerifier,
             stickyAnswer: sticky,
             copyText: sticky,
-            disclaimer: .designAidExtra("This checks the four Entity Concept inequalities only — it is not a substitute for the system's control drawing, the equipment's certification documentation, or sign-off by a qualified person."),
+            disclaimer: .designAidExtra("This checks the Entity Concept inequalities only — it is not a substitute for the system's control drawing, the equipment's certification documentation, or sign-off by a qualified person."),
             isResultStale: session.isStale
         ) {
             ShowWorkCard(
                 toolID: .isLoopVerifier,
-                symbolic: "Voc ≤ Vmax     Isc ≤ Imax     Ca ≥ Ci + Ccable     La ≥ Li + Lcable",
+                symbolic: "Voc ≤ Vmax     Isc ≤ Imax     Ca ≥ Ci + Ccable     La ≥ Li + Lcable     Po ≤ Pi",
                 substituted: substituted,
-                meaning: "The barrier can never be allowed to deliver more energy than the field device and wiring can safely absorb in a fault. All four checks must pass — a loop that's fine on voltage and current but fails on cable capacitance is still not safe to install."
+                meaning: "The barrier can never be allowed to deliver more energy than the field device and wiring can safely absorb in a fault. Every check must pass — a loop that's fine on voltage and current but fails on cable capacitance is still not safe to install. Power is checked when you enter the device's Pi."
             )
-            TryExampleButton(title: "Common 24 V zener barrier into a compliant transmitter") {
-                voc = "24"; iscMilliamps = "100"; caMicrofarads = "0.5"; laMillihenries = "5"
-                vmax = "30"; imaxMilliamps = "150"; ciNanofarads = "20"; liMillihenries = "1"
-                cableCNanofaradsPerCore = "50"; cableLMillihenries = "1"
-                session.prepareForNewInputs()
-            }
 
             Text("BARRIER / ASSOCIATED APPARATUS")
                 .font(Theme.TypeRole.sectionLabel)
@@ -2496,6 +2442,9 @@ struct ISLoopVerifierView: View {
             NumberField(title: "Isc", unit: "mA", text: $iscMilliamps, fieldID: "isc", onSubmit: calculate)
             NumberField(title: "Ca", unit: "µF", text: $caMicrofarads, fieldID: "ca", onSubmit: calculate)
             NumberField(title: "La", unit: "mH", text: $laMillihenries, fieldID: "la", onSubmit: calculate)
+            NumberField(title: "Po", unit: "W", text: $poWatts, optional: true,
+                        helpText: "Leave blank to use Voc × Isc ÷ 4, the most a resistive barrier can deliver.",
+                        fieldID: "po", onSubmit: calculate)
 
             Text("FIELD DEVICE")
                 .font(Theme.TypeRole.sectionLabel)
@@ -2505,6 +2454,9 @@ struct ISLoopVerifierView: View {
             NumberField(title: "Imax", unit: "mA", text: $imaxMilliamps, fieldID: "imax", onSubmit: calculate)
             NumberField(title: "Ci", unit: "nF", text: $ciNanofarads, fieldID: "ci", onSubmit: calculate)
             NumberField(title: "Li", unit: "mH", text: $liMillihenries, fieldID: "li", onSubmit: calculate)
+            NumberField(title: "Pi", unit: "W", text: $piWatts, optional: true,
+                        helpText: "From the device's control drawing. Without it, power is not checked.",
+                        fieldID: "pi", onSubmit: calculate)
 
             Text("CABLE")
                 .font(Theme.TypeRole.sectionLabel)
@@ -2520,9 +2472,10 @@ struct ISLoopVerifierView: View {
                     voc = "24"; iscMilliamps = "100"; caMicrofarads = "0.5"; laMillihenries = "5"
                     vmax = "30"; imaxMilliamps = "150"; ciNanofarads = "20"; liMillihenries = "1"
                     cableCNanofaradsPerCore = "50"; cableLMillihenries = "1"
+                    poWatts = ""; piWatts = "1"
                     session.prepareForNewInputs()
                 },
-                exampleTitle: "Compliant example loop"
+                exampleTitle: "24 V zener barrier and a transmitter"
             )
 
             if let error = session.lastValidationError ?? session.error {
@@ -2535,6 +2488,12 @@ struct ISLoopVerifierView: View {
                     ResultRow(label: "Current", value: r.currentOK ? "OK" : "FAILS", emphasis: true, tone: r.currentOK ? Theme.good : Theme.bad)
                     ResultRow(label: "Capacitance", value: r.capacitanceOK ? "OK" : "FAILS", emphasis: true, tone: r.capacitanceOK ? Theme.good : Theme.bad)
                     ResultRow(label: "Inductance", value: r.inductanceOK ? "OK" : "FAILS", emphasis: true, tone: r.inductanceOK ? Theme.good : Theme.bad)
+                    if let powerOK = r.powerOK {
+                        ResultRow(label: "Power", value: powerOK ? "OK" : "FAILS", emphasis: true, tone: powerOK ? Theme.good : Theme.bad)
+                    } else {
+                        ResultRow(label: "Power", value: "Not checked", emphasis: true, tone: Theme.warn)
+                    }
+                    ResultRow(label: poWatts.parsedDouble == nil ? "Barrier power (Voc × Isc ÷ 4)" : "Barrier power Po", value: Format.watts(r.barrierPower))
                     ResultRow(label: "Total Ci + Ccable", value: "\(Format.number(r.totalCapacitance * 1e9, digits: 1)) nF")
                     ResultRow(label: "Total Li + Lcable", value: "\(Format.number(r.totalInductance * 1000, digits: 3)) mH")
                 }
@@ -2542,7 +2501,7 @@ struct ISLoopVerifierView: View {
                 if !r.isSafe {
                     ToolEmptyState(
                         title: "This combination does not satisfy the Entity Concept",
-                        detail: "At least one of Voc/Isc/Ca/La does not clear the field device and cable parameters. Re-check the barrier selection or the cable run — do not install this pairing.",
+                        detail: "At least one of Voc, Isc, Ca, La, or Po does not clear the field device and cable parameters. Re-check the barrier selection or the cable run — do not install this pairing.",
                         systemImage: "xmark.shield"
                     )
                 }
@@ -2567,7 +2526,9 @@ struct ISLoopVerifierView: View {
                 deviceCi: ciFarads,
                 deviceLi: liHenries,
                 cableCapacitance: cableCFarads,
-                cableInductance: cableLHenries
+                cableInductance: cableLHenries,
+                barrierPo: optionalWatts(poWatts),
+                devicePi: optionalWatts(piWatts)
             )
         }
         if session.displayedResult != nil, !session.isStale, !reduceMotion {
@@ -2575,7 +2536,13 @@ struct ISLoopVerifierView: View {
         }
     }
 
+    /// Blank means unknown. Anything else that is not a number is an error, not a skipped check.
+    private func optionalWatts(_ text: String) -> Double? {
+        text.trimmingCharacters(in: .whitespaces).isEmpty ? nil : (text.parsedDouble ?? .nan)
+    }
+
     private func reset() {
+        poWatts = ""; piWatts = ""
         voc = ""; iscMilliamps = ""; caMicrofarads = ""; laMillihenries = ""
         vmax = ""; imaxMilliamps = ""; ciNanofarads = ""; liMillihenries = ""
         cableCNanofaradsPerCore = ""; cableLMillihenries = ""
@@ -2584,12 +2551,14 @@ struct ISLoopVerifierView: View {
 
     private var substituted: String? {
         guard let r = session.displayedResult else { return nil }
-        return r.isSafe ? "All four checks pass" : "At least one check fails — do not install"
+        guard r.isSafe else { return "At least one check fails — do not install" }
+        return r.powerOK == nil ? "Four checks pass. Power is not checked — enter the device's Pi." : "All five checks pass"
     }
 
     private var sticky: String? {
         guard let r = session.displayedResult else { return nil }
-        return r.isSafe ? "Entity Concept: OK" : "Entity Concept: FAILS"
+        guard r.isSafe else { return "Entity Concept: FAILS" }
+        return r.powerOK == nil ? "Entity Concept: OK, power not checked" : "Entity Concept: OK"
     }
 
     private func save(_ r: ISLoopResult) {
@@ -2602,8 +2571,9 @@ struct ISLoopVerifierView: View {
                 "Vmax": "\(vmax) V", "Imax": "\(imaxMilliamps) mA",
                 "Ci": "\(ciNanofarads) nF", "Li": "\(liMillihenries) mH",
                 "Cable C": "\(cableCNanofaradsPerCore) nF", "Cable L": "\(cableLMillihenries) mH",
+                "Po": poWatts.isEmpty ? "" : "\(poWatts) W", "Pi": piWatts.isEmpty ? "" : "\(piWatts) W",
             ],
-            outputs: ["result": r.isSafe ? "OK" : "FAILS"]
+            outputs: ["result": !r.isSafe ? "FAILS" : (r.powerOK == nil ? "OK, power not checked" : "OK")]
         ))
     }
 }

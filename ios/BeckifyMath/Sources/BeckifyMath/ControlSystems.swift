@@ -3,8 +3,8 @@ import Foundation
 // MARK: - Types
 //
 // Educational servo / process-control math ported from the website
-// `controlEngine.ts`. Approximations (RK4 step, Durand–Kerner roots, log Bode
-// sweep) — not for safety-critical commissioning.
+// `controlEngine.ts`. Exact step between samples, Durand–Kerner roots, log Bode
+// sweep — not for safety-critical commissioning.
 
 private let controlEpsilon = 1e-9
 
@@ -361,6 +361,12 @@ public struct ControlBodeResult: Equatable, Sendable {
     public var relativeStability: String
     public var formula: String
 
+    /// A stable loop whose phase never reaches −180° can take any gain.
+    public var gainMarginText: String {
+        if margins.gainMarginDb == nil, closedLoopStable { return "∞" }
+        return ControlSystems.formatFinite(margins.gainMarginDb, digits: 1, suffix: " dB")
+    }
+
     public init(
         magnitude: [PlotPoint],
         phase: [PlotPoint],
@@ -517,26 +523,43 @@ public enum ControlSystems {
         libraryPlants.first { $0.id == id }
     }
 
-    /// Highest-power-first coefficients, comma or space separated.
+    /// Highest-power-first coefficients, comma or space separated. Skips what it cannot read; use
+    /// `readPolynomial` for typed input, where a skipped term would be a different plant.
     public static func parsePolynomial(_ input: String) -> [Double] {
-        input
-            .split(whereSeparator: { $0 == "," || $0.isWhitespace })
-            .compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+        coefficientWords(input).compactMap(Double.init)
+    }
+
+    /// Typed coefficients. Anything unreadable is an error that names it.
+    public static func readPolynomial(_ input: String, name: String) throws -> [Double] {
+        try coefficientWords(input).map { word in
+            guard let value = Double(word), value.isFinite else {
+                throw CalcError.outOfRange("“\(word)” in the \(name) is not a number.")
+            }
+            return value
+        }
+    }
+
+    private static func coefficientWords(_ input: String) -> [String] {
+        input.replacingOccurrences(of: "−", with: "-")
+            .split(whereSeparator: { $0 == "," || $0 == ";" || $0.isWhitespace })
+            .map(String.init)
     }
 
     public static func validateCustom(
         numeratorText: String,
         denominatorText: String
     ) throws -> ControlTransferFunction {
-        let numerator = parsePolynomial(numeratorText)
-        let denominator = parsePolynomial(denominatorText)
+        // Leading zeros are not a higher order.
+        let numerator = Array(try readPolynomial(numeratorText, name: "numerator").drop { $0 == 0 })
+        let typedDenominator = try readPolynomial(denominatorText, name: "denominator")
+        let denominator = Array(typedDenominator.drop { $0 == 0 })
         guard !numerator.isEmpty else {
             throw CalcError.missing("numerator coefficients (highest power first)")
         }
-        guard !denominator.isEmpty else {
+        guard !typedDenominator.isEmpty else {
             throw CalcError.missing("denominator coefficients (highest power first)")
         }
-        guard denominator.contains(where: { abs($0) >= 1e-14 }) else {
+        guard !denominator.isEmpty else {
             throw CalcError.outOfRange("Denominator cannot be all zeros.")
         }
         guard numerator.count <= denominator.count else {
@@ -611,12 +634,18 @@ public enum ControlSystems {
     // MARK: Polynomials
 
     public static func normalizePolynomial(_ coefficients: [Double]) -> [Double] {
-        var trimmed = coefficients
-        while trimmed.count > 1, abs(trimmed[0]) < controlEpsilon {
-            trimmed.removeFirst()
-        }
-        guard let lead = trimmed.first, abs(lead) >= controlEpsilon else { return [0] }
+        let trimmed = droppingLeadingZeros(coefficients)
+        guard let lead = trimmed.first, lead != 0 else { return [0] }
         return trimmed.map { $0 / lead }
+    }
+
+    /// Drops leading terms that are zero, or only rounding dust beside the others. A real small one,
+    /// such as 1e-12 s² in a microsecond filter, stays.
+    private static func droppingLeadingZeros(_ coefficients: [Double]) -> [Double] {
+        let dust = (coefficients.map(abs).max() ?? 0) * 1e-15
+        var trimmed = coefficients[...]
+        while trimmed.count > 1, abs(trimmed[trimmed.startIndex]) <= dust { trimmed.removeFirst() }
+        return Array(trimmed)
     }
 
     public static func padPolynomial(_ coefficients: [Double], size: Int) -> [Double] {
@@ -663,6 +692,7 @@ public enum ControlSystems {
     ) -> [ControlBodePoint] {
         let count = max(points, 2)
         let ratio = maxOmega / max(minOmega, controlEpsilon)
+        let map = poleZeroMap(tf)
         return (0..<count).map { index in
             let fraction = Double(index) / Double(count - 1)
             let omega = minOmega * pow(ratio, fraction)
@@ -670,30 +700,75 @@ public enum ControlSystems {
             return ControlBodePoint(
                 omega: omega,
                 magnitudeDb: 20 * log10(max(response.magnitude, controlEpsilon)),
-                phaseDeg: response.phaseDeg
+                phaseDeg: continuousPhaseDeg(tf, poles: map.poles, zeros: map.zeros, omega: omega)
             )
         }
     }
 
+    /// Phase added up from each pole and zero, so it runs smoothly past −180° where atan2 jumps to +180°.
+    private static func continuousPhaseDeg(
+        _ tf: ControlTransferFunction,
+        poles: [ControlComplex],
+        zeros: [ControlComplex],
+        omega: Double
+    ) -> Double {
+        func angle(_ root: ControlComplex) -> Double {
+            // Rounding can put a pole that belongs on the axis just to its right.
+            let onAxis = abs(root.re) <= 1e-7 * root.magnitude
+            if root.re <= 0 || onAxis {
+                return atan2(omega - root.im, onAxis ? 0 : -root.re)
+            }
+            let turn = root.im < 0 ? -Double.pi : .pi
+            return turn - atan2(omega - root.im, root.re)
+        }
+        let gain = (droppingLeadingZeros(tf.numerator).first ?? 0) * (droppingLeadingZeros(tf.denominator).first ?? 1)
+        let sum = zeros.map(angle).reduce(0, +) - poles.map(angle).reduce(0, +) - (gain < 0 ? .pi : 0)
+        return sum * 180 / .pi
+    }
+
+    /// A sweep wide enough to hold every pole and zero, and both ends of |G| = 1 where it has them.
+    static func sweepRange(_ openLoop: ControlTransferFunction) -> (min: Double, max: Double) {
+        let map = poleZeroMap(openLoop)
+        let corners = (map.poles + map.zeros).map(\.magnitude).filter { $0 > 0 && $0.isFinite }
+        var low = min(0.05, (corners.min() ?? 0.5) / 10)
+        var high = max(200, (corners.max() ?? 20) * 10)
+        func gain(_ omega: Double) -> Double { evaluateTransferFunction(openLoop, omega: omega).magnitude }
+        if map.poles.count > map.zeros.count { while gain(high) > 0.5, high < 1e15 { high *= 10 } }
+        if map.poles.contains(where: { $0.magnitude == 0 }) { while gain(low) < 2, gain(low) > 0, low > 1e-12 { low /= 10 } }
+        return (low, high)
+    }
+
+    private static func pointCount(_ range: (min: Double, max: Double), perDecade: Double) -> Int {
+        max(120, Int((log10(range.max / range.min) * perDecade).rounded(.up)))
+    }
+
+    /// The crossing nearest to trouble when there are several.
     public static func computeMargins(_ points: [ControlBodePoint]) -> ControlMargins {
         var margins = ControlMargins()
         guard points.count >= 2 else { return margins }
-        for index in 1..<points.count {
-            let prev = points[index - 1]
-            let next = points[index]
-            if (prev.magnitudeDb <= 0 && next.magnitudeDb >= 0) || (prev.magnitudeDb >= 0 && next.magnitudeDb <= 0) {
-                let ratio = (0 - prev.magnitudeDb) / ((next.magnitudeDb - prev.magnitudeDb) == 0 ? 1 : (next.magnitudeDb - prev.magnitudeDb))
-                let omega = prev.omega + (next.omega - prev.omega) * ratio
-                let phase = prev.phaseDeg + (next.phaseDeg - prev.phaseDeg) * ratio
-                margins.gainCrossover = omega
-                margins.phaseMarginDeg = 180 + phase
+        /// Where a value passes zero between two points, on the log-frequency axis. Resting on zero is not a crossing.
+        func crossing(_ a: Double, _ b: Double) -> Double? {
+            let tolerance = 1e-6
+            guard (a < -tolerance && b > -tolerance) || (a > tolerance && b < tolerance) else { return nil }
+            return a / (a - b)
+        }
+        for (prev, next) in zip(points, points.dropFirst()) {
+            func omega(_ part: Double) -> Double { prev.omega * pow(next.omega / prev.omega, part) }
+            if let part = crossing(prev.magnitudeDb, next.magnitudeDb) {
+                var margin = 180 + prev.phaseDeg + (next.phaseDeg - prev.phaseDeg) * part
+                while margin > 180 { margin -= 360 }
+                if abs(margin) < abs(margins.phaseMarginDeg ?? .infinity) {
+                    margins.phaseMarginDeg = margin
+                    margins.gainCrossover = omega(part)
+                }
             }
-            if (prev.phaseDeg <= -180 && next.phaseDeg >= -180) || (prev.phaseDeg >= -180 && next.phaseDeg <= -180) {
-                let ratio = (-180 - prev.phaseDeg) / ((next.phaseDeg - prev.phaseDeg) == 0 ? 1 : (next.phaseDeg - prev.phaseDeg))
-                let omega = prev.omega + (next.omega - prev.omega) * ratio
-                let magnitude = prev.magnitudeDb + (next.magnitudeDb - prev.magnitudeDb) * ratio
-                margins.phaseCrossover = omega
-                margins.gainMarginDb = -magnitude
+            for line in [180.0, -180, -540] {
+                guard let part = crossing(prev.phaseDeg - line, next.phaseDeg - line) else { continue }
+                let margin = -(prev.magnitudeDb + (next.magnitudeDb - prev.magnitudeDb) * part)
+                if abs(margin) < abs(margins.gainMarginDb ?? .infinity) {
+                    margins.gainMarginDb = margin
+                    margins.phaseCrossover = omega(part)
+                }
             }
         }
         return margins
@@ -715,7 +790,7 @@ public enum ControlSystems {
             let next = bode[index]
             if prev.magnitudeDb >= thresholdDb && next.magnitudeDb <= thresholdDb {
                 let ratio = (thresholdDb - prev.magnitudeDb) / ((next.magnitudeDb - prev.magnitudeDb) == 0 ? 1 : (next.magnitudeDb - prev.magnitudeDb))
-                return prev.omega + (next.omega - prev.omega) * ratio
+                return prev.omega * pow(next.omega / prev.omega, ratio)
             }
         }
         return nil
@@ -724,7 +799,7 @@ public enum ControlSystems {
     public static func dcGain(_ tf: ControlTransferFunction) -> Double {
         let num = tf.numerator.last ?? 0
         let den = tf.denominator.last ?? 0
-        if abs(den) < controlEpsilon { return .infinity }
+        if den == 0 { return .infinity }
         return num / den
     }
 
@@ -737,29 +812,51 @@ public enum ControlSystems {
     }
 
     public static func polynomialRoots(_ coefficients: [Double]) -> [ControlComplex] {
-        let normalized = normalizePolynomial(coefficients)
-        let order = normalized.count - 1
-        if order <= 0 { return [] }
-        if order == 1 { return [ControlComplex(re: -normalized[1])] }
-        var roots = (0..<order).map { index -> ControlComplex in
-            let angle = (2 * Double.pi * Double(index)) / Double(order)
-            return ControlComplex(re: cos(angle), im: sin(angle))
-        }
-        for _ in 0..<120 {
-            var maxDelta = 0.0
-            roots = roots.enumerated().map { index, root in
-                let value = evaluatePolynomial(normalized, at: root)
-                var divisor = ControlComplex(re: 1)
-                for (currentIndex, current) in roots.enumerated() where currentIndex != index {
-                    divisor = complexMul(divisor, complexSub(root, current))
-                }
-                let next = complexSub(root, complexDiv(value, divisor))
-                maxDelta = max(maxDelta, hypot(next.re - root.re, next.im - root.im))
-                return next
+        var p = normalizePolynomial(coefficients)
+        guard p != [0] else { return [] }
+        // Roots at the origin are exact.
+        var roots: [ControlComplex] = []
+        while p.count > 1, p.last == 0 { p.removeLast(); roots.append(ControlComplex(re: 0)) }
+        let order = p.count - 1
+        if order <= 0 { return roots }
+        if order == 1 { return roots + [ControlComplex(re: -p[1])] }
+        if order == 2 {
+            let half = p[1] / 2
+            let inside = half * half - p[2]
+            if inside < 0 {
+                let im = (-inside).squareRoot()
+                return roots + [ControlComplex(re: -half, im: im), ControlComplex(re: -half, im: -im)]
             }
-            if maxDelta < 1e-8 { break }
+            // The far root first; the near one from the product, so it is not lost to rounding.
+            let far = -(half + (half < 0 ? -1 : 1) * inside.squareRoot())
+            return roots + [ControlComplex(re: far), ControlComplex(re: p[2] / far)]
         }
-        return roots
+        // Durand–Kerner on roots scaled to about 1. The starting guesses are not symmetric about the
+        // real axis: guesses that are can stay stuck there.
+        let size = pow(abs(p[order]), 1 / Double(order))
+        let scaled = p.enumerated().map { $0.element / pow(size, Double($0.offset)) }
+        let seed = ControlComplex(re: 0.4, im: 0.9)
+        var found: [ControlComplex] = [ControlComplex(re: 1)]
+        while found.count < order { found.append(complexMul(found[found.count - 1], seed)) }
+        for _ in 0..<1000 {
+            var worst = 0.0
+            for index in found.indices {
+                var divisor = ControlComplex(re: 1)
+                for other in found.indices where other != index {
+                    divisor = complexMul(divisor, complexSub(found[index], found[other]))
+                }
+                guard divisor.magnitude > 0 else { continue }
+                let step = complexDiv(evaluatePolynomial(scaled, at: found[index]), divisor)
+                guard step.re.isFinite, step.im.isFinite else { continue }
+                found[index] = complexSub(found[index], step)
+                worst = max(worst, step.magnitude / max(found[index].magnitude, 1e-30))
+            }
+            if worst < 1e-14 { break }
+        }
+        return roots + found.map { root in
+            let real = abs(root.im) <= 1e-9 * root.magnitude
+            return ControlComplex(re: root.re * size, im: real ? 0 : root.im * size)
+        }
     }
 
     public static func pidTransferFunction(_ gains: ControlPidGains) -> ControlTransferFunction {
@@ -1004,7 +1101,7 @@ public enum ControlSystems {
         var terms: [String] = []
         let last = coefficients.count - 1
         for (index, value) in coefficients.enumerated() {
-            if abs(value) < controlEpsilon { continue }
+            if value == 0 { continue }
             let power = last - index
             let absv = abs(value)
             let coeff: String
@@ -1069,7 +1166,7 @@ public enum ControlSystems {
         }
         let diverged = closedSamples.contains { !$0.y.isFinite || abs($0.y) > 1e6 }
         let stable = isStable(closedTF) && !diverged
-        let metrics = stable ? computePerformance(closedSamples) : nil
+        let metrics = stable ? computePerformance(closedSamples, finalValue: dcGain(closedTF)) : nil
         let formula: String
         switch mode {
         case .open:
@@ -1139,7 +1236,7 @@ public enum ControlSystems {
                 mode: mode,
                 gains: gainsForMode(mode, gains),
                 stable: stable,
-                metrics: stable ? computePerformance(samples) : nil,
+                metrics: stable ? computePerformance(samples, finalValue: dcGain(tf)) : nil,
                 samples: samples.map { PlotPoint(x: $0.t, y: $0.y) }
             ))
         }
@@ -1156,15 +1253,22 @@ public enum ControlSystems {
             plant
         )
         let closed = closedLoopTransferFunction(openLoop)
-        let bode = bodeResponse(plant, minOmega: 0.05, maxOmega: 200, points: 120)
-        let closedBode = bodeResponse(closed, minOmega: 0.05, maxOmega: 200, points: 120)
-        let margins = computeMargins(bodeResponse(openLoop, minOmega: 0.05, maxOmega: 200, points: 180))
-        let omegaB = closedLoopBandwidth(openLoop)
+        let range = sweepRange(openLoop)
+        let count = pointCount(range, perDecade: 34)
+        // K is in the open-loop line, so ωc sits where that line crosses 0 dB.
+        let bode = bodeResponse(openLoop, minOmega: range.min, maxOmega: range.max, points: count)
+        let closedBode = bodeResponse(closed, minOmega: range.min, maxOmega: range.max, points: count)
+        let margins = computeMargins(bodeResponse(openLoop, minOmega: range.min, maxOmega: range.max, points: pointCount(range, perDecade: 200)))
+        let stable = isStable(closed)
+        let omegaB = stable
+            ? closedLoopBandwidth(openLoop, minOmega: range.min, maxOmega: range.max * 10, points: pointCount(range, perDecade: 80))
+            : nil
         let relative: String
-        if let pm = margins.phaseMarginDeg {
-            if pm < 0 {
-                relative = "Negative phase margin: the closed loop is expected to be unstable."
-            } else if pm < 30 {
+        // The poles decide. A margin read off one crossing can look fine on an unstable loop.
+        if !stable {
+            relative = "The closed loop is unstable at this gain, so it will not settle."
+        } else if let pm = margins.phaseMarginDeg {
+            if pm < 30 {
                 relative = "Thin phase margin: expect ringing and a long settle."
             } else if pm < 60 {
                 relative = "Moderate phase margin: a usable but still lively loop."
@@ -1172,7 +1276,7 @@ public enum ControlSystems {
                 relative = "Comfortable phase margin: the closed loop should look well damped."
             }
         } else {
-            relative = "No gain crossover on this sweep — the loop may never reach |KG|=1."
+            relative = "|KG| never crosses 1, so there is no phase margin to read. The closed loop is stable."
         }
         return ControlBodeResult(
             magnitude: bode.map { PlotPoint(x: $0.omega, y: $0.magnitudeDb) },
@@ -1180,7 +1284,7 @@ public enum ControlSystems {
             closedMagnitude: closedBode.map { PlotPoint(x: $0.omega, y: $0.magnitudeDb) },
             margins: margins,
             bandwidth: omegaB,
-            closedLoopStable: isStable(closed),
+            closedLoopStable: stable,
             relativeStability: relative,
             formula: "PM = 180° + ∠G(jωc)    GM = −|G(jωpc)|dB    ωb : |T| = |T(0)|/√2"
         )
@@ -1197,7 +1301,7 @@ public enum ControlSystems {
         let compensated = seriesTransferFunction(designed.tf, plant)
         let closedPlant = closedLoopTransferFunction(plant)
         let closedLead = closedLoopTransferFunction(compensated)
-        let dt = max(duration / 280.0, 0.005)
+        let dt = duration / 280
         let plantStep = try simulateStep(closedPlant, duration: duration, dt: dt)
         let leadStep = try simulateStep(closedLead, duration: duration, dt: dt)
         return ControlLeadResult(
@@ -1208,8 +1312,8 @@ public enum ControlSystems {
             parts: parts,
             plantStep: plantStep.map { PlotPoint(x: $0.t, y: $0.y) },
             leadStep: leadStep.map { PlotPoint(x: $0.t, y: $0.y) },
-            plantMetrics: computePerformance(plantStep),
-            leadMetrics: computePerformance(leadStep),
+            plantMetrics: performance(closedPlant, plantStep),
+            leadMetrics: performance(closedLead, leadStep),
             formula: "α = (1 − sin φ) / (1 + sin φ)    T = 1 / (ωm √α)    Gc = (T s + 1) / (α T s + 1)"
         )
     }
@@ -1225,27 +1329,35 @@ public enum ControlSystems {
         return simulateStateSpaceStep(system, duration: duration, dt: dt)
     }
 
-    public static func computePerformance(_ samples: [ControlStepSample], target: Double = 1) -> ControlPerformance {
-        let finalValue = samples.last?.y ?? 0
-        let ten = target * 0.1
-        let ninety = target * 0.9
-        let riseStart = samples.first { $0.y >= ten }?.t
-        let riseEnd = samples.first { $0.y >= ninety }?.t
-        let peak = samples.max(by: { $0.y < $1.y }) ?? ControlStepSample(t: 0, y: 0)
-        let overshoot = target == 0 ? 0 : max(0, ((peak.y - target) / max(abs(target), controlEpsilon)) * 100)
-        var settlingTime: Double?
-        let band = abs(target) * 0.02
-        let settleBand = band > 0 ? band : 0.02
-        for index in stride(from: samples.count - 1, through: 0, by: -1) {
-            if abs(samples[index].y - target) > settleBand {
-                settlingTime = index + 1 < samples.count ? samples[index + 1].t : nil
-                break
-            }
+    /// No overshoot or settling to report for a loop that never settles.
+    private static func performance(_ closedLoop: ControlTransferFunction, _ samples: [ControlStepSample]) -> ControlPerformance {
+        guard isStable(closedLoop) else {
+            return ControlPerformance(riseTime: nil, peakTime: nil, overshoot: .nan, settlingTime: nil, steadyStateError: .nan, finalValue: .nan)
+        }
+        return computePerformance(samples, finalValue: dcGain(closedLoop))
+    }
+
+    /// Rise, overshoot, and settling are measured from where the response settles. The distance from
+    /// `target` to there is the steady-state error.
+    public static func computePerformance(
+        _ samples: [ControlStepSample],
+        target: Double = 1,
+        finalValue settled: Double? = nil
+    ) -> ControlPerformance {
+        let finalValue = settled.flatMap { $0.isFinite ? $0 : nil } ?? samples.last?.y ?? 0
+        let reference = abs(finalValue) > controlEpsilon ? finalValue : target
+        let shape = samples.map { ControlStepSample(t: $0.t, y: $0.y / reference) }
+        let riseStart = shape.first { $0.y >= 0.1 }?.t
+        let riseEnd = shape.first { $0.y >= 0.9 }?.t
+        let peak = shape.max(by: { $0.y < $1.y }) ?? ControlStepSample(t: 0, y: 0)
+        var settlingTime: Double? = shape.first?.t
+        if let last = shape.lastIndex(where: { abs($0.y - 1) > 0.02 }) {
+            settlingTime = last + 1 < shape.count ? shape[last + 1].t : nil
         }
         return ControlPerformance(
-            riseTime: riseStart != nil && riseEnd != nil ? riseEnd! - riseStart! : nil,
+            riseTime: riseStart.flatMap { start in riseEnd.map { $0 - start } },
             peakTime: peak.t,
-            overshoot: overshoot,
+            overshoot: max(0, (peak.y - 1) * 100),
             settlingTime: settlingTime,
             steadyStateError: abs(target - finalValue),
             finalValue: finalValue
@@ -1253,11 +1365,8 @@ public enum ControlSystems {
     }
 
     public static func transferFunctionToStateSpace(_ tf: ControlTransferFunction) -> ControlStateSpace {
-        var rawDenominator = tf.denominator
-        while rawDenominator.count > 1, abs(rawDenominator[0]) < controlEpsilon {
-            rawDenominator.removeFirst()
-        }
-        let lead = abs(rawDenominator.first ?? 0) < controlEpsilon ? 1 : rawDenominator[0]
+        let leading = droppingLeadingZeros(tf.denominator).first ?? 1
+        let lead = leading == 0 ? 1 : leading
         let denominator = normalizePolynomial(tf.denominator)
         let numerator = padPolynomial(tf.numerator.map { $0 / lead }, size: denominator.count)
         let order = denominator.count - 1
@@ -1314,7 +1423,7 @@ private func complexMul(_ a: ControlComplex, _ b: ControlComplex) -> ControlComp
 
 private func complexDiv(_ a: ControlComplex, _ b: ControlComplex) -> ControlComplex {
     let denom = b.re * b.re + b.im * b.im
-    if abs(denom) < controlEpsilon { return ControlComplex(re: .infinity, im: .infinity) }
+    if denom == 0 { return ControlComplex(re: .infinity, im: .infinity) }
     return ControlComplex(re: (a.re * b.re + a.im * b.im) / denom, im: (a.im * b.re - a.re * b.im) / denom)
 }
 
@@ -1351,63 +1460,53 @@ private func multiplyMatrices(_ a: [[Double]], _ b: [[Double]]) -> [[Double]] {
     return out
 }
 
-private func vectorFromMatrix(_ matrix: [[Double]]) -> [Double] {
-    matrix.map { $0.first ?? 0 }
+/// e^M by scaling and squaring.
+private func matrixExponential(_ matrix: [[Double]]) -> [[Double]] {
+    let n = matrix.count
+    let norm = matrix.map { $0.map(abs).reduce(0, +) }.max() ?? 0
+    guard norm.isFinite else { return Array(repeating: Array(repeating: .nan, count: n), count: n) }
+    let halvings = norm > 0.5 ? Int(log2(norm / 0.5).rounded(.up)) : 0
+    let small = scaleMatrix(matrix, pow(0.5, Double(halvings)))
+    var identity = zeros(n, n)
+    for index in 0..<n { identity[index][index] = 1 }
+    var sum = identity
+    var term = identity
+    for k in 1...16 {
+        term = scaleMatrix(multiplyMatrices(term, small), 1 / Double(k))
+        sum = addMatrices(sum, term)
+    }
+    for _ in 0..<halvings { sum = multiplyMatrices(sum, sum) }
+    return sum
 }
 
-private func matrixFromVector(_ vector: [Double]) -> [[Double]] {
-    vector.map { [$0] }
-}
-
-private func rk4Step(a: [[Double]], b: [[Double]], x: [Double], u: Double, dt: Double) -> [Double] {
-    func dx(_ state: [Double]) -> [Double] {
-        let derivative = addMatrices(multiplyMatrices(a, matrixFromVector(state)), scaleMatrix(b, u))
-        return vectorFromMatrix(derivative)
-    }
-    let k1 = dx(x)
-    var k2In = [Double]()
-    var k3In = [Double]()
-    var k4In = [Double]()
-    k2In.reserveCapacity(x.count)
-    k3In.reserveCapacity(x.count)
-    k4In.reserveCapacity(x.count)
-    for index in 0..<x.count {
-        k2In.append(x[index] + k1[index] * dt * 0.5)
-    }
-    let k2 = dx(k2In)
-    for index in 0..<x.count {
-        k3In.append(x[index] + k2[index] * dt * 0.5)
-    }
-    let k3 = dx(k3In)
-    for index in 0..<x.count {
-        k4In.append(x[index] + k3[index] * dt)
-    }
-    let k4 = dx(k4In)
-    var next = [Double]()
-    next.reserveCapacity(x.count)
-    for index in 0..<x.count {
-        let weighted = k1[index] + 2 * k2[index] + 2 * k3[index] + k4[index]
-        next.append(x[index] + (weighted * dt) / 6)
-    }
-    return next
-}
-
+/// Response to a constant input. The step from one sample to the next is e^(A·dt), which is exact
+/// for any dt, so a fast pole cannot make a slow plot blow up.
 private func simulateStateSpaceStep(
     _ system: ControlStateSpace,
     duration: Double,
     dt: Double,
     inputAmplitude: Double = 1
 ) -> [ControlStepSample] {
+    let n = system.a.count
+    // Each state is the rate of the one before, so they differ by powers of the loop's speed.
+    let speed = max(1e-30, (system.a.last ?? []).reversed().enumerated()
+        .map { pow(abs($0.element), 1 / Double($0.offset + 1)) }.max() ?? 1)
+    let scale = (0..<n).map { pow(speed, Double($0)) }
+    var step = zeros(n + 1, n + 1)
+    for row in 0..<n {
+        for col in 0..<n { step[row][col] = system.a[row][col] * scale[col] / scale[row] * dt }
+        step[row][n] = (system.b[row].first ?? 0) * inputAmplitude / scale[row] * dt
+    }
+    let advance = matrixExponential(step)
+    let output = (0..<n).map { (system.c.first?[$0] ?? 0) * scale[$0] }
+    let direct = (system.d.first?.first ?? 0) * inputAmplitude
+    var state = Array(repeating: 0.0, count: n) + [1]
     var samples: [ControlStepSample] = []
-    var x = Array(repeating: 0.0, count: system.a.count)
-    var time = 0.0
-    let end = duration + controlEpsilon
-    while time <= end {
-        let y = (multiplyMatrices(system.c, matrixFromVector(x)).first?.first ?? 0)
-            + (system.d.first?.first ?? 0) * inputAmplitude
-        samples.append(ControlStepSample(t: time, y: y))
-        x = rk4Step(a: system.a, b: system.b, x: x, u: inputAmplitude, dt: dt)
-        time += dt
+    var index = 0
+    while Double(index) * dt <= duration * (1 + 1e-9) {
+        samples.append(ControlStepSample(t: Double(index) * dt, y: zip(output, state).map(*).reduce(direct, +)))
+        state = advance.map { row in zip(row, state).map(*).reduce(0, +) }
+        index += 1
     }
     return samples
 }

@@ -53,8 +53,14 @@ public struct CodeCitation: Equatable, Codable, Sendable, Hashable {
         self.lastVerified = lastVerified
     }
 
+    /// The K factor is a field rule. Printing "NEC 2023" beside it credits the Code with a number it does not contain.
+    public var isFieldEstimate: Bool { articleOrTable.hasPrefix("Field K") }
+
+    /// Where the number comes from, for a results row.
+    public var originLabel: String { isFieldEstimate ? "Field estimate, not NEC" : edition.displayName }
+
     public var shortLabel: String {
-        "\(edition.displayName) \(articleOrTable)"
+        isFieldEstimate ? "\(articleOrTable) (field estimate, not NEC)" : "\(edition.displayName) \(articleOrTable)"
     }
 }
 

@@ -595,10 +595,16 @@ struct ReceptacleFaceView: View {
             let h = CGRect(x: px - 18, y: py - 6, width: 36, height: 12)
             context.fill(Path(roundedRect: v, cornerRadius: 3), with: .color(color))
             context.fill(Path(roundedRect: h, cornerRadius: 3), with: .color(color))
+        case .slotL:
+            let v = CGRect(x: px - 6, y: py - 18, width: 12, height: 36)
+            let foot = CGRect(x: px - 6, y: py - 18, width: 28, height: 12)
+            context.fill(Path(roundedRect: v, cornerRadius: 3), with: .color(color))
+            context.fill(Path(roundedRect: foot, cornerRadius: 3), with: .color(color))
         case .slotSlantedLeft, .slotSlantedRight:
-            let slant: CGFloat = pin.shape == .slotSlantedLeft ? 0.45 : -0.45
+            // The two lean together at the top.
+            let lean: CGFloat = pin.shape == .slotSlantedLeft ? .pi / 6 : -.pi / 6
             var slot = Path(roundedRect: CGRect(x: -6, y: -18, width: 12, height: 36), cornerRadius: 3)
-            slot = slot.applying(CGAffineTransform(a: 1, b: slant, c: 0, d: 1, tx: px, ty: py))
+            slot = slot.applying(CGAffineTransform(translationX: px, y: py).rotated(by: lean))
             context.fill(slot, with: .color(color))
         case .slotRect:
             let rect = CGRect(x: px - 7, y: py - 16, width: 14, height: 32)
@@ -617,10 +623,20 @@ struct ReceptacleFaceView: View {
             context.fill(Path(ellipseIn: CGRect(x: px - 12, y: py - 12, width: 24, height: 24)), with: .color(color.opacity(0.9)))
             context.stroke(Path(ellipseIn: CGRect(x: px - 12, y: py - 12, width: 24, height: 24)), with: .color(color), lineWidth: 2)
         }
+        // The drawing has a fixed size, so its letters do too. The key under it follows the text size.
         let label = Text(pin.label)
-            .font(.caption2.weight(.bold))
+            .font(.system(size: 12, weight: .bold))
             .foregroundColor(Theme.foreground)
-        context.draw(label, at: CGPoint(x: px, y: py + 22))
+        context.draw(label, at: CGPoint(x: px, y: py + labelDrop(pin.shape)))
+    }
+
+    /// Clear of the contact it names.
+    private func labelDrop(_ shape: PinShape) -> CGFloat {
+        switch shape {
+        case .slotVertical, .slotT, .slotL, .slotSlantedLeft, .slotSlantedRight, .slotRect: return 28
+        case .slotHorizontal, .earthClip: return 16
+        case .uGround, .round, .roundLarge: return 22
+        }
     }
 
     static func color(for kind: ContactKind) -> Color {
@@ -628,7 +644,7 @@ struct ReceptacleFaceView: View {
         case .line1: return Color(red: 0.96, green: 0.62, blue: 0.25)
         case .line2: return Color(red: 0.95, green: 0.42, blue: 0.42)
         case .line3: return Theme.accent
-        case .neutral: return Color(red: 0.82, green: 0.84, blue: 0.90)
+        case .neutral: return Color(red: 0.56, green: 0.58, blue: 0.62) // Gray, visible on light and dark.
         case .ground: return Theme.good
         }
     }

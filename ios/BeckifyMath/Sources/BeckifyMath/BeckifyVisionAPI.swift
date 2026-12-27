@@ -144,11 +144,10 @@ public enum BeckifyVisionAPI {
             return "The vision provider timed out. Please try again."
         }
         if status == 404 || status == 405 {
-            let path = analyzePath(for: task)
             if hostIsGitHubPages(endpoint) {
-                return "The Beckify \(noun) API is unavailable (HTTP \(status)). GitHub Pages cannot accept Analyze. Use https://api.beckify.com or a custom HTTPS endpoint."
+                return "The Beckify \(noun) API is unavailable (HTTP \(status)). The server address you entered cannot read photos. Clear it to use Beckify's service."
             }
-            return "The Beckify \(noun) API is unavailable (HTTP \(status)). A stale or missing \(path) route also returns this. Use https://api.beckify.com or a custom HTTPS endpoint."
+            return "The Beckify \(noun) API is unavailable (HTTP \(status)). Try again later, or type the values in."
         }
         if status == 503 {
             return message?.isEmpty == false

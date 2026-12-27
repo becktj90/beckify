@@ -166,7 +166,7 @@ final class StillnessWatchModel: ObservableObject {
                 self.pressureKilopascals = pressure
                 self.pressureAvailable = true
                 self.pressureDenied = false
-                self.pressureStatus = "CMAltimeter pressure"
+                self.pressureStatus = "Barometer pressure"
                 self.evaluate()
             }
         }
@@ -295,7 +295,7 @@ struct StillnessWatchView: View {
             toolID: .stillnessWatch,
             stickyAnswer: sticky,
             copyText: copyText,
-            disclaimer: .sensor(extra: StillnessWatchMath.honestLimit + " Mic impulses and the small spectrum are not a recording.")
+            disclaimer: .sensor(extra: "Mic impulses and the small spectrum are not a recording.")
         ) {
             ShowWorkCard(
                 toolID: .stillnessWatch,

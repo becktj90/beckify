@@ -798,7 +798,7 @@ struct GroundSpeedView: View {
     private var speedGauge: some View {
         let value = displaySpeed.map { String(format: "%.0f", $0) } ?? "—"
         let fill = displaySpeed.map { GroundSpeedMath.speedGaugeFill(speed: $0, system: system) } ?? 0
-        let caption = otherUnitText ?? statusText
+        let caption = otherUnitText ?? ""
         var spoken = "Ground speed unavailable. \(statusText)."
         if let speed = displaySpeed {
             spoken = "Ground speed \(String(format: "%.0f", speed)) \(system.speedLabel). \(statusText)."

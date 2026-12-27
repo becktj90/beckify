@@ -37,7 +37,7 @@ struct ReceptacleCircuitView: View {
                 symbolic: "N = ⌊A × V × (0.8 if continuous) ÷ 180 VA⌋; VD = 2·K·I·L/CM",
                 substituted: substituted,
                 meaning: "How many NEMA 5-20R yokes one 120 V general-purpose branch circuit carries. Commercial counts use 180 VA per yoke. Dwellings have no NEC count limit, so the tool shows common practice and checks your planned load and the drop at the last receptacle.",
-                citation: "NEC 2023 220.14(I), 220.14(J), 210.11(C), 210.19(A), 210.21(B)(3), 210.23(A), 240.4(D), 314.16. The AHJ governs. Design aid.",
+                citation: "NEC 2023 220.14(I), 220.41, 210.11(C), 210.19(A), 210.21(B)(3), 210.23(B), 240.4(D), 314.16. The AHJ governs. Design aid.",
                 referenceTool: .voltageDrop
             )
 
@@ -81,7 +81,7 @@ struct ReceptacleCircuitView: View {
                     feed = ReceptacleFeedMethod.pigtail.rawValue
                     session.prepareForNewInputs()
                 },
-                exampleTitle: "20 A office run, 12 AWG Cu, 90 ft, 1,440 VA"
+                exampleTitle: "20 A office run, 90 ft"
             )
 
             if let error = session.lastValidationError ?? session.error {

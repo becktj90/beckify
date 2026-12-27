@@ -663,7 +663,7 @@ public enum PanelScheduleParser {
     }
 
     /// Connected VA from breaker trip. Trip is not measured load — this is a
-    /// conservative connected-amp estimate for a 220.42-style demand pass.
+    /// conservative connected-amp estimate for an Article 220 demand pass.
     public static func connectedVA(tripAmps: Double, poles: Int, voltage: Double, phases: Int) -> Double {
         let v = abs(voltage)
         if phases == 3 {
@@ -877,7 +877,7 @@ public struct PanelDemandResult: Equatable, Sendable {
 /// Demand and remaining main capacity from a cleaned schedule.
 ///
 /// Breaker trip is treated as a conservative connected-amp estimate, then
-/// run through the same NEC 220.42 worksheet as Load Calculation Worksheet.
+/// run through the same NEC Article 220 worksheet as Load Calculation Worksheet.
 /// This is a design aid — not a stamped load calc.
 public enum PanelScheduleDemand {
     public static func estimate(
@@ -978,7 +978,7 @@ public enum PanelScheduleDemand {
             phases: phases,
             occupancy: occupancy,
             worksheet: worksheet,
-            formula: "trip → connected VA → Table 220.42 / motor ×1.25 / continuous +25%; remaining A = main − demand A",
+            formula: "trip → connected VA → Table 220.45 lighting, 220.47 receptacles, +25% of the largest motor, continuous +25%; remaining A = main − demand A",
             caveats: caveats
         )
     }

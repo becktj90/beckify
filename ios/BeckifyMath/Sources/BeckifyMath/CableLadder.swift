@@ -214,11 +214,14 @@ public struct CableLadderCableInput: Equatable, Sendable {
     public var count: Int
     public var sizing: Sizing
     public var role: CableLadderCableRole
+    /// A jacketed multiconductor cable whose conductors are 4/0 AWG or larger. The diameter alone cannot tell.
+    public var conductors4OughtOrLarger: Bool
 
-    public init(count: Int, sizing: Sizing, role: CableLadderCableRole = .unmarked) {
+    public init(count: Int, sizing: Sizing, role: CableLadderCableRole = .unmarked, conductors4OughtOrLarger: Bool = false) {
         self.count = count
         self.sizing = sizing
         self.role = role
+        self.conductors4OughtOrLarger = conductors4OughtOrLarger
     }
 }
 
@@ -579,7 +582,10 @@ public enum CableLadder {
             if totalCount > maxCableCount {
                 throw CalcError.outOfRange("This sketch stops at \(maxCableCount) cables. Split the run or reduce the count.")
             }
-            let resolved = try resolve(cable.sizing, role: cable.role)
+            var resolved = try resolve(cable.sizing, role: cable.role)
+            if input.contents == .multiconductorMixed, case .overallDiameter = cable.sizing {
+                resolved.isLargeMulticonductor = cable.conductors4OughtOrLarger
+            }
             if input.contents == .multiconductorMixed || input.contents == .controlSignalOnly {
                 if case .table5 = cable.sizing { sawTable5InMulticonductor = true }
             }
@@ -808,9 +814,15 @@ public enum CableLadder {
             return singleConductorLimit(width: width, area: area, cables: cables)
         }
 
+        if cables.contains(where: \.isLargeMulticonductor) {
+            return largeMulticonductorLimit(width: width, solidColumn: solidColumn, cables: cables)
+        }
         let published = CableLadderTables.multiconductorAllowable(widthInches: width, solidBottom: solidColumn)
         let percent = percent(area, of: published.area)
         var notes: [String] = []
+        if input.contents == .multiconductorMixed {
+            notes.append("This area rule is for conductors smaller than 4/0 AWG. For bigger feeders turn on “Conductors 4/0 or larger” on that row.")
+        }
         var basis = solidColumn
             ? "Table 392.22(A) Column 2 — solid bottom"
             : "Table 392.22(A) Column 1 — ladder or ventilated trough"
@@ -833,6 +845,43 @@ public enum CableLadder {
             extrapolated: published.extrapolated,
             notes: notes,
             overLimitReason: "Over the Table 392.22(A) area."
+        )
+    }
+
+    /// 392.22(A)(1)(a) and (c), or (A)(3)(a) and (c) for a solid bottom: cables with 4/0 AWG and larger
+    /// conductors lie in one layer, judged by width. Smaller ones beside them get the area that is left.
+    private static func largeMulticonductorLimit(width: Double, solidColumn: Bool, cables: [ResolvedCable]) -> FillLimit {
+        let article = solidColumn ? "392.22(A)(3)" : "392.22(A)(1)"
+        let usableWidth = solidColumn ? 0.9 * width : width
+        let widthWords = solidColumn ? "90% of the inside width" : "the inside width"
+        let sumD = cables.filter(\.isLargeMulticonductor).reduce(0) { $0 + $1.diameter }
+        let widthPercent = percent(sumD, of: usableWidth)
+        let small = cables.filter { !$0.isLargeMulticonductor }
+        guard !small.isEmpty else {
+            return FillLimit(
+                allowableArea: nil,
+                codePercent: widthPercent,
+                percentLabel: "Percent of \(widthWords) (single layer)",
+                basis: "\(article)(a) — conductors 4/0 AWG and larger, one layer. Sum of diameters compared with \(widthWords).",
+                formula: "fill % = sum of diameters / \(widthWords)",
+                extrapolated: false,
+                notes: ["Multiconductor cables with 4/0 AWG and larger conductors go in one layer."],
+                overLimitReason: "Sum of diameters exceeds \(widthWords)."
+            )
+        }
+        let column = CableLadderTables.multiconductorAllowable(widthInches: width, solidBottom: solidColumn)
+        let factor = solidColumn ? 1.0 : 1.2
+        let left = column.area - factor * sumD
+        let smallPercent = percent(small.reduce(0) { $0 + $1.area }, of: left)
+        return FillLimit(
+            allowableArea: max(0, left),
+            codePercent: max(widthPercent, smallPercent),
+            percentLabel: "Worse of single-layer width and small-cable area",
+            basis: "\(article)(c) — smaller-cable area ≤ Table 392.22(A) column − \(solidColumn ? "" : "1.2 × ")Sd. The 4/0 and larger cables stay in one layer.",
+            formula: "fill % = worse of (small area / (column − \(solidColumn ? "" : "1.2 × ")Sd)) and (Sd / \(widthWords))",
+            extrapolated: column.extrapolated,
+            notes: ["Sd is the sum of the diameters of the cables with 4/0 AWG and larger conductors. Do not lay smaller cables on top of them."],
+            overLimitReason: "The large and small cables together are over \(article)(c)."
         )
     }
 
@@ -944,6 +993,9 @@ public enum CableLadder {
         cables: [ResolvedCable]
     ) -> PackMode {
         let open = (input.trayType == .ladder || input.trayType == .ventilated) && !solidColumn
+        if cables.contains(where: \.isLargeMulticonductor) {
+            return cables.allSatisfy(\.isLargeMulticonductor) ? .singleLayer : .largeThenSmall
+        }
         guard input.contents == .singleConductor, open else { return .shelf }
         if cables.contains(where: \.isOneOughtThroughFourOught) { return .singleLayer }
         if cables.allSatisfy(\.isLargeKcmil) { return .singleLayer }
@@ -961,8 +1013,8 @@ public enum CableLadder {
         case .singleLayer:
             return place(cables, width: width, depth: depth, y0: 0, allowWrap: false).circles
         case .largeThenSmall:
-            let large = cables.filter(\.isLargeKcmil)
-            let small = cables.filter { !$0.isLargeKcmil }
+            let large = cables.filter(\.staysInOneLayer)
+            let small = cables.filter { !$0.staysInOneLayer }
             let first = place(large, width: width, depth: depth, y0: 0, allowWrap: false)
             let second = place(small, width: width, depth: depth, y0: first.maxY, allowWrap: true)
             return reindex(first.circles + second.circles)
@@ -1294,6 +1346,9 @@ public enum CableLadder {
         var lbPerFt: Double?
         var isLargeKcmil: Bool
         var isOneOughtThroughFourOught: Bool
+        var isLargeMulticonductor = false
+        /// Has to lie in a single layer on the tray, with nothing on top of it.
+        var staysInOneLayer: Bool { isLargeKcmil || isLargeMulticonductor }
     }
 
     private static func resolve(_ sizing: CableLadderCableInput.Sizing, role: CableLadderCableRole) throws -> ResolvedCable {

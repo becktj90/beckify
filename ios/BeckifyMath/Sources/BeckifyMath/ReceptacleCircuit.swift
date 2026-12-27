@@ -187,11 +187,11 @@ public enum ReceptacleCircuit {
         case .nonDwelling:
             notes.append("Non-dwelling: 220.14(I) counts 180 VA per single or duplex yoke. \(full) at 100 %, \(cont) treated as continuous (210.19(A), 210.20(A)).")
         case .dwelling:
-            notes.append("Dwelling: the NEC sets no receptacle count for general-purpose circuits. Their load is inside the 3 VA/ft² general lighting load (220.14(J), Table 220.12). The \(guidance.lowerBound)–\(guidance.upperBound) range is common practice, not code.")
+            notes.append("Dwelling: the NEC sets no receptacle count for general-purpose circuits. Their load is inside the 3 VA/ft² general lighting load (220.41). The \(guidance.lowerBound)–\(guidance.upperBound) range is common practice, not code.")
             notes.append("Kitchen/dining small-appliance (two or more 20 A), laundry, and bathroom receptacles need their own 20 A circuits (210.11(C)(1)–(3)). Don't count them here.")
             notes.append("Check GFCI (210.8), AFCI (210.12), and tamper-resistant (406.12) requirements for the rooms served.")
         }
-        notes.append("Cord-and-plug equipment on a multi-outlet circuit should stay at or under 80 % of the rating (210.23(A)).")
+        notes.append("Cord-and-plug equipment on a multi-outlet circuit should stay at or under 80 % of the rating (210.23(B)(1)).")
         switch input.feed {
         case .pigtail:
             notes.append("Pigtailing keeps downstream outlets live if one device fails. Each pigtail splice adds to box fill.")

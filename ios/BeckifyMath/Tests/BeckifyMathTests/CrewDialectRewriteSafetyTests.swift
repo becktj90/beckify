@@ -64,6 +64,54 @@ final class CrewDialectRewriteSafetyTests: XCTestCase {
         }
     }
 
+    /// "Turn off the breaker" used to come out as "leave that breaker alone", because any sentence with the word
+    /// "breaker" got that line. A stock line may stand in only when the whole sentence is that request.
+    func testAStockLineNeverReplacesADifferentSentence() {
+        let sentences = [
+            "Turn off the breaker", "Turn on the breaker.", "Open the breaker", "Close that breaker", "Leave the breaker off",
+            "That breaker is hot", "Reset the breaker", "Lock out the breaker",
+            "The wire is hot", "That wire is live, stay back", "Pull the wire", "Cut the wire", "Label those wires",
+            "Bring more wire nuts", "The ladder is broken", "Tie off the ladder", "Move the ladder to the truck",
+            "My head hurts", "That conduit is energized", "Bend the conduit", "Give me the two inch conduit",
+            "The power is off", "I need to kill the power", "Cut the power cord", "That feeder is live", "Get that feeder in", "Megger the feeder",
+            "The rack is loose", "Hold on", "Hold up!", "Hold!", "Hold it", "Hold the door", "You are good to go", "Mess hall is closed",
+        ]
+        for sentence in sentences {
+            for crew in [CrewTalkMember.titoSolano, .lupitaReyes, .humbertoArismendi] {
+                XCTAssertEqual(CrewDialectRewrite.rewrite(crew: crew, raw: sentence), "", "\(crew): \(sentence)")
+            }
+        }
+        for crew in [CrewTalkMember.titoSolano, .lupitaReyes, .humbertoArismendi] {
+            XCTAssertEqual(SpanishTranslatorAPI.spokenAnswerForDock(crew: crew, direction: .englishToSpanish, english: "Turn off the breaker",
+                                                                    spanish: "Apaga el breaker.", fallback: ""), "Apaga el breaker.")
+        }
+        for crew in CrewTalkMember.allCases {
+            let folded = CrewDialectRewrite.fold(CrewDialectRewrite.rewrite(crew: crew, raw: "Turn off the breaker"))
+            XCTAssertNil(folded.range(of: #"\b(leave|let|deja|deje|quieto)\b"#, options: .regularExpression), "\(crew): \(folded)")
+        }
+    }
+
+    func testTheRequestsThatHaveAStockLineStillGetIt() {
+        let requests: [(String, CrewRewriteGuard.Intent)] = [
+            ("Kill the power.", .cutPower), ("Shut off the power", .cutPower), ("Please turn the power off", .cutPower),
+            ("Apaga la corriente", .cutPower), ("I need you to kill the power", .cutPower), ("Hand me that conduit.", .conduit), ("Pass me the conduit please", .conduit),
+            ("Move the ladder.", .ladder), ("Move that ladder over", .ladder), ("Watch your head.", .head),
+            ("We need more wire.", .wire), ("Bring me more wire", .wire), ("Someone left this mess.", .mess),
+            ("Leave the breaker alone.", .breaker), ("Let that breaker be", .breaker), ("Clean those racks.", .racks),
+            ("Hold this.", .hold), ("Hold this for a second.", .hold), ("You are so good at this.", .compliment),
+            ("Stop talking and get that feeder in before lunch", .feeder),
+        ]
+        for (request, intent) in requests { XCTAssertEqual(CrewRewriteGuard.intent(request), intent, request) }
+    }
+
+    /// An English helper repeats the content words. "On" is one of them.
+    func testAnEnglishHelperKeepsOnAndOff() {
+        for crew in [CrewTalkMember.pearl, .bodieHale, .juniePell, .genZ] {
+            let on = CrewDialectRewrite.fold(CrewDialectRewrite.rewrite(crew: crew, raw: "Turn the pump on"))
+            XCTAssertTrue(on.split(separator: " ").contains("on"), "\(crew): \(on)")
+        }
+    }
+
     /// A2: unmatched Tito text is empty so the caller speaks the translation.
     func testTitoFreeTextReturnsEmpty() {
         let english = "Bring the drill to the truck"

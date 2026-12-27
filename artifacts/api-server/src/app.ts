@@ -7,11 +7,13 @@ import { errorHandler } from "./middlewares/errorHandler.js";
 
 const app: Express = express();
 
-// Vercel and Fly terminate TLS at a trusted proxy. Preserve the client IP
-// there so per-client abuse controls do not collapse into one bucket.
+// Both hosts terminate TLS at a trusted proxy. Read the client's address from
+// X-Forwarded-For there, so per-client limits do not collapse into one bucket.
+// Fly Proxy appends the client's address and then this app's own public address,
+// so the client is second from the end. Vercel ends with the client's address.
 app.set(
   "trust proxy",
-  process.env["VERCEL"] || process.env["FLY_APP_NAME"] ? 1 : false,
+  process.env["FLY_APP_NAME"] ? 2 : process.env["VERCEL"] ? 1 : false,
 );
 
 const defaultCorsOrigins = [

@@ -41,10 +41,10 @@ struct MotorFLAView: View {
         ) {
             ShowWorkCard(
                 toolID: .motorFLA,
-                symbolic: "Table FLA for 430.22 and Table 430.52. Overload is 430.32 on the nameplate.",
+                symbolic: "Table FLA for 430.22 and Table 430.52(C)(1). Overload is 430.32 on the nameplate.",
                 substituted: substituted,
-                meaning: "480 V systems use the 460 V column. Conductors are at least 125% of table FLA (430.22). SCPD percent is Table 430.52 of that table FLA (430.6(A)(1)). Overload is 430.32 on nameplate FLA — not 430.52.",
-                citation: "NEC 430.6(A)(1) · 430.22 · 430.32 · Table 430.52 · Tables 430.248 / 430.250."
+                meaning: "480 V systems use the 460 V column. Conductors are at least 125% of table FLA (430.22). SCPD percent is Table 430.52(C)(1) of that table FLA (430.6(A)(1)). Overload is 430.32 on nameplate FLA — not 430.52.",
+                citation: "NEC 430.6(A)(1) · 430.22 · 430.32 · Table 430.52(C)(1) · Tables 430.248 / 430.250."
             )
             Picker("Table", selection: $threePhase) {
                 Text("430.248 1Ø").tag(false)
@@ -103,24 +103,9 @@ struct MotorFLAView: View {
             }
 
             ResultCard(title: threePhase ? "NEC Table 430.250" : "NEC Table 430.248") {
-                ForEach(table, id: \.horsepower) { row in
-                    HStack {
-                        Text("\(row.horsepower) HP")
-                            .font(.caption.weight(.semibold))
-                            .frame(minWidth: 64, alignment: .leading)
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 10) {
-                                ForEach(voltages, id: \.self) { v in
-                                    VStack(spacing: 2) {
-                                        Text("\(v) V").font(.caption2).foregroundStyle(Theme.muted)
-                                        Text(row.amps(at: v).map { Format.number($0, digits: 1) } ?? "—")
-                                            .font(.caption.monospacedDigit())
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    .padding(.vertical, 4)
+                ViewThatFits(in: .horizontal) {
+                    fullTable
+                    ScrollView(.horizontal) { fullTable }
                 }
             }
         }
@@ -152,6 +137,30 @@ struct MotorFLAView: View {
         hp = "10"
         systemVolts = ""
         session.reset()
+    }
+
+    /// One heading row, so every horsepower fits a compact phone without repeating the voltages.
+    private var fullTable: some View {
+        Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 8) {
+            GridRow {
+                Text("HP").gridColumnAlignment(.leading)
+                ForEach(voltages, id: \.self) { Text("\($0) V") }
+            }
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(Theme.muted)
+            ForEach(table, id: \.horsepower) { row in
+                GridRow {
+                    Text(row.horsepower).font(.caption.weight(.semibold))
+                    ForEach(voltages, id: \.self) { volts in
+                        Text(row.amps(at: volts).map { Format.number($0, digits: 1) } ?? "—")
+                            .font(.caption.monospacedDigit())
+                            .accessibilityLabel("\(row.horsepower) horsepower at \(volts) volts")
+                            .accessibilityValue(row.amps(at: volts).map { "\(Format.number($0, digits: 1)) amps" } ?? "not listed")
+                    }
+                }
+            }
+        }
+        .fixedSize()
     }
 
     private func plate(for result: LookupResult) -> TableFLAPlate? {

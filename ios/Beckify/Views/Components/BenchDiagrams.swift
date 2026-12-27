@@ -303,8 +303,8 @@ struct SprocketSetupDiagram: View {
         // Titles above each sprocket.
         let driveTitle = motorRPM.map { "Drive · \(Format.number($0, digits: 0)) rpm" } ?? "Drive"
         let drivenTitle = outputRPM.map { "Driven · \(Format.number($0, digits: 0)) rpm" } ?? "Driven"
-        BenchInk.label(context, driveTitle, at: CGPoint(x: c1.x, y: 12), size: 11, color: Theme.accent)
-        BenchInk.label(context, drivenTitle, at: CGPoint(x: c2.x, y: 12), size: 11, color: Theme.accent2)
+        BenchInk.label(context, driveTitle, at: CGPoint(x: 4, y: 12), size: 11, color: Theme.accent, anchor: .leading)
+        BenchInk.label(context, drivenTitle, at: CGPoint(x: size.width - 4, y: 12), size: 11, color: Theme.accent2, anchor: .trailing)
 
         // Center distance, and pitch diameters beneath each sprocket.
         let baseY = size.height - 26
@@ -683,7 +683,8 @@ struct NickelStripDiagram: View {
         )
 
         // Current arrow along the strip.
-        let arrowY = strip.minY - 12
+        // Above the cells, so the green numbers are not on the blue wraps.
+        let arrowY = cy - radius - 8
         var arrow = Path()
         arrow.move(to: CGPoint(x: strip.minX + 6, y: arrowY))
         arrow.addLine(to: CGPoint(x: strip.maxX - 8, y: arrowY))
@@ -835,7 +836,7 @@ struct FiberAcceptanceDiagram: View {
         var arc = Path()
         arc.addArc(center: CGPoint(x: faceX, y: midY), radius: 46, startAngle: .radians(Double.pi - half), endAngle: .radians(Double.pi), clockwise: true)
         c.stroke(arc, with: .color(Theme.good), lineWidth: 1.4)
-        BenchInk.label(c, "θ \(Format.number(acceptanceDegrees, digits: 1))°", at: CGPoint(x: faceX - 78, y: midY - 20 - 14), size: 12, color: Theme.good)
+        BenchInk.label(c, "θ \(Format.number(acceptanceDegrees, digits: 1))°", at: CGPoint(x: 2, y: midY - 12), size: 12, color: Theme.good, anchor: .leading)
         BenchInk.label(c, "NA \(Format.number(numericalAperture, digits: 3)) = sin θ", at: CGPoint(x: 90, y: 150), size: 11, color: Theme.foreground)
         BenchInk.label(c, "guided", at: CGPoint(x: faceX + 70, y: midY - 32), size: 10, color: Theme.good, anchor: .center)
         BenchInk.label(c, "outside the cone leaks", at: CGPoint(x: faceX - 8, y: 20), size: 10, color: Theme.bad, anchor: .trailing)

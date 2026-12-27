@@ -231,7 +231,8 @@ public enum EMFields {
         }
         let path: String
         let note: String
-        if force.magnitude < 1e-18 {
+        // Beside the two terms it is made of. An electron’s whole force can be 1e-19 N.
+        if force.magnitude <= 1e-9 * (electricTerm.magnitude + magneticTerm.magnitude) {
             path = "straight"
             note = "Net force is about zero. The charge keeps its velocity."
         } else if magneticDominant && radius != nil {

@@ -38,7 +38,7 @@ struct PowerWizardView: View {
                 symbolic: symbolic,
                 substituted: substituted,
                 meaning: known == .hp
-                    ? "HP current is an estimate: I = HP × 746 ÷ (V × PF × Eff), with √3 on 3Ø. 100% efficiency is rejected — it undersizes the wire. Do not use this number for 430.22 or Table 430.52. Those use Tables 430.248/250 (430.6(A)(1)). Locked-rotor amps come from the NEMA code letter (430.7(B))."
+                    ? "HP current is an estimate: I = HP × 746 ÷ (V × PF × Eff), with √3 on 3Ø. 100% efficiency is rejected — it undersizes the wire. Do not use this number for 430.22 or Table 430.52(C)(1). Those use Tables 430.248/250 (430.6(A)(1)). Locked-rotor amps come from the NEMA code letter (430.7(B))."
                     : "Current from known kW, kVA, or amps. PF is a decimal after the % field (90 → 0.90)."
             )
             Picker("System", selection: $system) {

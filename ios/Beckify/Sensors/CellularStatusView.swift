@@ -111,7 +111,7 @@ final class CellularPathModel: ObservableObject {
     @Published var restriction = "—"
     @Published var dataServiceIdentifier: String?
     @Published var services: [CellularServiceSnapshot] = []
-    @Published var radioMessage = "CoreTelephony reports carrier and radio-access technology. It does not report RSRP, RSRQ, SINR, RSSI, or dBm."
+    @Published var radioMessage = "iOS tells apps which kind of radio is in use. It does not share RSRP, RSRQ, SINR, RSSI, or dBm."
 
     @Published var rttMeasuring = false
     @Published var rttProgress = 0
@@ -423,9 +423,9 @@ final class CellularPathModel: ObservableObject {
             )
         }
         if services.isEmpty {
-            radioMessage = "No cellular service keys from CoreTelephony. Common on Simulator, airplane mode, or when Apple withholds subscriber fields. Still no RSRP/dBm — the tool will not invent one."
+            radioMessage = "iOS reports no cellular service. This is normal in airplane mode or without a SIM."
         } else {
-            radioMessage = "Radio access and subscriber fields from CTTelephonyNetworkInfo. CTCarrier is deprecated as of iOS 16 with no public replacement — empty MCC/MNC/name means Apple withheld them. None of these are RSRP, RSRQ, SINR, or dBm."
+            radioMessage = "iOS tells apps which kind of radio is in use. Since iOS 16 it no longer shares the carrier name or network codes, and it never shares signal strength."
         }
     }
 
@@ -527,7 +527,7 @@ struct CellularStatusView: View {
             toolID: .cellularStatus,
             stickyAnswer: sticky,
             copyText: copyText,
-            disclaimer: .sensor(extra: "Online / Captive is the same HTTP hotspot-detect probe as Wi-Fi Path. On-device CoreTelephony + Network path status. RTT is a user-started TCP probe. iOS does not give third-party apps cellular RSRP, RSRQ, SINR, RSSI, or dBm."),
+            disclaimer: .sensor(extra: "Online / Captive is the same check as Wi-Fi Path. Round-trip time is measured only when you start it. iOS does not share signal strength (RSRP, RSRQ, SINR, RSSI, or dBm) with apps."),
             isResultStale: lookCheck.isStale(path: lookPath)
         ) {
             LookCheckCard(model: lookCheck) {
@@ -535,13 +535,13 @@ struct CellularStatusView: View {
             }
             ShowWorkCard(
                 toolID: .cellularStatus,
-                symbolic: "look = HTTP GET captive.apple.com/hotspot-detect.html → Success?    RAT = serviceCurrentRadioAccessTechnology    RTT = TCP connect time",
+                symbolic: "Online = captive.apple.com answers    Radio = what iOS reports    Round trip = TCP connect time",
                 substituted: substituted,
                 meaning: "Online / Captive is captive vs online on the default path. Gauges show radio generation (2G…5G from RAT) and measured TCP RTT. They are not RSRP, RSRQ, SINR, or dBm."
             )
             RFHonestyBanner(
                 title: "No cellular dBm on iOS",
-                detail: "App Store apps cannot read RSRP, RSRQ, SINR, RSSI, or bar-count from public CoreTelephony or Network APIs. Private status-bar scraping is a reject risk. This instrument reports Online / Captive, radio identity, and a measured TCP RTT proxy only."
+                detail: "iOS does not let apps read signal strength (RSRP, RSRQ, SINR, RSSI, or dBm) or bars. This tool shows whether you are online, which radio is in use, and a measured round-trip time."
             )
             CellularNetworkGauges(
                 rat: model.dataService?.rat,
@@ -558,7 +558,7 @@ struct CellularStatusView: View {
                 if model.services.isEmpty {
                     ToolEmptyState(
                         title: "No cellular service reported",
-                        detail: "CoreTelephony returned no serviceCurrentRadioAccessTechnology or subscriber keys. Simulator, airplane mode, or withheld CTCarrier fields look like this. Strength stays unavailable — the tool will not invent RSRP or dBm.",
+                        detail: "iOS reports no cellular service. Check airplane mode and the SIM in Settings → Cellular.",
                         systemImage: "antenna.radiowaves.left.and.right.slash"
                     )
                 } else {
@@ -630,24 +630,19 @@ struct CellularStatusView: View {
         ResultCard(title: "Cell network") {
             Text(service == nil && !model.services.isEmpty
                  ? "Data service not identified — chips stay blank rather than assuming a SIM."
-                 : "Type and subscriber fields from CoreTelephony. Color follows generation, not signal strength.")
+                 : "Color follows the generation, not signal strength.")
                 .font(.caption)
                 .foregroundStyle(Theme.muted)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 CellularParamChip(label: "Type", value: rat?.technologyDetail ?? "—", tone: ratTone(rat))
                 CellularParamChip(label: "Generation", value: rat?.generationLabel ?? "—", tone: ratTone(rat))
-                CellularParamChip(label: "RAT", value: rat?.label ?? "—", tone: ratTone(rat))
-                CellularParamChip(label: "RAT constant", value: CellularRadioIdentity.displayField(service?.ratRaw))
-                CellularParamChip(label: "Carrier", value: CellularRadioIdentity.displayField(service?.carrierName))
-                CellularParamChip(label: "PLMN", value: CellularRadioIdentity.plmn(mcc: service?.mcc, mnc: service?.mnc) ?? "—")
-                CellularParamChip(label: "MCC", value: CellularRadioIdentity.displayField(service?.mcc))
-                CellularParamChip(label: "MNC", value: CellularRadioIdentity.displayField(service?.mnc))
-                CellularParamChip(label: "ISO country", value: CellularRadioIdentity.displayField(service?.iso))
-                CellularParamChip(
-                    label: "VoIP",
-                    value: service?.allowsVOIP.map { $0 ? "yes" : "no" } ?? "—",
-                    tone: service?.allowsVOIP == true ? Theme.good : Theme.muted
-                )
+                CellularParamChip(label: "Radio", value: rat?.label ?? "—", tone: ratTone(rat))
+                // Apple stopped sharing the carrier in iOS 16, so these show only where a value exists.
+                if let service, let plmn = CellularRadioIdentity.plmn(mcc: service.mcc, mnc: service.mnc) {
+                    CellularParamChip(label: "Carrier", value: CellularRadioIdentity.displayField(service.carrierName))
+                    CellularParamChip(label: "Network code", value: plmn)
+                    CellularParamChip(label: "Country", value: CellularRadioIdentity.displayField(service.iso))
+                }
                 CellularParamChip(label: "Data service", value: dataServiceLabel, tone: service == nil ? Theme.muted : Theme.good)
                 CellularParamChip(label: "SIM / services", value: CellularRadioIdentity.serviceCountLabel(model.services.count))
             }
@@ -663,13 +658,13 @@ struct CellularStatusView: View {
                 value: CellularRadioIdentity.shortServiceID(service.id),
                 emphasis: service.isDataService
             )
-            ResultRow(label: "Carrier", value: CellularRadioIdentity.displayField(service.carrierName))
-            ResultRow(label: "MCC / MNC", value: CellularRadioIdentity.plmn(mcc: service.mcc, mnc: service.mnc) ?? "—")
-            ResultRow(label: "ISO country", value: CellularRadioIdentity.displayField(service.iso))
+            if let plmn = CellularRadioIdentity.plmn(mcc: service.mcc, mnc: service.mnc) {
+                ResultRow(label: "Carrier", value: CellularRadioIdentity.displayField(service.carrierName))
+                ResultRow(label: "Network code", value: plmn)
+                ResultRow(label: "Country", value: CellularRadioIdentity.displayField(service.iso))
+            }
             ResultRow(label: "Type", value: service.rat.technologyDetail, tone: ratTone(service.rat))
-            ResultRow(label: "RAT", value: service.rat.compact, tone: ratTone(service.rat))
-            ResultRow(label: "RAT constant", value: CellularRadioIdentity.displayField(service.ratRaw))
-            ResultRow(label: "Allows VoIP", value: service.allowsVOIP.map { $0 ? "yes" : "no" } ?? "—")
+            ResultRow(label: "Radio", value: service.rat.compact, tone: ratTone(service.rat))
         }
         .padding(.vertical, 6)
     }
@@ -723,7 +718,7 @@ struct CellularStatusView: View {
             } else if !model.defaultUsesCellular {
                 ToolEmptyState(
                     title: "Not on cellular",
-                    detail: "The default path is Wi-Fi or wired. Cellular Path only times RTT while usesCellular is true so the number is a cellular-path proxy, not a Wi-Fi measurement.",
+                    detail: "This phone is on Wi-Fi or a wired connection right now. Cellular Path measures connection time only while the phone is using cellular, so the number is never about Wi-Fi.",
                     systemImage: "antenna.radiowaves.left.and.right.slash"
                 )
             }
@@ -782,7 +777,7 @@ struct CellularStatusView: View {
                         ResultRow(label: "Poor", value: metric.poor)
                     }
                 }
-                Text("RAT STRINGS")
+                Text("RADIO TYPES")
                     .font(.caption2.weight(.semibold))
                     .tracking(0.6)
                     .foregroundStyle(Theme.muted)
@@ -822,12 +817,12 @@ struct CellularStatusView: View {
             parts.append("look = \(look.headline)")
         }
         if let service = model.dataService {
-            parts.append("RAT = \(service.rat.compact)")
+            parts.append("Radio = \(service.rat.compact)")
             if let plmn = CellularRadioIdentity.plmn(mcc: service.mcc, mnc: service.mnc) {
-                parts.append("PLMN = \(plmn)")
+                parts.append("Network code = \(plmn)")
             }
         } else if model.services.isEmpty {
-            parts.append("No CoreTelephony service keys yet.")
+            parts.append("No cellular service reported yet.")
         } else {
             parts.append("Data service not identified — not assuming a SIM.")
         }
@@ -852,7 +847,7 @@ struct CellularStatusView: View {
             parts.append("\(rtt) RTT")
         }
         if parts.isEmpty {
-            return model.defaultUsesCellular ? "Cellular path, no RAT yet" : nil
+            return model.defaultUsesCellular ? "On cellular, radio type not reported yet" : nil
         }
         return parts.joined(separator: "  ·  ")
     }
@@ -868,7 +863,7 @@ struct CellularStatusView: View {
         } else if !model.services.isEmpty {
             parts.append("Data service not identified")
         }
-        parts.append("usesCellular \(model.defaultUsesCellular ? "yes" : "no")")
+        parts.append(model.defaultUsesCellular ? "Using cellular" : "Not using cellular")
         if let rtt = rttMedianText {
             parts.append("Link quality (RTT) \(rtt) median to \(model.rttHost):\(model.rttPort)")
         }
@@ -964,7 +959,7 @@ struct CellularStatusView: View {
             toolID: .cellularStatus,
             notes: notes,
             inputs: [
-                "API": "Online / Captive HTTP + CTTelephonyNetworkInfo + NWPathMonitor + TCP RTT",
+                "method": "Online / Captive check, radio type, and connection time",
                 "rttTarget": rttTarget.rawValue,
                 "rttHost": customRTTHost,
             ],

@@ -37,12 +37,63 @@ struct CrewTalkConversationView: View {
     }
 }
 
+// MARK: - Permission to go online
+
+extension View {
+    /// The one-time question. `answered` runs after either answer is saved.
+    func crewTalkOnlineQuestion(isPresented: Binding<Bool>, answered: @escaping () -> Void) -> some View {
+        modifier(CrewTalkOnlineQuestion(isPresented: isPresented, answered: answered))
+    }
+}
+
+private struct CrewTalkOnlineQuestion: ViewModifier {
+    @AppStorage(CrewTalkOnlineConsent.storageKey) private var raw = CrewTalkOnlineConsent.notAsked.rawValue
+    @Binding var isPresented: Bool
+    var answered: () -> Void
+
+    func body(content: Content) -> some View {
+        content.alert(CrewTalkOnlineConsent.questionTitle, isPresented: $isPresented) {
+            Button(CrewTalkOnlineConsent.declineTitle, role: .cancel) { save(.declined) }
+            Button(CrewTalkOnlineConsent.allowTitle) { save(.allowed) }
+        } message: {
+            Text(CrewTalkOnlineConsent.question)
+        }
+    }
+
+    private func save(_ answer: CrewTalkOnlineConsent) {
+        raw = answer.rawValue
+        answered()
+    }
+}
+
+/// The same choice as a switch, for Settings and Crew Talk’s Advanced card.
+struct CrewTalkOnlineToggle: View {
+    @AppStorage(CrewTalkOnlineConsent.storageKey) private var raw = CrewTalkOnlineConsent.notAsked.rawValue
+
+    var body: some View {
+        Toggle(CrewTalkOnlineConsent.switchTitle, isOn: Binding(
+            get: { CrewTalkOnlineConsent.parse(raw).allowsUpload },
+            set: { raw = ($0 ? CrewTalkOnlineConsent.allowed : .declined).rawValue }
+        ))
+        .accessibilityIdentifier("crewTalk.onlineToggle")
+    }
+}
+
 // MARK: - Setup
 
 private struct CrewTalkConversationSetup: View {
     @ObservedObject var model: CrewTalkConversationModel
     @State private var joinCode = ""
     @FocusState private var codeFocused: Bool
+    @State private var asksOnline = false
+    @State private var afterOnlineAnswer: (() -> Void)?
+
+    /// Conversation only works online, so every start asks until the answer is yes.
+    private func onceAllowed(_ action: @escaping () -> Void) {
+        guard !BeckifyAIClient.crewTalkConsent.allowsUpload else { return action() }
+        afterOnlineAnswer = action
+        asksOnline = true
+    }
 
     var body: some View {
         ScrollView {
@@ -64,6 +115,11 @@ private struct CrewTalkConversationSetup: View {
             .padding(Theme.Space.lg)
         }
         .scrollDismissesKeyboard(.interactively)
+        .crewTalkOnlineQuestion(isPresented: $asksOnline) {
+            let next = afterOnlineAnswer
+            afterOnlineAnswer = nil
+            if BeckifyAIClient.crewTalkConsent.allowsUpload { next?() } else { model.needsOnline() }
+        }
     }
 
     private var localCard: some View {
@@ -75,7 +131,7 @@ private struct CrewTalkConversationSetup: View {
                 seatPicker(title: "Person 1 speaks", seat: 0)
                 seatPicker(title: "Person 2 speaks", seat: 1)
                 Button {
-                    model.startLocal()
+                    onceAllowed { model.startLocal() }
                 } label: {
                     Label("Start", systemImage: "person.2.wave.2.fill")
                         .font(.system(.headline, design: .rounded, weight: .semibold))
@@ -118,7 +174,7 @@ private struct CrewTalkConversationSetup: View {
     private var linkCard: some View {
         ResultCard(title: "Two phones") {
             VStack(alignment: .leading, spacing: Theme.Space.sm) {
-                Text("Quick chat between two phones with Beckify. One starts a room and shares the code. Messages are not saved.")
+                Text("Quick chat between two phones with Beckify. One starts a room and shares the code. Messages pass through Beckify’s server and are not saved.")
                     .font(Theme.TypeRole.help)
                     .foregroundStyle(Theme.muted)
 
@@ -142,7 +198,7 @@ private struct CrewTalkConversationSetup: View {
                 ) { model.linkCrew = $0 }
 
                 Button {
-                    Task { await model.startRoom() }
+                    onceAllowed { Task { await model.startRoom() } }
                 } label: {
                     Label("Start a room", systemImage: "antenna.radiowaves.left.and.right")
                         .font(.system(.headline, design: .rounded, weight: .semibold))
@@ -178,7 +234,7 @@ private struct CrewTalkConversationSetup: View {
     private func join() {
         codeFocused = false
         let code = joinCode
-        Task { await model.joinRoom(code: code) }
+        onceAllowed { Task { await model.joinRoom(code: code) } }
     }
 }
 

@@ -65,7 +65,7 @@ console.log('\n--- Torque: UL 486A-B typical AWG lookup ---');
   ok('1 AWG narrow slot is not listed', !r.ok && /does not list/i.test(r.error));
 }
 
-console.log('\n--- Load worksheet: 220.42 lighting demand ---');
+console.log('\n--- Load worksheet: Table 220.45 lighting demand ---');
 {
   const fixtures = {
     method: 'commercial',
@@ -81,9 +81,9 @@ console.log('\n--- Load worksheet: 220.42 lighting demand ---');
   const connected = 10 * 60 + 4 * 40; /* 760 VA */
   const r = loadWs.computeSheet(fixtures);
   ok('small fixture list connected VA is 760', r.connectedVA === connected, String(r.connectedVA));
-  /* 220.42 dwelling: first 3000 @ 100%. 760 < 3000 → demand = 760 */
-  ok('220.42 dwelling lighting under 3 kVA is 100%', Math.abs(r.demandVA - 760) < 0.01, String(r.demandVA));
-  ok('cites 220.42', r.cited.indexOf('220.42') !== -1);
+  /* Table 220.45 dwelling: first 3000 @ 100%. 760 < 3000 → demand = 760 */
+  ok('dwelling lighting under 3 kVA is 100%', Math.abs(r.demandVA - 760) < 0.01, String(r.demandVA));
+  ok('cites the 2023 table, 220.45', r.cited.indexOf('220.45') !== -1 && r.cited.indexOf('220.42') === -1, r.cited.join());
 }
 {
   const lighting = loadWs.lightingDemand220_42(10000, 'dwelling');
@@ -103,6 +103,33 @@ console.log('\n--- Load worksheet: 220.42 lighting demand ---');
   });
   ok('commercial "all others" lighting stays 100%', Math.abs(r.demandVA - 5000) < 0.01, String(r.demandVA));
   ok('spare adder is applied to feeder', Math.abs(r.demandWithSpareVA - 5500) < 0.01, String(r.demandWithSpareVA));
+}
+
+{
+  /* 2020 dropped the hospital row and raised the hotel steps from 50/40/30 to 60/50/35. */
+  const near = (a, b) => Math.abs(a - b) < 0.01;
+  ok('hospital lighting is 100%', near(loadWs.lightingDemand220_42(80000, 'hospital').demandVA, 80000));
+  ok('hotel lighting is 60 / 50 / 35%', near(loadWs.lightingDemand220_42(120000, 'hotel').demandVA, 12000 + 40000 + 7000));
+  const sheet = (rows, method) => loadWs.computeSheet({ method: method || 'commercial', occupancy: 'other', voltage: 480, system: '3ph', sparePct: 0,
+    rows: rows.map((r, i) => Object.assign({ id: 'r' + i, description: '', qty: 1, unit: 'VA', phase: '3ph', dfOverride: '' }, r)) });
+  const recep = sheet([{ type: 'receptacle', qty: 100, value: 180 }]);
+  ok('220.47: receptacles over 10 kVA take 50%', near(recep.demandVA, 14000), String(recep.demandVA));
+  ok('the row shows the same demand', near(recep.rows[0].demandVA, 14000), String(recep.rows[0].demandVA));
+  const motors = sheet([{ type: 'motor', qty: 2, value: 10000 }, { type: 'motor', value: 4000 }]);
+  ok('430.24: 25% of the largest motor is added once', near(motors.demandVA, 24000 + 2500), String(motors.demandVA));
+  ok('the rows add up to the total', near(motors.rows.reduce((s, r) => s + r.demandVA, 0), 26500));
+  const mixed = sheet([{ type: 'receptacle', qty: 100, value: 180 }, { type: 'motor', value: 10000 }, { type: 'other', value: 1000, dfOverride: 50 }]);
+  ok('an override on one row leaves the others alone', near(mixed.demandVA, 14000 + 12500 + 500), String(mixed.demandVA));
+  const home = sheet([{ type: 'motor', value: 1000 }], 'dwelling');
+  ok('a dwelling adds it too', near(home.demandVA, 1250), String(home.demandVA));
+  ok('220.42(A) unit loads', JSON.stringify(loadWs.UNIT_LOADS) === JSON.stringify({ industrial: 2.2, office: 1.3, warehouse: 1.2, retail: 1.9, school: 1.5, hospital: 1.6 }), JSON.stringify(loadWs.UNIT_LOADS));
+  const app = fs.readFileSync(path.join(__dirname, '..', 'public/toolbox/js/app.js'), 'utf8');
+  const page = fs.readFileSync(path.join(__dirname, '..', 'public/toolbox/classic/index.html'), 'utf8');
+  Object.keys(loadWs.UNIT_LOADS || {}).forEach((id) => {
+    const rate = loadWs.UNIT_LOADS[id];
+    ok(id + ' has one rate everywhere', new RegExp(id + ':\\s+' + rate + '0?,?\\n').test(app) && new RegExp('value="' + id + '">[^<]*\\(' + rate + ' VA').test(page));
+  });
+  ok('the 125% in the unit loads is not applied twice', !/designAmps = serviceAmps \* 1\.25/.test(app));
 }
 
 console.log('\n--- Wire colors: high-leg is CODE; UL 508A yellow interlock ---');

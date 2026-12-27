@@ -255,7 +255,7 @@ final class AmpacityDeratingTests: XCTestCase {
 
     func testAmbientOutsideDomainIsRejected() {
         XCTAssertThrowsError(try WireAmpacity.evaluate(AmpacityDeratingInput(
-            size: "3", material: .copper, insulation: .c75, ambientC: 5
+            size: "3", material: .copper, insulation: .c75, ambientC: -90
         )))
         XCTAssertThrowsError(try WireAmpacity.evaluate(AmpacityDeratingInput(
             size: "3", material: .copper, insulation: .c75, ambientC: 71

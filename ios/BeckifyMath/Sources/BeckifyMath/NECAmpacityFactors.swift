@@ -17,13 +17,13 @@ public enum ConductorTempColumn: Int, Codable, CaseIterable, Sendable, Hashable 
     }
 }
 
-/// NEC Table 310.15(B)(1) ambient correction and 310.15(C)(1) CCC adjustment.
+/// NEC Table 310.15(B)(1)(1) ambient correction and 310.15(C)(1) CCC adjustment.
 ///
 /// Factors apply to the conductor's own insulation column; usable ampacity is
 /// then capped by the termination column per 110.14(C).
 public enum NECAmpacityFactors {
     public static let ambientCitation = CodeCitation(
-        articleOrTable: "Table 310.15(B)(1)",
+        articleOrTable: "Table 310.15(B)(1)(1)",
         units: "factor",
         sourceDescription: "Ambient temperature correction based on 30 °C Table 310.16"
     )
@@ -46,9 +46,8 @@ public enum NECAmpacityFactors {
         sourceDescription: "Conductor ampacity limited by equipment termination temperature rating"
     )
 
-    /// Lowest ambient accepted for Table 310.15(B)(1) lookup in this tool (°C).
-    /// Rows start at the ≤25 °C band; colder than 10 °C is outside the modeled domain.
-    public static let ambientDomainMinimumC: Double = 10
+    /// Lowest ambient accepted (°C). The table's coldest row is "10 or less", so this only catches typing mistakes.
+    public static let ambientDomainMinimumC: Double = -60
 
     /// Inclusive upper ambient (°C) for each insulation column.
     public static func ambientDomainMaximumC(insulation: ConductorTempColumn) -> Double {
@@ -64,7 +63,7 @@ public enum NECAmpacityFactors {
         let maxC = ambientDomainMaximumC(insulation: insulation)
         guard ambientC + 1e-9 >= ambientDomainMinimumC, ambientC <= maxC + 1e-9 else {
             throw CalcError.outOfRange(
-                "Ambient \(FormatTrace.number(ambientC, digits: 0)) °C is outside the Table 310.15(B)(1) domain modeled here for \(insulation.displayName) (\(FormatTrace.number(ambientDomainMinimumC, digits: 0))–\(FormatTrace.number(maxC, digits: 0)) °C)."
+                "Ambient \(FormatTrace.number(ambientC, digits: 0)) °C is outside Table 310.15(B)(1)(1) for \(insulation.displayName) insulation, which stops at \(FormatTrace.number(maxC, digits: 0)) °C."
             )
         }
     }
@@ -75,15 +74,15 @@ public enum NECAmpacityFactors {
         let table: [(Double, Double)]
         switch insulation {
         case .c60:
-            table = [(25, 1.08), (30, 1.0), (35, 0.91), (40, 0.82), (45, 0.71), (50, 0.58), (55, 0.41)]
+            table = [(10, 1.29), (15, 1.22), (20, 1.15), (25, 1.08), (30, 1.0), (35, 0.91), (40, 0.82), (45, 0.71), (50, 0.58), (55, 0.41)]
         case .c75:
             table = [
-                (25, 1.05), (30, 1.0), (35, 0.94), (40, 0.88), (45, 0.82), (50, 0.75),
+                (10, 1.20), (15, 1.15), (20, 1.11), (25, 1.05), (30, 1.0), (35, 0.94), (40, 0.88), (45, 0.82), (50, 0.75),
                 (55, 0.67), (60, 0.58), (65, 0.47), (70, 0.33),
             ]
         case .c90:
             table = [
-                (25, 1.04), (30, 1.0), (35, 0.96), (40, 0.91), (45, 0.87), (50, 0.82),
+                (10, 1.15), (15, 1.12), (20, 1.08), (25, 1.04), (30, 1.0), (35, 0.96), (40, 0.91), (45, 0.87), (50, 0.82),
                 (55, 0.76), (60, 0.71), (65, 0.65), (70, 0.58), (75, 0.50), (80, 0.41), (85, 0.29),
             ]
         }

@@ -384,7 +384,8 @@ enum Format {
     static func dollars(_ value: Double) -> String {
         guard value.isFinite else { return "—" }
         let formatter = NumberFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
+        // Not en_US_POSIX: its currency pattern is "$ 4850", with a space and no comma.
+        formatter.locale = Locale(identifier: "en_US")
         formatter.numberStyle = .currency
         formatter.currencyCode = "USD"
         formatter.maximumFractionDigits = value >= 100 ? 0 : 2

@@ -904,11 +904,11 @@ public enum SpanishTranslatorAPI {
     }
 
     public static let disclaimer =
-        "Speech stays on this device for recognition. English → Spanish is the default. Beckify AI offers Clean or Jobsite wording via api.beckify.com. Pick who you are talking with — Bodie Hale, Tito Solano, Junie Pell, Pearl, or Sloane Merritt — and that person rewrites the line into their own wording while the meaning stays. Their 16-bit sprite stays on screen, swapping idle and talk frames while audio plays. Hey! is a short attention call on English → Spanish only. If translate is unreachable, the app falls back to on-device Apple Translation on iOS 18+ in the same direction. Translation text uploads only when the Beckify path runs. Loud playback sends the short line to api.beckify.com/api/speak with that person's voice (model eleven_v3). Apple AVSpeech is the fallback if cloud TTS fails. Copy Audio and Share Audio use that clip. Free to use. Not a certified interpreter."
+        "Speech is recognized on this device. If you allow online translation, the words you translate go to api.beckify.com, which uses OpenAI to put them in the words of the person you picked and ElevenLabs to say the line in that person's voice. If you don't allow it, or the service is out of reach, Apple Translation (iOS 18 or later) and the phone's own voice take over. Hey! is a short attention call, English → Spanish only. Not a certified interpreter."
 
     /// Auto-detect addendum for the privacy / help copy.
     public static let autoDisclaimer =
-        "Auto-detect hears English, Spanish, or Canadian French. In Auto-detect, the mic records a short clip that is sent to api.beckify.com to be transcribed, then discarded without saving. Typed text works offline with on-device language detection."
+        "Auto-detect hears English, Spanish, or Canadian French. In Auto-detect, the mic records a short clip. With online translation allowed, it goes to api.beckify.com, which uses OpenAI to write it out, and is then discarded without saving. Otherwise this phone writes it out. Typed text works offline with on-device language detection."
 
     public static func disclaimer(direction: SpanishTranslateDirection) -> String {
         direction.isAuto ? disclaimer + " " + autoDisclaimer : disclaimer
@@ -989,6 +989,10 @@ public enum SpanishTranslatorAPI {
         return clamped.isEmpty ? nil : clamped
     }
 
+    /// The address typed in Advanced is a web page, not a translation server.
+    static let wrongServerMessage =
+        "The server address in Advanced can’t do this. Clear it to use Beckify’s own server."
+
     public static func formatTranscribeError(
         status: Int,
         message: String?,
@@ -1001,18 +1005,16 @@ public enum SpanishTranslatorAPI {
         if status == 422 {
             return trimmed.isEmpty ? "No speech was heard in the recording. Try again." : trimmed
         }
+        if status == 503 { return "Voice transcription isn’t available right now (code 503). Type the line instead." }
         if !trimmed.isEmpty { return trimmed }
         if status == 413 { return "That recording was too long. Try a shorter line." }
         if status == 415 { return "The recording format wasn’t accepted. Try again." }
         if status == 429 { return "Too many recordings right now. Wait a moment and try again." }
         if status == 404 || status == 405 {
-            return "Voice transcription is not on this API host yet (HTTP \(status)). Type the line instead."
+            return "Voice transcription isn’t available right now (code \(status)). Type the line instead."
         }
-        if status == 503 { return "The Beckify transcription service is missing a provider key (HTTP 503)." }
-        if BeckifyVisionAPI.hostIsGitHubPages(endpoint) {
-            return "GitHub Pages cannot accept transcription POSTs. Use https://api.beckify.com."
-        }
-        return "Voice transcription is unavailable (HTTP \(status)). Type the line instead."
+        if BeckifyVisionAPI.hostIsGitHubPages(endpoint) { return wrongServerMessage }
+        return "Voice transcription isn’t available right now (code \(status)). Type the line instead."
     }
 
     public static func defaultSpeakURL() -> URL? {
@@ -1137,23 +1139,14 @@ public enum SpanishTranslatorAPI {
         let trimmed = (message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if status == 0 {
             return trimmed.isEmpty
-                ? "Could not reach the Beckify speak API. Falling back to Apple TTS."
+                ? "Couldn’t reach Beckify for the voice. Check the connection and try again."
                 : trimmed
         }
+        if status == 503 { return "The online voice isn’t available right now (code 503)." }
         if !trimmed.isEmpty { return trimmed }
-        if status == 404 || status == 405 {
-            return "Speak is not on this API host yet (HTTP \(status)). Redeploy api.beckify.com, or Apple TTS will play."
-        }
-        if status == 429 {
-            return "Too many speak requests right now. Using Apple TTS this time."
-        }
-        if status == 503 {
-            return "The Beckify speak API is missing a provider key (HTTP 503)."
-        }
-        if BeckifyVisionAPI.hostIsGitHubPages(endpoint) {
-            return "GitHub Pages cannot accept speak POSTs. Use https://api.beckify.com."
-        }
-        return "The Beckify speak API is unavailable (HTTP \(status))."
+        if status == 429 { return "Too many spoken lines right now. Wait a moment and try again." }
+        if BeckifyVisionAPI.hostIsGitHubPages(endpoint) { return wrongServerMessage }
+        return "The online voice isn’t available right now (code \(status))."
     }
 
     /// Token only for a custom HTTPS endpoint; the default Beckify API gets none.
@@ -1373,7 +1366,7 @@ public enum SpanishTranslatorAPI {
 
     public static func onDeviceUnavailableMessage(apiError: String?) -> String {
         let api = (apiError ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let need = "On-device Apple Translation needs \(onDeviceTranslationMinimumOS) or later (or languages are not installed). English stays on screen for retry."
+        let need = "Apple’s own translation needs \(onDeviceTranslationMinimumOS) or later. Your words are still here to try again."
         if api.isEmpty { return need }
         return "\(api) \(need)"
     }
@@ -1383,13 +1376,13 @@ public enum SpanishTranslatorAPI {
         let device = (onDeviceError ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         switch (api.isEmpty, device.isEmpty) {
         case (false, false):
-            return "Beckify AI: \(api) On-device: \(device)"
+            return "\(api) The on-device translation didn’t work either: \(device)"
         case (false, true):
             return api
         case (true, false):
             return "On-device translation failed: \(device)"
         case (true, true):
-            return "Translation failed. Check the network or install English ↔ Spanish in Apple Translate, then try again."
+            return "Translation failed. Check the connection, or download the languages in Apple’s Translate app, then try again."
         }
     }
 
@@ -1446,23 +1439,14 @@ public enum SpanishTranslatorAPI {
         let trimmed = (message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if status == 0 {
             return trimmed.isEmpty
-                ? "Could not reach the Beckify translate API. Check the network, then try again."
+                ? "Couldn’t reach Beckify to translate. Check the connection and try again."
                 : trimmed
         }
+        if status == 503 { return "Online translation isn’t available right now (code 503)." }
         if !trimmed.isEmpty { return trimmed }
-        if status == 404 || status == 405 {
-            return "Translate is not on this API host yet (HTTP \(status)). Use https://api.beckify.com after a Vercel redeploy, or enter a custom HTTPS translate URL."
-        }
-        if status == 429 {
-            return "Too many translations right now. Wait a moment and try again."
-        }
-        if status == 503 {
-            return "The Beckify translate API is missing a provider key (HTTP 503)."
-        }
-        if BeckifyVisionAPI.hostIsGitHubPages(endpoint) {
-            return "GitHub Pages cannot accept translate POSTs. Use https://api.beckify.com."
-        }
-        return "The Beckify translate API is unavailable (HTTP \(status))."
+        if status == 429 { return "Too many translations right now. Wait a moment and try again." }
+        if BeckifyVisionAPI.hostIsGitHubPages(endpoint) { return wrongServerMessage }
+        return "Online translation isn’t available right now (code \(status))."
     }
 
     // MARK: - Voice locale ranking (Florida / Cuban jobsite TTS)

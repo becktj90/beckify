@@ -232,9 +232,11 @@ public enum ReferenceLibrary {
                 ReferenceEntry(
                     code: "kVA",
                     title: "Standard transformer sizes",
-                    detail: NECTables.standardTransformerKVA
-                        .map { $0 == $0.rounded() ? String(Int($0)) : String($0) }
-                        .joined(separator: ", ") + " kVA"
+                    detail: [(false, "Single-phase"), (true, "Three-phase")].map { threePhase, name in
+                        name + ": " + NECTables.standardTransformerKVA(threePhase: threePhase)
+                            .map { $0 == $0.rounded() ? String(Int($0)) : String($0) }
+                            .joined(separator: ", ") + " kVA"
+                    }.joined(separator: ". ")
                 ),
                 ReferenceEntry(
                     code: "AWG",

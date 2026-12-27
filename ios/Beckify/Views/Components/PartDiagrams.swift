@@ -236,9 +236,11 @@ struct PartPinoutDiagram: View {
 
     private func numberBadge(_ context: GraphicsContext, _ number: Int, at point: CGPoint, tint: Color) {
         let rect = CGRect(x: point.x - 8, y: point.y - 8, width: 16, height: 16)
-        context.fill(Path(ellipseIn: rect), with: .color(tint.opacity(0.2)))
+        // Some badges sit on the black chip and some on the card, so the badge brings its own background.
+        context.fill(Path(ellipseIn: rect), with: .color(Color(white: 0.94)))
+        context.stroke(Path(ellipseIn: rect), with: .color(tint), lineWidth: 1.5)
         context.draw(
-            Text("\(number)").font(.system(size: 10, weight: .bold, design: .rounded)).foregroundColor(Theme.foreground),
+            Text("\(number)").font(.system(size: 10, weight: .bold, design: .rounded)).foregroundColor(Color(white: 0.1)),
             at: point,
             anchor: .center
         )
@@ -650,12 +652,12 @@ struct InstrumentationAmpSchematic: View {
         Sch.resistor(c, from: CGPoint(x: 124, y: fbTopY), to: CGPoint(x: 76, y: fbTopY))
         Sch.wire(c, [CGPoint(x: 76, y: fbTopY), CGPoint(x: 62, y: fbTopY), CGPoint(x: 62, y: a1.minus.y)])
         Sch.dot(c, CGPoint(x: 62, y: a1.minus.y))
-        Sch.text(c, rLabel, CGPoint(x: 100, y: fbTopY + 14), size: 10.5, color: Theme.good)
+        // One label between the two equal resistors. Two would print over each other.
+        Sch.text(c, "\(rLabel) each", CGPoint(x: 100, y: (fbTopY + fbBottomY) / 2), size: 10.5, color: Theme.good)
         Sch.wire(c, [a2.out, CGPoint(x: 140, y: a2.out.y), CGPoint(x: 140, y: fbBottomY), CGPoint(x: 124, y: fbBottomY)])
         Sch.resistor(c, from: CGPoint(x: 124, y: fbBottomY), to: CGPoint(x: 76, y: fbBottomY))
         Sch.wire(c, [CGPoint(x: 76, y: fbBottomY), CGPoint(x: 62, y: fbBottomY), CGPoint(x: 62, y: a2.minus.y)])
         Sch.dot(c, CGPoint(x: 62, y: a2.minus.y))
-        Sch.text(c, rLabel, CGPoint(x: 100, y: fbBottomY - 14), size: 10.5, color: Theme.good)
         Sch.dot(c, CGPoint(x: 140, y: a1.out.y))
         Sch.dot(c, CGPoint(x: 140, y: a2.out.y))
 
@@ -711,9 +713,9 @@ struct RegulatorSchematic: View {
         DiagramCard(title: "Regulator schematic", accessibilitySummary: summary, exportName: "regulator-schematic") {
             VStack(alignment: .leading, spacing: 6) {
                 Canvas { context, size in
-                    draw(Sch.fit(context, size: size, base: CGSize(width: 330, height: 190)))
+                    draw(Sch.fit(context, size: size, base: CGSize(width: 350, height: 190)))
                 }
-                .aspectRatio(330.0 / 190.0, contentMode: .fit)
+                .aspectRatio(350.0 / 190.0, contentMode: .fit)
                 .frame(maxWidth: .infinity)
                 if let detail {
                     Text(detail)
@@ -752,15 +754,15 @@ struct RegulatorSchematic: View {
 
         // Output side.
         let outNode = CGPoint(x: 226, y: 58)
-        Sch.wire(c, [outPin, CGPoint(x: 316, y: 58)])
+        Sch.wire(c, [outPin, CGPoint(x: 336, y: 58)])
         Sch.dot(c, outNode)
-        Sch.terminal(c, CGPoint(x: 316, y: 58))
-        Sch.text(c, "Vout", CGPoint(x: 316, y: 44), size: 11)
-        Sch.text(c, vout, CGPoint(x: 316, y: 74), size: 10, weight: .medium, color: Theme.good)
-        Sch.dot(c, CGPoint(x: 276, y: 58))
-        Sch.capacitor(c, from: CGPoint(x: 276, y: 58), to: CGPoint(x: 276, y: 112))
-        Sch.ground(c, at: CGPoint(x: 276, y: 112))
-        Sch.text(c, "Cout", CGPoint(x: 286, y: 100), anchor: .leading, size: 10, color: Theme.good)
+        Sch.terminal(c, CGPoint(x: 336, y: 58))
+        Sch.text(c, "Vout", CGPoint(x: 330, y: 44), size: 11)
+        Sch.text(c, vout, CGPoint(x: 330, y: 74), size: 10, weight: .medium, color: Theme.good)
+        Sch.dot(c, CGPoint(x: 296, y: 58))
+        Sch.capacitor(c, from: CGPoint(x: 296, y: 58), to: CGPoint(x: 296, y: 112))
+        Sch.ground(c, at: CGPoint(x: 296, y: 112))
+        Sch.text(c, "Cout", CGPoint(x: 306, y: 100), anchor: .leading, size: 10, color: Theme.good)
 
         // Divider: R1 from OUT to ADJ, R2 from ADJ to ground.
         let adjNode = CGPoint(x: adjPin.x, y: 122)

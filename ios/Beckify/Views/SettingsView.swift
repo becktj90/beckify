@@ -107,6 +107,14 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    CrewTalkOnlineToggle()
+                } header: {
+                    Text("Crew Talk")
+                } footer: {
+                    Text(CrewTalkOnlineConsent.switchHelp)
+                }
+
+                Section {
                     Link("Privacy Policy", destination: URL(string: "https://beckify.com/privacy")!)
                         .accessibilityHint("Opens the privacy policy in your browser")
                         .accessibilityIdentifier("privacyPolicyLink")

@@ -12,6 +12,8 @@ struct CableLadderView: View {
         var od: String
         var weight: String
         var role: String
+        /// Optional, so rows saved before this field still open.
+        var largeConductors: Bool?
 
         static func phase(_ role: CableLadderCableRole, qty: String = "3") -> CableRow {
             CableRow(
@@ -63,7 +65,7 @@ struct CableLadderView: View {
 
     private var inputFingerprint: String {
         let cables = rows.map {
-            "\($0.qty):\($0.entry):\($0.size):\($0.insulation):\($0.material):\($0.od):\($0.weight):\($0.role)"
+            "\($0.qty):\($0.entry):\($0.size):\($0.insulation):\($0.material):\($0.od):\($0.weight):\($0.role):\($0.largeConductors == true)"
         }.joined(separator: ",")
         return "\(trayType)|\(cover)|\(contents)|\(width)|\(depth)|\(rung)|\(length)|\(rail)|\(environment)|\(orientation)|\(span)|\(ambient)|\(shielded)|\(divider)|\(exposedRun)|\(flexibleDrop)|\(tintByRole)|\(colorSystem)|\(cables)"
     }
@@ -189,6 +191,12 @@ struct CableLadderView: View {
             } else {
                 NumberField(title: "Overall diameter", unit: "in", text: row.od, fieldID: "od-\(row.wrappedValue.id.uuidString)", onSubmit: calculate)
                 NumberField(title: "Weight", unit: "lb/kft", text: row.weight, optional: true, fieldID: "lb-\(row.wrappedValue.id.uuidString)", onSubmit: calculate)
+                if contents == .multiconductorMixed {
+                    Toggle("Conductors 4/0 or larger", isOn: Binding(
+                        get: { row.wrappedValue.largeConductors ?? false },
+                        set: { row.wrappedValue.largeConductors = $0 }
+                    ))
+                }
             }
             if rows.count > 1 {
                 Button(role: .destructive) {
@@ -320,7 +328,9 @@ struct CableLadderView: View {
                 let material = ConductorMaterial(rawValue: row.material) ?? .copper
                 sizing = .table5(size: row.size, insulation: insulation, material: material)
             }
-            cables.append(CableLadderCableInput(count: count, sizing: sizing, role: role))
+            cables.append(CableLadderCableInput(
+                count: count, sizing: sizing, role: role, conductors4OughtOrLarger: row.largeConductors ?? false
+            ))
         }
         return CableLadderInput(
             trayType: trayType,

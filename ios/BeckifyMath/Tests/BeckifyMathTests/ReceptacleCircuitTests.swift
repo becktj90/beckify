@@ -38,7 +38,7 @@ final class ReceptacleCircuitTests: XCTestCase {
         let r = try ReceptacleCircuit.solve(ReceptacleCircuitInput(occupancy: .dwelling))
         XCTAssertEqual(r.dwellingGuidance, 8...10)
         XCTAssertEqual(r.headlineCount, 10)
-        XCTAssertTrue(r.notes.contains { $0.contains("220.14(J)") })
+        XCTAssertTrue(r.notes.contains { $0.contains("220.41") })
         XCTAssertTrue(r.notes.contains { $0.contains("210.11(C)") })
         XCTAssertEqual(ReceptacleCircuit.dwellingGuidance(breakerAmps: 15, volts: 120), 6...8)
     }

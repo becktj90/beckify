@@ -45,7 +45,7 @@ final class CoupledVibrationModel: ObservableObject {
             if self.samples.count > 160 { self.samples.removeFirst(self.samples.count - 160) }
             self.trace = MagSweepMath.appendTrace(self.trace, sample: g, limit: 80)
             self.hasReading = true
-            self.status = "CoreMotion user acceleration · relative spectrum"
+            self.status = "Phone acceleration · relative spectrum"
             self.refreshSpectrumIfDue()
         }
     }
@@ -120,7 +120,7 @@ struct CoupledVibrationView: View {
             toolID: .coupledVibration,
             stickyAnswer: sticky,
             copyText: copyText,
-            disclaimer: .sensor(extra: CoupledVibrationMath.honestLimit + " Distinct from g-Force Snapshot.")
+            disclaimer: .sensor(extra: "g-Force Snapshot is the separate single-reading tool.")
         ) {
             ShowWorkCard(
                 toolID: .coupledVibration,

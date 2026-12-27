@@ -139,7 +139,7 @@ struct PhasorImpedanceView: View {
 
     private var sumStation: some View {
         VStack(alignment: .leading, spacing: Theme.Space.md) {
-            Text("Quick sum of two or three phasors. The balanced three-phase set is one tap away.")
+            Text("Adds two or three phasors. The balanced three-phase set is one tap away.")
                 .font(.subheadline)
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -378,7 +378,7 @@ struct PhasorImpedanceView: View {
         case .phasor: return (try? phasorResult.get())?.forms.polar
         case .elements: return (try? elementResult.get())?.law
         case .impedance: return (try? impedanceResult.get())?.headline
-        // Quick sum publishes its own sticky and save. The parent note stays empty.
+        // Add Phasors publishes its own sticky and save. The parent note stays empty.
         case .sum: return nil
         }
     }

@@ -148,22 +148,24 @@ public enum SolenoidDesign {
         return mu0 * mur * Double(n * n) * area / length
     }
 
-    /// Single air-gap plunger force estimate F ≈ (N·I)² μ₀ A / (2 g²).
+    /// Flux density where iron stops helping. Past this the pull no longer grows as 1/g².
+    static let saturationTesla = 1.8
+
+    /// Single air-gap plunger force estimate F ≈ (N·I)² μ₀ A / (2 g²), for an iron plunger and frame.
+    /// The gap takes nearly all the ampere-turns, so the core’s µᵣ is not a factor in it.
     public static func plungerForceNewton(
         turns: Int,
         currentAmps: Double,
         meanRadiusM: Double,
-        airGapM: Double,
-        relativePermeability: Double = 1
+        airGapM: Double
     ) throws -> Double {
         let n = try parseTurns(turns)
         let i = try Positive.require(currentAmps, name: "Current")
         let radius = try Positive.require(meanRadiusM, name: "Mean radius")
         let gap = try Positive.require(airGapM, name: "Air gap")
-        let mur = try Positive.require(relativePermeability, name: "Relative permeability")
         let area = .pi * radius * radius
         let ni = Double(n) * i
-        return (ni * ni) * mu0 * mur * area / (2 * gap * gap)
+        return (ni * ni) * mu0 * area / (2 * gap * gap)
     }
 
     public static func design(
@@ -218,8 +220,7 @@ public enum SolenoidDesign {
                 turns: n,
                 currentAmps: i,
                 meanRadiusM: radius,
-                airGapM: gap,
-                relativePermeability: mur
+                airGapM: gap
             )
         }
 
@@ -244,8 +245,7 @@ public enum SolenoidDesign {
                 turns: n,
                 currentAmps: i,
                 meanRadiusM: radius,
-                airGapM: gap,
-                relativePermeability: mur
+                airGapM: gap
             ), f.isFinite else { return nil }
             return SolenoidPlotPoint(x: gap * 1000, y: f)
         }
@@ -275,6 +275,13 @@ public enum SolenoidDesign {
         }
         if bCenter > 1.8 {
             warnings.append("Center B exceeds ~1.8 T — iron would be saturated; treat air-core math only.")
+        }
+
+        if let gap = airGapM {
+            let gapField = mu0 * Double(n) * i / gap
+            if gapField > saturationTesla {
+                warnings.append("The air gap would need \(FormatTrace.number(gapField, digits: 1)) T, but iron saturates near 2 T. The real force is lower than shown.")
+            }
         }
 
         return SolenoidDesignResult(

@@ -117,7 +117,7 @@ private struct DriveMapContent: View {
         }
         .onAppear { VehiclePrompt.askOnce(model) { showingVehiclePicker = true } }
         .sheet(isPresented: $showingVehiclePicker) {
-            VehicleSelectionSheet(dashboard: model, store: vehicleStore)
+            VehicleSelectionSheet(dashboard: model, store: vehicleStore, overMap: true)
         }
         .sheet(isPresented: $showingReadings) {
             MapReadingsSheet(model: model, preferences: preferences)

@@ -48,7 +48,7 @@ struct SetupCheckView: View {
             toolID: .setupCheck,
             stickyAnswer: sticky,
             copyText: copyText,
-            disclaimer: .sensor(extra: RoomRigMath.honestLimit + " Audio is processed on this device, is not recorded, and is not uploaded. Noise Meter and Acoustic Imager share this tap.")
+            disclaimer: .sensor(extra: "Audio is processed on this device, is not recorded, and is not uploaded. Noise Meter and Acoustic Imager share this tap.")
         ) {
             ShowWorkCard(
                 toolID: .setupCheck,
@@ -490,7 +490,7 @@ struct SetupCheckView: View {
 
     private func testResultCard(_ snap: RoomRigTestSnapshot) -> some View {
         ResultCard(title: "Test · \(snap.stimulus)", copyText: testCopy(snap)) {
-            Text("\(Format.number(snap.durationSeconds, digits: 0)) s · \(listeningPurpose.title). Relative A/B only — not SPL, not a lab RTA. Score protocol not in this build.")
+            Text("\(Format.number(snap.durationSeconds, digits: 0)) s · \(listeningPurpose.title). Relative A/B only — not SPL, not a lab RTA.")
                 .font(Theme.TypeRole.help)
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -598,9 +598,6 @@ struct SetupCheckView: View {
             }
             .pickerStyle(.segmented)
             .accessibilityLabel("Listening purpose")
-            Text(listeningPurpose.scoreTargetLabel)
-                .font(Theme.TypeRole.help)
-                .foregroundStyle(Theme.copper)
             Text(listeningPurpose.targetCurveNote)
                 .font(Theme.TypeRole.help)
                 .foregroundStyle(Theme.muted)

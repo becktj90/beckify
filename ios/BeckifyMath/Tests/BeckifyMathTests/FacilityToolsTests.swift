@@ -135,16 +135,16 @@ final class MotorNameplateTests: XCTestCase {
         XCTAssertEqual(r.scpd.percent, 800)
         XCTAssertEqual(r.scpd.rawAmps, 112, accuracy: 1e-9)
         XCTAssertNil(r.scpd.nextStandardAmps)
-        XCTAssertEqual(r.scpd.displayAmpsText, "112.0 A maximum setting")
+        XCTAssertEqual(r.scpd.displayAmpsText, "112 A maximum setting")
         XCTAssertEqual(r.scpd.displayCaption, "SCPD maximum setting")
-        XCTAssertEqual(r.scpd.resultRowText, "112.0 A maximum setting")
+        XCTAssertEqual(r.scpd.resultRowText, "112 A maximum setting")
 
         let inv = try MotorNameplate.analyze(fla: 14, phases: 3, tableFullLoadAmps: 14)
         XCTAssertEqual(inv.scpd.rawAmps, 35, accuracy: 1e-9)
         XCTAssertEqual(inv.scpd.nextStandardAmps, 35)
         XCTAssertEqual(inv.scpd.displayAmpsText, "35 A")
         XCTAssertEqual(inv.scpd.displayCaption, "SCPD")
-        XCTAssertEqual(inv.scpd.resultRowText, "35.0 A → 35 A")
+        XCTAssertEqual(inv.scpd.resultRowText, "35 A")
     }
 }
 
@@ -207,7 +207,8 @@ final class NECCircuitTests: XCTestCase {
         XCTAssertEqual(r.fla, fla, accuracy: 1e-6)
         XCTAssertEqual(r.designAmps, fla * 1.25, accuracy: 1e-6)
         XCTAssertEqual(r.vdPercent, r.vdVolts / 480 * 100, accuracy: 1e-9)
-        XCTAssertGreaterThanOrEqual(r.deratedAmpacity + 1e-9, r.designAmps)
+        XCTAssertEqual(r.requiredUsableAmps, fla, accuracy: 1e-6)
+        XCTAssertGreaterThanOrEqual(r.deratedAmpacity + 1e-9, r.requiredUsableAmps)
 
         let run = try XCTUnwrap(NECCircuitRunReadout(result: r))
         XCTAssertEqual(run.verdict, .meets)
@@ -224,11 +225,11 @@ final class NECCircuitTests: XCTestCase {
         XCTAssertEqual(run.receivingLabel, DeratingStackReadout.siLabel(run.receivingVolts, unit: "V"))
         XCTAssertEqual(run.dropPercentLabel, NECCircuitRunReadout.percentLabel(r.vdPercent))
         XCTAssertEqual(run.oneWayLabel, "150 ft")
-        XCTAssertEqual(run.chipLine, "\(run.usableLabel) usable · MEETS \(run.designLabel)")
+        XCTAssertEqual(run.chipLine, "\(run.usableLabel) usable · MEETS \(run.requiredLabel)")
         XCTAssertEqual(run.announcement.hasPrefix("\(run.designLabel) design."), true)
         XCTAssertEqual(run.announcement.first?.isNumber, true)
         XCTAssertTrue(run.announcement.contains("\(run.dropVoltsLabel) drop, \(run.dropPercentLabel)."))
-        XCTAssertTrue(run.announcement.contains("\(run.usableLabel) usable, meets \(run.designLabel) required."))
+        XCTAssertTrue(run.announcement.contains("\(run.usableLabel) usable, meets \(run.requiredLabel) required."))
         XCTAssertTrue(run.announcement.contains("3% and 5% marks are informational."))
         XCTAssertFalse(run.announcement.localizedCaseInsensitiveContains("short"))
         XCTAssertFalse(run.chipLine.localizedCaseInsensitiveContains("short"))
@@ -238,6 +239,7 @@ final class NECCircuitTests: XCTestCase {
         let r = NECCircuitResult(
             fla: 100,
             designAmps: 125,
+            requiredUsableAmps: 125,
             ambientFactor: 1,
             cccFactor: 1,
             totalDerating: 1,
@@ -268,6 +270,7 @@ final class NECCircuitTests: XCTestCase {
         var r = NECCircuitResult(
             fla: 100,
             designAmps: 125,
+            requiredUsableAmps: 125,
             ambientFactor: 1,
             cccFactor: 1,
             totalDerating: 1,
