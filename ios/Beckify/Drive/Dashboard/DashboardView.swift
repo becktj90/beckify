@@ -150,7 +150,7 @@ private struct DashboardContent: View {
                 TripReviewSheet(model: model, units: preferences.units)
             }
             .sheet(isPresented: $showSettings) {
-                DashboardSettingsSheet(preferences: preferences, layout: model.layout, cabinAir: model.cabinAir)
+                DashboardSettingsSheet(preferences: preferences, layout: model.layout, cabinAir: model.cabinAir, model: model)
             }
             #if DEBUG
             .sheet(isPresented: $showInspector) {

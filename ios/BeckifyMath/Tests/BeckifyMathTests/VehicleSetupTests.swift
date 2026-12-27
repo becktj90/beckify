@@ -31,10 +31,10 @@ final class VehicleSetupTests: XCTestCase {
             RouteEfficiency.Route(id: 0, distanceMeters: 40_000, travelTime: 1_500),
             RouteEfficiency.Route(id: 1, distanceMeters: 25_000, travelTime: 1_800),
         ]
-        let insights = RouteEfficiency.compare(routes, economy: nil, battery: nil)
+        let insights = RouteEfficiency.compare(routes, economy: nil, supply: nil)
         XCTAssertEqual(insights.map(\.isFastest), [true, false])
         XCTAssertEqual(insights.map(\.isMostEfficient), [false, false])
-        XCTAssertEqual(insights.map(\.useText), [nil, nil])
+        XCTAssertEqual(insights.map { $0.useText(units: .systemDefault(measurementSystem: "us")) }, [nil, nil])
     }
 
     /// The adapter sheet can switch the car type after a model was chosen. The

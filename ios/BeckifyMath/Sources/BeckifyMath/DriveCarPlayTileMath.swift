@@ -240,6 +240,10 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
     /// its live elapsed against this. Nil falls back to build time.
     public var zeroToSixtyNow: Date?
     public var cabinAir: CabinAirGlance?
+    /// The chosen car's published combined mpg; nil when it may not be
+    /// burning fuel (electric, plug-in hybrid).
+    public var milesPerGallon: Double?
+    public var tankGallons: Double?
 
     public init(
         layout: DriveLayout,
@@ -295,7 +299,9 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
         capacityAh: Double? = nil,
         zeroToSixty: ZeroToSixtyTimer? = nil,
         zeroToSixtyNow: Date? = nil,
-        cabinAir: CabinAirGlance? = nil
+        cabinAir: CabinAirGlance? = nil,
+        milesPerGallon: Double? = nil,
+        tankGallons: Double? = nil
     ) {
         self.layout = layout
         self.socPercent = socPercent
@@ -351,6 +357,8 @@ public struct DriveCarPlayTileInputs: Equatable, Sendable {
         self.zeroToSixty = zeroToSixty
         self.zeroToSixtyNow = zeroToSixtyNow
         self.cabinAir = cabinAir
+        self.milesPerGallon = milesPerGallon
+        self.tankGallons = tankGallons
     }
 }
 
@@ -425,39 +433,43 @@ public enum DriveCarPlayTiles {
         )
         var built: [DriveCarPlayTile] = []
         for kind in DriveTilePlanner.orderedKinds(for: signals) {
-            let tile: DriveCarPlayTile
-            switch kind {
-            case .speed: tile = speed(input, units: units)
-            case .diminishingReturn: tile = diminishingReturnPhoneFirst(input, units: units)
-            case .pace: tile = pacePhoneFirst(input, units: units)
-            case .zeroToSixty: tile = zeroToSixty(input)
-            case .cabinAir: tile = cabinAir(input)
-            case .gForce: tile = gForcePhoneFirst(input)
-            case .trip: tile = tripTile(input, units: units)
-            case .heading: tile = heading(input)
-            case .grade: tile = gradePhoneFirst(input)
-            case .altitude: tile = altitude(input, units: units)
-            case .bestRangeSpeed: tile = bestRangeSpeed(input, units: units)
-            case .range: tile = range(input, units: units)
-            case .weatherRange: tile = weatherRange(input, units: units)
-            case .efficiency: tile = efficiency(input, units: units)
-            case .charge: tile = charge(input)
-            case .power: tile = power(input, units: units)
-            case .flow: tile = regenRing(input)
-            case .packTemp: tile = packTemp(input, units: units)
-            case .rpm: tile = rpm(input)
-            case .coolant: tile = coolant(input, units: units)
-            case .fuel: tile = fuel(input)
-            case .moduleVolts: tile = moduleVolts(input)
-            case .ambient: tile = ambient(input, units: units)
-            case .skill: tile = skill(input)
-            }
+            let tile = phoneFirstTile(kind, input, units: units)
             // Availability rule: a missing value drops the tile entirely.
             // A weather range with a stated reason stays, so the gauge says what is missing.
             guard tile.value != missing || (kind == .weatherRange && input.weatherRangeHint != nil) else { continue }
             built.append(tile)
         }
         return built.map { detailed($0, input, units: units) }
+    }
+
+    /// One reading as its card, "—" when there is no value.
+    static func phoneFirstTile(_ kind: DriveCarPlayTile.Kind, _ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
+        switch kind {
+        case .speed: return speed(input, units: units)
+        case .diminishingReturn: return diminishingReturnPhoneFirst(input, units: units)
+        case .pace: return pacePhoneFirst(input, units: units)
+        case .zeroToSixty: return zeroToSixty(input)
+        case .cabinAir: return cabinAir(input)
+        case .gForce: return gForcePhoneFirst(input)
+        case .trip: return tripTile(input, units: units)
+        case .heading: return heading(input)
+        case .grade: return gradePhoneFirst(input)
+        case .altitude: return altitude(input, units: units)
+        case .bestRangeSpeed: return bestRangeSpeed(input, units: units)
+        case .range: return range(input, units: units)
+        case .weatherRange: return weatherRange(input, units: units)
+        case .efficiency: return efficiency(input, units: units)
+        case .charge: return charge(input)
+        case .power: return power(input, units: units)
+        case .flow: return regenRing(input)
+        case .packTemp: return packTemp(input, units: units)
+        case .rpm: return rpm(input)
+        case .coolant: return coolant(input, units: units)
+        case .fuel: return fuel(input, units: units)
+        case .moduleVolts: return moduleVolts(input)
+        case .ambient: return ambient(input, units: units)
+        case .skill: return skill(input)
+        }
     }
 
     /// Minutes saved per 100 units by going +10 faster, in display units.
@@ -714,7 +726,7 @@ public enum DriveCarPlayTiles {
                 diminishingReturn(input, units: units),
                 rpm(input),
                 coolant(input, units: units),
-                fuel(input),
+                fuel(input, units: units),
                 moduleVolts(input),
                 ambient(input, units: units),
                 skill(input),
@@ -1038,12 +1050,13 @@ public enum DriveCarPlayTiles {
         )
     }
 
-    static func fuel(_ input: DriveCarPlayTileInputs) -> DriveCarPlayTile {
+    static func fuel(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
         guard let percent = finite(input.fuelPercent) else {
             return notRead(.fuel, title: "Fuel", symbol: "fuelpump.fill")
         }
         return DriveCarPlayTile(
-            kind: .fuel, title: "Fuel", value: String(format: "%.0f", percent), unit: "%", note: "In the tank",
+            kind: .fuel, title: "Fuel", value: String(format: "%.0f", percent), unit: "%",
+            note: FuelFigures.left(input, units).map { "\($0) est." } ?? "In the tank",
             gauge: .bar(fraction: clamp(percent / 100)), tone: .accent, symbol: "fuelpump.fill", isEstimate: false
         )
     }
@@ -1159,7 +1172,13 @@ public enum DriveCarPlayTiles {
         case .packTemp: return [motor, outside, charge]
         case .rpm: return [speedNow, coolant, volts]
         case .coolant: return [outside, rpm, volts]
-        case .fuel: return [trip, avg, top]
+        case .fuel:
+            let figures = [
+                FuelFigures.left(input, units).map { R(label: "LEFT", value: $0) },
+                FuelFigures.used(input, units).map { R(label: "USED", value: $0) },
+                FuelFigures.economy(input, units).map { R(label: "ECONOMY", value: $0) },
+            ].compactMap { $0 }
+            return Array((figures + [trip, avg, top]).prefix(3))
         case .moduleVolts: return [speedNow, outside, trip]
         case .ambient: return [speedNow, volts, trip]
         case .skill:
@@ -1435,12 +1454,18 @@ public enum DriveCarPlayReadings {
             var car = [row(T.speed(input, units: units))]
             if input.layout == .powertrain {
                 car += [
-                    row(T.rpm(input)), row(T.coolant(input, units: units)), row(T.fuel(input)),
+                    row(T.rpm(input)), row(T.coolant(input, units: units)), row(T.fuel(input, units: units)),
                     load, throttle,
                 ]
             }
             // From the fuel level and the chosen car's tank and mpg.
             if input.rangeMiles != nil { car.append(row(T.range(input, units: units))) }
+            if let used = FuelFigures.used(input, units) {
+                car.append(extra("Fuel used", used, "This trip, est.", "fuelpump"))
+            }
+            if let economy = FuelFigures.economy(input, units) {
+                car.append(extra("Economy", economy, "Published combined", "leaf.fill"))
+            }
             car += [volts, outside]
             return [
                 DriveCarPlayReadingSection(header: "Car", rows: car),

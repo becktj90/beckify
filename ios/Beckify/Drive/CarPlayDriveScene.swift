@@ -483,7 +483,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             recents: map.recents,
             routes: Self.canSendRoute ? map.carPlayRoutes : [],
             progress: map.progressText(units: .region),
-            car: DashboardModel.shared.sensors.coordinate.map { NavCoordinate(latitude: $0.latitude, longitude: $0.longitude) }
+            car: DashboardModel.shared.sensors.coordinate.map { NavCoordinate(latitude: $0.latitude, longitude: $0.longitude) },
+            note: map.carPlayNote
         )
     }
 
@@ -863,7 +864,9 @@ enum CarPlayCopySource {
             // the same pairing the phone card renders.
             zeroToSixty: model.insights.zeroToSixty,
             zeroToSixtyNow: model.now,
-            cabinAir: model.cabinAir.glance(now: model.now)
+            cabinAir: model.cabinAir.glance(now: model.now),
+            milesPerGallon: model.drivingMPG,
+            tankGallons: model.tankGallons
         )
     }
 }

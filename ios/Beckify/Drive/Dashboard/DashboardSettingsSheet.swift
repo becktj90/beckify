@@ -6,6 +6,7 @@ struct DashboardSettingsSheet: View {
     @ObservedObject var preferences: DashboardPreferences
     let layout: DriveLayout
     let cabinAir: CabinAirService
+    @ObservedObject var model: DashboardModel
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -39,6 +40,17 @@ struct DashboardSettingsSheet: View {
                     Text("Units")
                 } footer: {
                     Text("Distance, altitude, and pressure follow the speed unit.")
+                }
+
+                Section {
+                    LabeledContent("Electricity, per kWh") { priceField($preferences.electricityPrice) }
+                    LabeledContent(preferences.units.speed == .mph ? "Fuel, per gallon" : "Fuel, per liter") {
+                        priceField($preferences.fuelPrice)
+                    }
+                } header: {
+                    Text("Trip cost")
+                } footer: {
+                    Text("Enter what you pay to see what each route costs. Charging losses and tolls are not included.")
                 }
 
                 Section("Appearance") {
@@ -81,6 +93,17 @@ struct DashboardSettingsSheet: View {
                 }
 
                 Section {
+                    Text(model.learnedSummary ?? "Nothing learned for this car yet")
+                        .foregroundStyle(DriveTheme.muted)
+                    Button("Forget What Drive Learned", role: .destructive) { model.forgetLearnedEconomy() }
+                        .disabled(model.learned.isEmpty)
+                } header: {
+                    Text("Route estimates")
+                } footer: {
+                    Text("With an adapter, Drive compares what each car uses with its published figure and tunes route estimates to match. It keeps running totals on this iPhone, not places or trips. Figures you typed are never changed.")
+                }
+
+                Section {
                     Button("Reset Card Layout", role: .destructive) {
                         preferences.layout.reset()
                     }
@@ -107,5 +130,12 @@ struct DashboardSettingsSheet: View {
             get: { !preferences.layout.isHidden(card) },
             set: { preferences.layout.setHidden(card, !$0) }
         )
+    }
+
+    private func priceField(_ text: Binding<String>) -> some View {
+        TextField("Not set", text: text)
+            .keyboardType(.decimalPad)
+            .multilineTextAlignment(.trailing)
+            .monospacedDigit()
     }
 }
