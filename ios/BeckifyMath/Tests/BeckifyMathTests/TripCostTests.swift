@@ -12,7 +12,10 @@ final class TripCostTests: XCTestCase {
     func testAPriceIsReadHoweverItIsTyped() {
         XCTAssertEqual(EnergyPrices.parse("0.15"), 0.15)
         XCTAssertEqual(EnergyPrices.parse(" 0,15 "), 0.15)
-        for bad in ["", "abc", "-1", "0", "nan", "inf", "1001"] {
+        // Rupiah, won and dong prices run to thousands.
+        XCTAssertEqual(EnergyPrices.parse("1500"), 1_500)
+        XCTAssertEqual(EnergyPrices.parse("24500"), 24_500)
+        for bad in ["", "abc", "-1", "0", "nan", "inf", "1e300"] {
             XCTAssertNil(EnergyPrices.parse(bad), bad)
         }
     }

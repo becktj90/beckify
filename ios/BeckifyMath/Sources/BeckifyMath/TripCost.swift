@@ -11,11 +11,11 @@ public struct EnergyPrices: Equatable, Sendable {
         self.perFuelUnit = perFuelUnit
     }
 
-    /// Takes a decimal comma. The ceiling only stops slips; some currencies
-    /// have prices in the hundreds.
+    /// Takes a decimal comma. The ceiling only keeps nonsense out of the sums:
+    /// some currencies have prices in the tens of thousands.
     public static func parse(_ text: String) -> Double? {
         let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
-        return Double(cleaned).flatMap { $0 > 0 && $0 <= 1_000 ? $0 : nil }
+        return Double(cleaned).flatMap { $0 > 0 && $0 <= 1_000_000 ? $0 : nil }
     }
 }
 
