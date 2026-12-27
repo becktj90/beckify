@@ -226,6 +226,18 @@ public enum VehicleSelection: Codable, Equatable, Sendable {
         }
     }
 
+    public var tankGallons: Double? {
+        switch self {
+        case .catalog(let id): return VehicleCatalog.vehicle(id: id)?.tankGallons
+        case .custom(let vehicle): return vehicle.tankGallons
+        }
+    }
+
+    /// Published mpg, only for a car that always drives on fuel.
+    public var drivingMPG: Double? {
+        powertrain == .gasoline || powertrain == .hybrid ? mpgCombined : nil
+    }
+
     public var mpgCombined: Double? {
         switch self {
         case .catalog(let id): return VehicleCatalog.vehicle(id: id)?.mpgCombined

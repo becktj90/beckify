@@ -61,7 +61,7 @@ struct DashboardCardView: View {
         case .throttle:
             reading(.throttlePercent, title: "Throttle", symbol: "gauge.medium", kind: .percent(digits: 0), caption: "Mode 01 PID 11")
         case .fuel:
-            reading(.fuelLevelPercent, title: "Fuel level", symbol: "fuelpump.fill", kind: .percent(digits: 0), caption: "Fuel in the tank · not battery charge")
+            reading(.fuelLevelPercent, title: "Fuel level", symbol: "fuelpump.fill", kind: .percent(digits: 0), caption: fuelCaption)
         case .ambient:
             reading(.ambientC, title: "Ambient", symbol: "thermometer.sun.fill", kind: .temperature, caption: "Mode 01 PID 46")
         case .moduleVolts:
@@ -245,6 +245,12 @@ struct DashboardCardView: View {
             tint: DriveTheme.color(for: flow),
             caption: "From the sign of HV current only."
         )
+    }
+
+    private var fuelCaption: String {
+        DrivePlanning.fuelLeftText(
+            fuelPercent: model.value(.fuelLevelPercent).value, tankGallons: model.tankGallons, units: units
+        ).map { "About \($0) left, from the published tank size" } ?? "Fuel in the tank"
     }
 
     private var planningRange: some View {

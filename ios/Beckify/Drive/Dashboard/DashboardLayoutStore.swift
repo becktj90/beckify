@@ -42,6 +42,11 @@ final class DashboardPreferences: ObservableObject {
         didSet { defaults?.set(navigationVoice, forKey: Key.navigationVoice) }
     }
 
+    /// The live readings over the phone's map.
+    @Published var mapReadings = MapReadings() {
+        didSet { defaults?.set(mapReadings.saved, forKey: Key.mapReadings) }
+    }
+
     private let defaults: UserDefaults?
 
     private enum Key {
@@ -52,6 +57,7 @@ final class DashboardPreferences: ObservableObject {
         static let torque = "beckify.drive.units.torque"
         static let appearance = "beckify.drive.appearance"
         static let navigationVoice = "beckify.drive.navigationVoice"
+        static let mapReadings = "beckify.drive.mapReadings"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -66,6 +72,7 @@ final class DashboardPreferences: ObservableObject {
         )
         appearance = defaults.string(forKey: Key.appearance).flatMap(DriveAppearance.init(rawValue:)) ?? .dark
         navigationVoice = defaults.string(forKey: Key.navigationVoice) ?? NavVoiceLibrary.defaultID
+        mapReadings = MapReadings(saved: defaults.string(forKey: Key.mapReadings))
     }
 
     /// In-memory preferences for previews.

@@ -111,14 +111,15 @@ public enum CarPlayMap {
         recents: [MapDestination],
         routes: [RouteChoice],
         progress: String?,
-        car: NavCoordinate?
+        car: NavCoordinate?,
+        note: String = ""
     ) -> [Pin] {
         let others = recents.filter { place in current.map { !place.isSamePlace(as: $0) } ?? true }
         var pins = others.map { Pin(title: $0.name, subtitle: $0.address, coordinate: $0.coordinate, destination: $0, offersComparison: true) }
         if let current {
             let plain = Pin(title: current.name, subtitle: progress ?? current.address,
                             coordinate: current.coordinate, destination: current,
-                            offersComparison: progress == nil && routes.isEmpty)
+                            offersComparison: progress == nil && routes.isEmpty, note: note)
             // A route is worth offering when Apple Maps would not take it anyway.
             if progress == nil, routes.contains(where: { $0.via != nil }) {
                 func offer(_ choices: [RouteChoice]) -> [Pin] {
