@@ -211,7 +211,7 @@ final class PanelScheduleOCRTests: XCTestCase {
         XCTAssertEqual(result.lightingDemandVA, worksheet.lightingDemandVA, accuracy: 0.01)
     }
 
-    func testDwellingLightingDemandUses220_42() throws {
+    func testDwellingLightingDemandUsesTable220_45() throws {
         let circuits = [
             PanelCircuitDraft.from(PanelCircuit(circuit: "1", name: "LIGHTING", trip: "20A", poles: "1"), confidence: 0.9),
         ]

@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - NEC Articles 500–506 hazardous (classified) locations, plus an Article 490 card
+// MARK: - NEC Articles 500–506 hazardous (classified) locations, plus an Article 495 card
 //
 // 2023 NEC section numbers only, summarized in our own words. Classification is an
 // engineering judgment documented for the AHJ; this tool explains the mapping.
@@ -334,19 +334,20 @@ public enum HazLocReference {
         ]),
     ]
 
-    public static let article490: [CodeReferenceCard] = [
-        CodeReferenceCard(title: "What Article 490 is", citation: "NEC Art. 490", points: [
-            "Equipment over 1000 V nominal: medium-voltage switchgear, circuit breakers, fuses, load interrupters, and similar gear.",
+    public static let article495: [CodeReferenceCard] = [
+        CodeReferenceCard(title: "What Article 495 is", citation: "NEC Art. 495", points: [
+            "Equipment over 1000 V AC or 1500 V DC: medium-voltage switchgear, circuit breakers, fuses, load interrupters, and similar gear.",
             "It is NOT a hazardous-locations article. Classified areas are Articles 500–506.",
+            "It was Article 490 before the 2023 edition.",
         ]),
-        CodeReferenceCard(title: "Part I and II — general and specific equipment", citation: "490.2, 490.21–490.25", points: [
+        CodeReferenceCard(title: "Part I and II — general and specific equipment", citation: "495.2, 495.22–495.25, 245.21", points: [
             "Interrupting devices must be rated for the available fault current and the voltage.",
             "Isolating means and backfeed warnings protect people working downstream.",
         ]),
-        CodeReferenceCard(title: "Part III — metal-enclosed and metal-clad gear", citation: "490.30–490.48", points: [
+        CodeReferenceCard(title: "Part III — metal-enclosed and metal-clad gear", citation: "495.30–495.48", points: [
             "Guarding, interlocks, grounding provisions, and accessibility of energized parts for enclosed switchgear and substations.",
         ]),
-        CodeReferenceCard(title: "Parts IV and V — portable gear and electrode boilers", citation: "490.51–490.74", points: [
+        CodeReferenceCard(title: "Parts IV and V — portable gear and electrode boilers", citation: "495.51–495.74", points: [
             "Mobile and portable MV equipment, and electrode-type boilers.",
             "Working space and entrance rules for over 1000 V come from 110.30–110.34.",
         ]),

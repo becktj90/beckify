@@ -59,6 +59,12 @@ public enum MotorFLA {
         MotorFLARow(horsepower: "125", amps: ["115": nil, "200": 359, "208": 343, "230": 312, "460": 156, "575": 125]),
         MotorFLARow(horsepower: "150", amps: ["115": nil, "200": 414, "208": 396, "230": 360, "460": 180, "575": 144]),
         MotorFLARow(horsepower: "200", amps: ["115": nil, "200": 552, "208": 528, "230": 480, "460": 240, "575": 192]),
+        MotorFLARow(horsepower: "250", amps: ["115": nil, "200": nil, "208": nil, "230": nil, "460": 302, "575": 242]),
+        MotorFLARow(horsepower: "300", amps: ["115": nil, "200": nil, "208": nil, "230": nil, "460": 361, "575": 289]),
+        MotorFLARow(horsepower: "350", amps: ["115": nil, "200": nil, "208": nil, "230": nil, "460": 414, "575": 336]),
+        MotorFLARow(horsepower: "400", amps: ["115": nil, "200": nil, "208": nil, "230": nil, "460": 477, "575": 382]),
+        MotorFLARow(horsepower: "450", amps: ["115": nil, "200": nil, "208": nil, "230": nil, "460": 515, "575": 412]),
+        MotorFLARow(horsepower: "500", amps: ["115": nil, "200": nil, "208": nil, "230": nil, "460": 590, "575": 472]),
     ]
 
     /// Map a system voltage to the NEC table column, or nil when the voltage is not covered.

@@ -60,7 +60,7 @@ struct FlexibleCableAmpacityView: View {
                 symbolic: "Allowable = table × ambient × 400.5(A)(3)",
                 substituted: substituted,
                 meaning: "Portable cord uses Table 400.5(A)(1). Type W uses the transcribed 90°C column of Table 400.5(A)(2). A target load at or under 400 A picks the smallest listed size.",
-                citation: "NEC Table 400.5(A)(1), Table 400.5(A)(2), and Table 400.5(A)(3). Ambient correction is Table 310.15(B)(1). Not Table 310.16."
+                citation: "NEC Table 400.5(A)(1), Table 400.5(A)(2), and Table 400.5(A)(3). Ambient correction is Table 310.15(B)(1)(1). Not Table 310.16."
             )
 
             MenuField(title: "Cable family", selection: $family, options: FlexibleCableFamily.allCases) { $0.displayName }

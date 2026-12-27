@@ -70,7 +70,7 @@ public enum ToolHowItWorksCatalog {
             context: "Saved-job deep link. New work uses Power on the Field shelf.",
             bullets: [
                 "Same identities as Power; kept so old jobs still open.",
-                "HP current is an estimate. Not for 430.22 or Table 430.52 — use Tables 430.248/250 (430.6(A)(1)).",
+                "HP current is an estimate. Not for 430.22 or Table 430.52(C)(1) — use Tables 430.248/250 (430.6(A)(1)).",
                 "Locked-rotor amps come from the NEMA code letter (430.7(B)), not HP × 746.",
             ]
         ),
@@ -137,8 +137,8 @@ public enum ToolHowItWorksCatalog {
             context: "Conductor and SCPD starting point when the nameplate FLA is missing.",
             bullets: [
                 "Table FLA is for conductors and the branch SCPD (430.6(A)(1)). Overload is 430.32 on the nameplate, not 430.52.",
-                "SCPD percent is Table 430.52 of this table FLA. Conductors are 430.22 — at least 125% of table FLA.",
-                "EGC uses Table 250.122 from the device you install. A Table 430.52 breaker is often larger than 125%.",
+                "SCPD percent is Table 430.52(C)(1) of this table FLA. Conductors are 430.22 — at least 125% of table FLA.",
+                "EGC uses Table 250.122 from the device you install. A Table 430.52(C)(1) breaker is often larger than 125%.",
                 "Squirrel-cage / induction tables only — not DC, wound-rotor, or servo.",
             ]
         ),
@@ -156,10 +156,10 @@ public enum ToolHowItWorksCatalog {
             summary: "NEC Table 310.16 ampacity with a to-scale conductor cross-section, ambient/CCC derating, termination cap, and continuous load.",
             context: "Pick a copper or aluminum size that still carries the load after derating.",
             bullets: [
-                "Usable ampacity = min(table × ambient × CCC, termination column). The result names which clamp won.",
+                "Usable ampacity = min(table × ambient × CCC, termination column). Ambient is 310.15(B)(1), CCC is 310.15(C)(1). The result names which clamp won.",
                 "Cross-section uses Chapter 9 Table 5 construction (THHN/XHHW/RHW) and Table 8 metal Ø — drawn to scale, not actual size. Construction is not invented from 60/75/90 °C.",
                 "Parallels are 1/0 and larger (310.10(G)). 240.4(D) small-conductor OCPD limits are material-specific. EGC from an entered OCPD; otherwise provisional.",
-                "Continuous loads use 125% as the required amps. Ambient is 310.15(B)(1). CCC adjustment is 310.15(C)(1).",
+                "A continuous load needs 125% at the terminals before derating. The derated ampacity has to carry the load itself. The two are not multiplied together.",
             ]
         ),
         "conductorCost": ToolHowItWorks(
@@ -593,11 +593,11 @@ public enum ToolHowItWorksCatalog {
             ]
         ),
         "motorNameplate": ToolHowItWorks(
-            summary: "Overload (430.32), Table 430.52 SCPD, 430.22 conductor, and code-letter LRA from the plate.",
+            summary: "Overload (430.32), Table 430.52(C)(1) SCPD, 430.22 conductor, and code-letter LRA from the plate.",
             context: "Overloads use nameplate FLA; conductors and SCPD use reviewed NEC table FLC (430.6(A)(1)).",
             bullets: [
                 "MOCP and LRA are never treated as FLA.",
-                "EGC uses NEC 2023 Table 250.122 from the Table 430.52 device, not from FLA.",
+                "EGC uses NEC 2023 Table 250.122 from the Table 430.52(C)(1) device, not from FLA.",
                 "Table picks are a design aid. Confirm the edition and the controller type.",
             ]
         ),
@@ -657,7 +657,7 @@ public enum ToolHowItWorksCatalog {
         ),
         "hazardousLocations": ToolHowItWorks(
             summary: "Classify a hazardous location (Class/Division/Group or Zone), pick a T-code from autoignition temperature, and see allowed protection and seal rules.",
-            context: "Sorting out a classified area, equipment marking, or conduit seals. Includes an Article 490 card.",
+            context: "Sorting out a classified area, equipment marking, or conduit seals. Includes an Article 495 card.",
             bullets: [
                 "Material, how often it is present, and group map to Class I–III, Div 1/2, Zone 0/1/2 or 20/21/22.",
                 "T-code must not exceed the autoignition temperature in °C.",
@@ -665,10 +665,11 @@ public enum ToolHowItWorksCatalog {
             ]
         ),
         "loadWorksheet": ToolHowItWorks(
-            summary: "NEC 220.42 lighting demand plus motor and continuous VA totals.",
+            summary: "NEC Article 220 demand for lighting, receptacles, motors, and continuous loads.",
             context: "Service / feeder worksheet from lighting VA and added loads.",
             bullets: [
-                "Lighting demand follows 220.42. Other rows are the VA you enter.",
+                "Lighting demand follows Table 220.45. Receptacles over 10 kVA count at 50% (220.47).",
+                "Only the largest motor gets the extra 25% (430.24).",
                 "Not a full dwelling 220.82 optional calc or a utility service study.",
             ]
         ),

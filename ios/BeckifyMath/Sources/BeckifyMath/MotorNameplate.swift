@@ -101,7 +101,7 @@ public struct MotorNameplateResult: Equatable, Sendable {
 /// `NameplateFieldParser` / Motor Nameplate OCR; this module only consumes
 /// reviewed numeric fields.
 public enum MotorNameplate {
-    /// NEC Table 430.52 percentages: ntd, td, inst, inv.
+    /// NEC Table 430.52(C)(1) percentages: ntd, td, inst, inv.
     private static let table430_52: [MotorNameplateType: (ntd: Double, td: Double, inst: Double, inv: Double)] = [
         .singlePhase: (300, 175, 800, 250),
         .squirrelCageOther: (300, 175, 800, 250),
@@ -259,7 +259,7 @@ public enum MotorNameplate {
                 rawAmps: scpdRaw,
                 // 430.52(C)(3): the instantaneous-trip setting is a maximum, not a standard device rating.
                 nextStandardAmps: device == .instantaneousBreaker ? nil : NECTables.nextStandardOCPD(scpdRaw),
-                article: "NEC Table 430.52",
+                article: "NEC Table 430.52(C)(1)",
                 motorTypeLabel: motorType.label,
                 deviceLabel: device.label
             ),
@@ -267,7 +267,7 @@ public enum MotorNameplate {
             suggestedConductorSize: size,
             suggestedConductorAmpacity: sizeAmp,
             lockedRotor: lockedRotor(codeLetter: codeLetter, horsepower: hp, volts: volts, phases: phases),
-            formula: "OL ≤ % × nameplate FLA; SCPD ≤ Table 430.52 % × table FLC; conductor ≥ 125% × table FLC (430.6(A)(1), 430.22)"
+            formula: "OL ≤ % × nameplate FLA; SCPD ≤ Table 430.52(C)(1) % × table FLC; conductor ≥ 125% × table FLC (430.6(A)(1), 430.22)"
         )
     }
 }

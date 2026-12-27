@@ -98,8 +98,11 @@ public enum TransformerSizing {
         }
 
         let designKVA = continuous ? loadKVA * 1.25 : loadKVA
-        guard let selected = NECTables.standardTransformerKVA.first(where: { $0 >= designKVA }) else {
-            throw CalcError.notListed("Load \(designKVA) kVA exceeds the largest standard rating in this list.")
+        let standard = NECTables.standardTransformerKVA(threePhase: system == .threePhase)
+        guard let selected = standard.first(where: { $0 + 1e-9 >= designKVA }) else {
+            throw CalcError.notListed(
+                "\(FormatTrace.number(designKVA, digits: 1)) kVA is above the largest standard \(system == .threePhase ? "three-phase" : "single-phase") size listed here (\(FormatTrace.number(standard.last ?? 0, digits: 0)) kVA)."
+            )
         }
 
         let ip = (selected * 1000) / (mult * vp)

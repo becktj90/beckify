@@ -420,7 +420,7 @@ struct MotorNameplateOCRView: View {
                             context: EquipmentGroundingContext.from(phases: Int(filledDraft[.phases] ?? "3") ?? 3),
                             ampsAreOCPDRating: true,
                             ungroundedSize: r.suggestedConductorSize,
-                            extraNote: "OCPD basis is the Table 430.52 next standard device, not nameplate FLA. A smaller breaker can allow a smaller EGC."
+                            extraNote: "OCPD basis is the Table 430.52(C)(1) next standard device, not nameplate FLA. A smaller breaker can allow a smaller EGC."
                         )
                     )
                     .opacity(necSession.isStale ? 0.72 : 1)

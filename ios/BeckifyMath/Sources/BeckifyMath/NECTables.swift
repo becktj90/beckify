@@ -222,9 +222,11 @@ public enum NECTables: Sendable {
         standardOCPD.last { Double($0) <= amps }
     }
 
-    /// ANSI/NEMA standard dry-type transformer kVA ratings.
-    public static let standardTransformerKVA: [Double] = [
-        1, 1.5, 2, 3, 5, 7.5, 10, 15, 25, 30, 37.5, 45, 50, 75, 100, 112.5, 150, 167,
-        200, 225, 250, 300, 333, 400, 500, 750, 1000, 1500, 2000, 2500, 3000,
-    ]
+    /// Standard kVA ratings. Single-phase and three-phase units come in different sizes:
+    /// 25, 37.5, 50, 100 and 167 kVA are single-phase only, 30, 45, 112.5, 150 and 225 three-phase only.
+    public static func standardTransformerKVA(threePhase: Bool) -> [Double] {
+        threePhase
+            ? [3, 6, 9, 15, 30, 45, 75, 112.5, 150, 225, 300, 500, 750, 1000, 1500, 2000, 2500, 3000]
+            : [1, 1.5, 2, 3, 5, 7.5, 10, 15, 25, 37.5, 50, 75, 100, 167, 250, 333, 500]
+    }
 }

@@ -9,22 +9,22 @@ public enum LoadWorksheetOccupancy: String, Codable, CaseIterable, Sendable {
 
     public var label: String {
         switch self {
-        case .dwelling: return "Dwelling (220.42)"
-        case .hospital: return "Hospital (220.42)"
-        case .hotel: return "Hotel / motel (220.42)"
-        case .warehouse: return "Warehouse storage (220.42)"
-        case .other: return "All others — 100%"
+        case .dwelling: return "Dwelling: 100 / 35 / 25%"
+        case .hospital: return "Hospital: 100%"
+        case .hotel: return "Hotel / motel: 60 / 50 / 35%"
+        case .warehouse: return "Warehouse storage: 100 / 50%"
+        case .other: return "All others: 100%"
         }
     }
 
-    /// Stepped demand factors (upTo VA ceiling, factor).
+    /// NEC 2023 Table 220.45 lighting demand steps (upTo VA ceiling, factor). This was Table 220.42 before 2023.
+    /// The 2020 edition removed the hospital row and raised the hotel steps from 50/40/30.
     public var lightingSteps: [(upTo: Double, factor: Double)] {
         switch self {
         case .dwelling: return [(3000, 1.0), (120_000, 0.35), (.infinity, 0.25)]
-        case .hospital: return [(50_000, 0.40), (.infinity, 0.20)]
-        case .hotel: return [(20_000, 0.50), (100_000, 0.40), (.infinity, 0.30)]
+        case .hotel: return [(20_000, 0.60), (100_000, 0.50), (.infinity, 0.35)]
         case .warehouse: return [(12_500, 1.0), (.infinity, 0.50)]
-        case .other: return [(.infinity, 1.0)]
+        case .hospital, .other: return [(.infinity, 1.0)]
         }
     }
 }
@@ -75,6 +75,11 @@ public struct LoadWorksheetResult: Equatable, Sendable {
     public var connectedVA: Double
     public var lightingConnectedVA: Double
     public var lightingDemandVA: Double
+    /// After the 220.47 steps. Zero for a dwelling, where receptacle VA joins the lighting (220.52).
+    public var receptacleDemandVA: Double
+    /// Motors at 100 %, plus 25 % of the largest one (430.24).
+    public var motorDemandVA: Double
+    /// Everything that is not lighting, after demand: receptacles, motors, continuous and other loads.
     public var otherDemandVA: Double
     public var continuousAddVA: Double
     public var totalDemandVA: Double
@@ -88,11 +93,18 @@ public struct LoadWorksheetResult: Equatable, Sendable {
 
 /// NEC 220 feeder/service worksheet (simplified commercial path). Design aid.
 public enum LoadWorksheet {
+    /// NEC 220.47: non-dwelling receptacle load, first 10 kVA at 100 % and the rest at 50 %.
+    public static let receptacleSteps: [(upTo: Double, factor: Double)] = [(10_000, 1.0), (.infinity, 0.50)]
+
     public static func lightingDemand(connectedVA: Double, occupancy: LoadWorksheetOccupancy) -> Double {
+        stepped(connectedVA, occupancy.lightingSteps)
+    }
+
+    private static func stepped(_ connectedVA: Double, _ steps: [(upTo: Double, factor: Double)]) -> Double {
         var remaining = max(0, connectedVA)
         var previous = 0.0
         var demand = 0.0
-        for step in occupancy.lightingSteps {
+        for step in steps {
             let band = min(remaining, step.upTo - previous)
             if band <= 0 { break }
             demand += band * step.factor
@@ -103,12 +115,15 @@ public enum LoadWorksheet {
         return demand
     }
 
+    /// `largestMotorVA` is for a motor row that lumps several motors together. Without it, the largest
+    /// single motor is the largest `vaEach` in the motor rows.
     public static func calculate(
         rows: [LoadWorksheetRow],
         occupancy: LoadWorksheetOccupancy,
         voltage: Double,
         phases: Int,
-        sparePercent: Double = 0
+        sparePercent: Double = 0,
+        largestMotorVA: Double? = nil
     ) throws -> LoadWorksheetResult {
         let v = try Positive.require(voltage, name: "Voltage")
         guard phases == 1 || phases == 3 else {
@@ -118,6 +133,9 @@ public enum LoadWorksheet {
         guard spare.isFinite else { throw CalcError.outOfRange("Spare percent must be finite.") }
 
         var lighting = 0.0
+        var receptacle = 0.0
+        var motor = 0.0
+        var largestMotor = 0.0
         var other = 0.0
         var continuousExtra = 0.0
         var connected = 0.0
@@ -137,11 +155,32 @@ public enum LoadWorksheet {
                 other += va * 1.25
                 continuousExtra += va * 0.25
             case .motor:
-                other += va * 1.25
-            case .receptacle, .other:
+                motor += va
+                if row.quantity > 0 { largestMotor = max(largestMotor, min(va, row.vaEach)) }
+            case .receptacle:
+                receptacle += va
+            case .other:
                 other += va
             }
         }
+
+        if let entered = largestMotorVA {
+            guard entered.isFinite, entered >= 0 else {
+                throw CalcError.outOfRange("Largest motor VA must not be negative.")
+            }
+            guard entered <= motor + 1e-6 else {
+                throw CalcError.outOfRange("The largest motor cannot be more than the total motor VA.")
+            }
+            largestMotor = entered
+        }
+        // 220.52: a dwelling's small-appliance and laundry circuits join the general lighting before demand.
+        if occupancy == .dwelling {
+            lighting += receptacle
+            receptacle = 0
+        }
+        let receptacleDemand = stepped(receptacle, receptacleSteps)
+        let motorDemand = motor + largestMotor * 0.25
+        other += receptacleDemand + motorDemand
 
         let lightingDemand = lightingDemand(connectedVA: lighting, occupancy: occupancy)
         let demand = lightingDemand + other
@@ -153,6 +192,8 @@ public enum LoadWorksheet {
             connectedVA: connected,
             lightingConnectedVA: lighting,
             lightingDemandVA: lightingDemand,
+            receptacleDemandVA: receptacleDemand,
+            motorDemandVA: motorDemand,
             otherDemandVA: other,
             continuousAddVA: continuousExtra,
             totalDemandVA: demand,
@@ -161,7 +202,7 @@ public enum LoadWorksheet {
             amps: amps,
             voltage: v,
             phases: phases,
-            formula: "Σ lighting → Table 220.42 DF; motor ×125%; continuous ×125%; I = VA / (√3·V) or VA/V"
+            formula: "Lighting × Table 220.45; receptacles × 220.47; motors + 25% of the largest (430.24); continuous × 125%; I = VA / (√3·V) or VA / V"
         )
     }
 }

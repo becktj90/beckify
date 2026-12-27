@@ -341,7 +341,7 @@ public enum FlexibleCableAmpacity {
             chart: chart,
             installNotes: installNotes(for: input.family),
             warnings: warnings,
-            formula: "Allowable = table ampacity × Table 310.15(B)(1) ambient factor × Table 400.5(A)(3) adjustment. Required = load, or load × 1.25 when continuous. Smallest listed size whose allowable ≥ required, at or under 400 A.",
+            formula: "Allowable = table ampacity × Table 310.15(B)(1)(1) ambient factor × Table 400.5(A)(3) adjustment. Required = load, or load × 1.25 when continuous. Smallest listed size whose allowable ≥ required, at or under 400 A.",
             limit: limitStatement
         )
     }
@@ -483,7 +483,7 @@ public enum FlexibleCableAmpacity {
         }
         let ambient = NECAmpacityFactors.ambientCorrectionFactor(ambientC: ambientC, insulation: insulation)
         if ambient <= 0 {
-            throw CalcError.outOfRange("Ambient \(FormatTrace.number(ambientC, digits: 0))°C is outside the \(insulation.displayName) correction range in Table 310.15(B)(1).")
+            throw CalcError.outOfRange("Ambient \(FormatTrace.number(ambientC, digits: 0))°C is outside the \(insulation.displayName) correction range in Table 310.15(B)(1)(1).")
         }
         let bundle = currentCarryingCount > 3 ? bundleFactor(currentCarryingCount: currentCarryingCount) : 1
         let base = Double(baseInt)

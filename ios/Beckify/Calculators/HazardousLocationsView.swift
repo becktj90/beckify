@@ -1,7 +1,7 @@
 import SwiftUI
 import BeckifyMath
 
-// MARK: - NEC 500–506 hazardous locations guide + Article 490 card
+// MARK: - NEC 500–506 hazardous locations guide + Article 495 card
 
 struct HazardousLocationsView: View {
     private enum Tab: String, CaseIterable, Identifiable {
@@ -50,7 +50,7 @@ struct HazardousLocationsView: View {
             case .wiring:
                 CodeReferenceCardsView(heading: "Wiring methods and seals", cards: HazLocReference.wiringAndSeals)
             case .art490:
-                CodeReferenceCardsView(heading: "Article 490 — equipment over 1000 V (not hazardous locations)", cards: HazLocReference.article490)
+                CodeReferenceCardsView(heading: "Article 495 — equipment over 1000 V (not hazardous locations)", cards: HazLocReference.article495)
             }
 
             Text(HazLocReference.governs)

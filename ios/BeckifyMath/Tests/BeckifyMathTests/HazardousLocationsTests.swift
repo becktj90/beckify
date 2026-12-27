@@ -62,6 +62,11 @@ final class HazardousLocationsTests: XCTestCase {
 
     func testReferenceCards() {
         XCTAssertTrue(HazLocReference.wiringAndSeals.contains { $0.citation == "501.15" && $0.points.joined().contains("18 in") })
-        XCTAssertTrue(HazLocReference.article490.first?.points.joined().contains("NOT a hazardous-locations") == true)
+        XCTAssertTrue(HazLocReference.article495.first?.points.joined().contains("NOT a hazardous-locations") == true)
+        // The 2023 edition replaced Article 490 with 495, and moved the interrupting devices (490.21) to 245.21.
+        let citations = HazLocReference.article495.map(\.citation).joined(separator: " ")
+        XCTAssertFalse(citations.contains("490"), citations)
+        XCTAssertTrue(citations.contains("495.30"), citations)
+        XCTAssertTrue(citations.contains("245.21"), citations)
     }
 }

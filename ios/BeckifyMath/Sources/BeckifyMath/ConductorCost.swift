@@ -361,7 +361,7 @@ public enum ConductorCost {
                     continuousLoad: input.continuousLoad,
                     loadAmps: current
                 ))
-                guard let amp, amp.usableTotal + 1e-9 >= designCurrent else { continue }
+                guard let amp, amp.passesLoad == true else { continue }
 
                 let vd = try VoltageDropSizing.calculate(VoltageDropSizingInput(
                     system: input.system,
@@ -545,7 +545,7 @@ public enum ConductorCost {
         if input.continuousLoad {
             warnings.append(DesignWarning(
                 severity: .info,
-                message: "Continuous load is sized at 125% (210.19(A) / 215.2(A)). I²R energy uses the operating current, not the 125% design current.",
+                message: "Continuous load: terminals and device are sized at 125% before derating, and the derated conductor carries the load itself (210.19(A)(1) / 215.2(A)(1)). I²R energy uses the operating current.",
                 provenance: .codeRequirement
             ))
         }
@@ -619,10 +619,10 @@ public enum ConductorCost {
             priceSource: priceSource,
             formula: input.includeEGC && egcRecommendation != nil
                 ? (input.continuousLoad
-                    ? "Required = 1.25 × I; rank size×runs by first-cost including Table 250.122 EGC"
+                    ? "Terminals ≥ 1.25 × I, derated ≥ I; rank size×runs by first-cost including Table 250.122 EGC"
                     : "Required = I; rank size×runs by first-cost including Table 250.122 EGC")
                 : (input.continuousLoad
-                    ? "Required = 1.25 × I; rank compliant size×runs by modeled first-cost"
+                    ? "Terminals ≥ 1.25 × I, derated ≥ I; rank compliant size×runs by modeled first-cost"
                     : "Required = I; rank compliant size×runs by modeled first-cost"),
             warnings: warnings,
             citations: citations,

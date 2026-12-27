@@ -24,7 +24,7 @@ public enum NECCircuitLoadType: String, Codable, CaseIterable, Sendable {
         switch self {
         case .continuous: return 1.25
         case .noncontinuous: return 1.0
-        case .motor: return 2.5 // inverse-time breaker discussion default; confirm Table 430.52
+        case .motor: return 2.5 // inverse-time breaker discussion default; confirm Table 430.52(C)(1)
         }
     }
 }
@@ -32,6 +32,8 @@ public enum NECCircuitLoadType: String, Codable, CaseIterable, Sendable {
 public struct NECCircuitResult: Equatable, Sendable {
     public var fla: Double
     public var designAmps: Double
+    /// What the derated conductor has to carry: the load itself (210.19(A)(1)(b)), or 125 % of table FLA for a motor (430.22).
+    public var requiredUsableAmps: Double
     public var ambientFactor: Double
     public var cccFactor: Double
     public var totalDerating: Double
@@ -65,6 +67,7 @@ public struct NECCircuitRunReadout: Equatable, Sendable {
     public var oneWayFeet: Double
     public var parallelRuns: Int
     public var designAmps: Double
+    public var requiredUsableAmps: Double
     public var usableAmps: Double
     public var verdict: NECCircuitAmpacityVerdict
 
@@ -85,11 +88,13 @@ public struct NECCircuitRunReadout: Equatable, Sendable {
         oneWayFeet = result.oneWayFeet
         parallelRuns = 1
         designAmps = result.designAmps
+        requiredUsableAmps = result.requiredUsableAmps
         usableAmps = result.deratedAmpacity
-        verdict = usableAmps + 1e-9 >= designAmps ? .meets : .short
+        verdict = usableAmps + 1e-9 >= requiredUsableAmps ? .meets : .short
     }
 
     public var designLabel: String { DeratingStackReadout.ampsLabel(designAmps) }
+    public var requiredLabel: String { DeratingStackReadout.ampsLabel(requiredUsableAmps) }
     public var usableLabel: String { DeratingStackReadout.ampsLabel(usableAmps) }
     public var dropVoltsLabel: String { DeratingStackReadout.siLabel(dropVolts, unit: "V") }
     public var supplyLabel: String { DeratingStackReadout.siLabel(supplyVolts, unit: "V") }
@@ -97,11 +102,11 @@ public struct NECCircuitRunReadout: Equatable, Sendable {
     public var dropPercentLabel: String { Self.percentLabel(dropPercent) }
     public var oneWayLabel: String { "\(Self.quantityLabel(oneWayFeet, digits: 1)) ft" }
 
-    /// Visible chip. Usable amps, the verdict, and the design current the result row already shows.
+    /// Visible chip. Usable amps, the verdict, and the current the derated conductor has to carry.
     public var chipLine: String {
         switch verdict {
-        case .meets: return "\(usableLabel) usable · MEETS \(designLabel)"
-        case .short: return "\(usableLabel) usable · SHORT \(designLabel)"
+        case .meets: return "\(usableLabel) usable · MEETS \(requiredLabel)"
+        case .short: return "\(usableLabel) usable · SHORT \(requiredLabel)"
         }
     }
 
@@ -110,9 +115,9 @@ public struct NECCircuitRunReadout: Equatable, Sendable {
         let verdictSentence: String
         switch verdict {
         case .meets:
-            verdictSentence = "\(usableLabel) usable, meets \(designLabel) required."
+            verdictSentence = "\(usableLabel) usable, meets \(requiredLabel) required."
         case .short:
-            verdictSentence = "\(usableLabel) usable, short of \(designLabel) required."
+            verdictSentence = "\(usableLabel) usable, short of \(requiredLabel) required."
         }
         let runs = parallelRuns == 1 ? "1 parallel run" : "\(parallelRuns) parallel runs"
         return [
@@ -203,15 +208,16 @@ public enum NECCircuitCalc {
         let ocpd: Int?
         if loadType == .motor {
             // Motor branch circuits are protected under 430.52 (240.4(G)); 240.4(D) does not apply.
+            // 430.22 asks for 125 % of FLA from the conductor's ampacity, derating included.
             selection = try WireAmpacity.selectConductor(
-                loadAmps: resolvedFLA,
+                loadAmps: designI,
                 material: material,
                 insulation: insulation,
                 termination: column,
                 ambientC: ambientC,
                 currentCarryingCount: currentCarryingCount,
                 parallelRuns: 1,
-                continuousLoad: true
+                continuousLoad: false
             )
             ocpd = NECTables.nextStandardOCPD(ocpdNeed)
         } else {
@@ -241,6 +247,7 @@ public enum NECCircuitCalc {
         return NECCircuitResult(
             fla: resolvedFLA,
             designAmps: designI,
+            requiredUsableAmps: loadType == .motor ? designI : resolvedFLA,
             ambientFactor: ambient,
             cccFactor: ccc,
             totalDerating: derate,
@@ -251,7 +258,9 @@ public enum NECCircuitCalc {
             vdPercent: vdPct,
             ocpdAmps: ocpd,
             termination: column,
-            formula: "I_des = FLA×mult; pick conductor with derated ampacity (\(column.displayName) termination, 110.14(C)) ≥ I_des; VD = φ·K·I·L/CM",
+            formula: loadType == .motor
+                ? "I_des = 1.25×FLA (430.22); derated ampacity (\(column.displayName) termination, 110.14(C)) ≥ I_des; VD = φ·K·I·L/CM"
+                : "I_des = FLA×mult ≤ \(column.displayName) termination (110.14(C)) before derating; derated ampacity ≥ FLA (210.19(A)(1)); VD = φ·K·I·L/CM",
             supplyVolts: v,
             oneWayFeet: dist
         )

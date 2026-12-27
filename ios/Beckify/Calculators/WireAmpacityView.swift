@@ -80,8 +80,8 @@ struct WireAmpacityView: View {
                 toolID: .wireAmpacity,
                 symbolic: "I_allow = min(I_base × F_amb × F_CCC, I_term) × runs",
                 substituted: substituted,
-                meaning: "Usable ampacity is the minimum of (table × ambient × CCC) and the termination column. The result names which clamp won. Ambient correction is 310.15(B)(1). CCC adjustment is 310.15(C)(1). A neutral is a CCC when it carries unbalanced or harmonic current. The EGC is in the fill, not in the CCC count. Continuous loads use 125% as the required amps, then the 110.14(C) cap.",
-                citation: "NEC 2023 Table 310.16 · 310.15(B)(1) · 310.15(C)(1) · 110.14(C) · Table 250.122."
+                meaning: "Usable ampacity is the minimum of (table × ambient × CCC) and the termination column. The result names which clamp won. Ambient correction is 310.15(B)(1). CCC adjustment is 310.15(C)(1). A neutral is a CCC when it carries unbalanced or harmonic current. The EGC is in the fill, not in the CCC count. A continuous load has to pass two checks: 125% of the load at the terminals before derating, and the load itself after derating (210.19(A)(1), 215.2(A)(1)).",
+                citation: "NEC 2023 Table 310.16 · 210.19(A)(1) · 215.2(A)(1) · 240.4 · 310.15(B)(1) · 310.15(C)(1) · 110.14(C) · Table 250.122."
             )
 
             if let importedBanner {
@@ -114,6 +114,12 @@ struct WireAmpacityView: View {
             NumberField(title: "Load current", unit: "A", text: $amps, fieldID: "amps", onSubmit: calculate)
             MenuField(title: "Insulation column", selection: $insulation, options: TempChoice.allCases) { $0.label }
             MenuField(title: "Termination", selection: $termination, options: TempChoice.allCases) { $0.label }
+            if termination == .c75 || termination == .c90, let load = amps.parsedDouble, load > 0, load <= 100 {
+                Text("For 100 A or less, use 60 °C terminations unless the equipment is marked for 75 °C (110.14(C)(1)).")
+                    .font(Theme.TypeRole.help)
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             MenuField(title: "Construction (drawing)", selection: $construction, options: ConstructionChoice.allCases) { $0.label }
             Text("Construction is the Chapter 9 Table 5 jacket for the cross-section. It is not invented from the 60/75/90 °C ampacity columns.")
                 .font(Theme.TypeRole.help)
@@ -186,7 +192,12 @@ struct WireAmpacityView: View {
         }
 
         ResultCard(copyText: copyText) {
-            ResultRow(label: "Required ampacity", value: Format.amps(r.requiredAmpacity), emphasis: true)
+            if r.selected.continuousLoad {
+                ResultRow(label: "Load to carry after derating", value: Format.amps(r.selected.requiredUsableAmps ?? r.requiredAmpacity), emphasis: true)
+                ResultRow(label: "Needed at terminals (125%)", value: Format.amps(r.requiredAmpacity))
+            } else {
+                ResultRow(label: "Required ampacity", value: Format.amps(r.requiredAmpacity), emphasis: true)
+            }
             ResultRow(label: "Selected size", value: r.selected.label, emphasis: true, tone: Theme.good)
             ResultRow(label: "Usable ampacity", value: Format.amps(r.selected.usableTotal), tone: Theme.good)
             ResultRow(label: "Clamp that won", value: clampLabel(r.selected))
@@ -262,7 +273,14 @@ struct WireAmpacityView: View {
 
         ResultCard(copyText: copyText) {
             ResultRow(label: "Usable ampacity", value: Format.amps(r.usableTotal), emphasis: true, tone: r.passesLoad == false ? Theme.bad : Theme.good)
-            if let required = r.requiredAmpacity {
+            if r.continuousLoad, let load = r.requiredUsableAmps, let need = r.requiredAmpacity {
+                ResultRow(label: "Load to carry after derating", value: Format.amps(load))
+                ResultRow(
+                    label: "Needed at terminals (125%)",
+                    value: "\(Format.amps(need)) of \(Format.amps(r.terminationCap * Double(r.parallelRuns)))",
+                    tone: need <= r.terminationCap * Double(r.parallelRuns) + 1e-9 ? Theme.foreground : Theme.bad
+                )
+            } else if let required = r.requiredAmpacity {
                 ResultRow(label: "Required", value: Format.amps(required))
             }
             if let margin = r.marginAmps {
@@ -378,7 +396,7 @@ struct WireAmpacityView: View {
         guard circuit.impliesEquipmentGround else { return nil }
         let ocpdText = ocpd.trimmingCharacters(in: .whitespacesAndNewlines)
         let explicit = !ocpdText.isEmpty
-        let basis = explicit ? ocpd.parsedDouble : amps.parsedDouble
+        let basis = explicit ? ocpd.parsedDouble : result.requiredAmpacity
         guard let basis else { return nil }
         return EquipmentGrounding.recommend(
             amps: basis,
@@ -496,7 +514,7 @@ struct WireAmpacityView: View {
             egc: egcGeometry,
             parallelRuns: result.parallelRuns,
             usableAmps: result.usableTotal,
-            requiredAmps: result.requiredAmpacity,
+            requiredAmps: result.requiredUsableAmps,
             ambientC: result.ambientC,
             ccc: result.currentCarryingCount,
             limitedByTermination: result.limitedByTermination
@@ -509,7 +527,7 @@ struct WireAmpacityView: View {
 
     private var substituted: String? {
         if mode == .select, let r = session.displayedResult {
-            return "Required \(Format.amps(r.requiredAmpacity)) → \(r.selected.label) usable \(Format.amps(r.selected.usableTotal))"
+            return "Required \(Format.amps(r.selected.requiredUsableAmps ?? r.requiredAmpacity)) → \(r.selected.label) usable \(Format.amps(r.selected.usableTotal))"
         }
         if mode == .evaluate, let r = evaluateSession.displayedResult {
             return "\(r.label) usable \(Format.amps(r.usableTotal)) after ambient × CCC and termination cap"

@@ -433,7 +433,7 @@ struct MotorNameplateView: View {
                 symbolic: "OL uses nameplate FLA; SCPD and conductor use NEC table FLC",
                 substituted: substituted,
                 meaning: "Enter reviewed nameplate values, or seed them from Motor Nameplate OCR after you confirm the plate. Nameplate current sizes overloads. HP and voltage select table FLC for conductors and SCPD (430.6(A)(1)); enter reviewed table FLC for unsupported ratings. Design aid — confirm with the nameplate and AHJ.",
-                citation: "NEC 430.32, Table 430.52, 430.22, 430.7(B) / NEMA MG-1."
+                citation: "NEC 430.32, Table 430.52(C)(1), 430.22, 430.7(B) / NEMA MG-1."
             )
 
             NumberField(title: "Nameplate FLA", unit: "A", text: $fla, fieldID: "fla", onSubmit: calculate)
@@ -513,7 +513,7 @@ struct MotorNameplateView: View {
                             context: EquipmentGroundingContext.from(phases: Int(phases) ?? 3),
                             ampsAreOCPDRating: true,
                             ungroundedSize: r.suggestedConductorSize,
-                            extraNote: "OCPD basis is the Table 430.52 next standard device, not nameplate FLA. A smaller breaker can allow a smaller EGC."
+                            extraNote: "OCPD basis is the Table 430.52(C)(1) next standard device, not nameplate FLA. A smaller breaker can allow a smaller EGC."
                         )
                     )
                     .opacity(session.isStale ? 0.72 : 1)
@@ -1044,9 +1044,9 @@ struct NECCircuitView: View {
         ) {
             ShowWorkCard(
                 toolID: .necCircuit,
-                symbolic: "I_des = FLA×mult; ampacity ≥ I_des; VD = φ·K·I·L/CM",
+                symbolic: "I_des = FLA×mult; terminals ≥ I_des; derated ≥ FLA; VD = φ·K·I·L/CM",
                 substituted: substituted,
-                meaning: "One-shot branch/feeder sketch: design current, derated ampacity pick, voltage drop, and OCPD. Leave FLA blank to compute from kW.",
+                meaning: "One-shot branch/feeder sketch: design current, derated ampacity pick, voltage drop, and OCPD. A continuous load needs 125% at the terminals and the device; the derated wire has to carry the load itself. A motor needs 125% after derating too (430.22). Leave FLA blank to compute from kW.",
                 citation: "NEC 210.19 / 215.2 continuous, Table 310.16, 310.15(B)(1), 310.15(C)(1), 110.14(C)(1). VD uses field K near 75 °C, not Ch.9 Table 9. Design aid."
             )
 
@@ -1106,7 +1106,7 @@ struct NECCircuitView: View {
                 }
                 ResultCard(copyText: copyText) {
                     ResultRow(label: "FLA", value: Format.amps(r.fla))
-                    ResultRow(label: "Design current", value: Format.amps(r.designAmps), emphasis: true)
+                    ResultRow(label: r.designAmps > r.fla + 1e-9 ? "Design current (125%)" : "Design current", value: Format.amps(r.designAmps), emphasis: true)
                     ResultRow(
                         label: "Conductor",
                         value: "\(r.conductorSize) Cu · \(Format.amps(r.deratedAmpacity)) usable",
@@ -1186,12 +1186,13 @@ struct LoadWorksheetView: View {
     @StoredInput(.loadWorksheet, "receptVA", default: "5000") private var receptVA
     @StoredInput(.loadWorksheet, "contVA", default: "3000") private var contVA
     @StoredInput(.loadWorksheet, "motorVA", default: "8000") private var motorVA
+    @StoredInput(.loadWorksheet, "largestMotorVA", default: "") private var largestMotorVA
     @StoredInput(.loadWorksheet, "jobName", default: "Load worksheet") private var jobName
     @State private var session = ExplicitCalculationState<LoadWorksheetResult>()
     @State private var successTick = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var inputFingerprint: String { "\(occ)|\(volts)|\(phases)|\(spare)|\(lightVA)|\(receptVA)|\(contVA)|\(motorVA)" }
+    private var inputFingerprint: String { "\(occ)|\(volts)|\(phases)|\(spare)|\(lightVA)|\(receptVA)|\(contVA)|\(motorVA)|\(largestMotorVA)" }
 
     var body: some View {
         ToolScaffold(
@@ -1202,10 +1203,10 @@ struct LoadWorksheetView: View {
         ) {
             ShowWorkCard(
                 toolID: .loadWorksheet,
-                symbolic: "Lighting → 220.42 DF; motors ×1.25; continuous +25%",
+                symbolic: "Lighting × 220.45; receptacles × 220.47; motors + 25% of the largest; continuous × 125%",
                 substituted: substituted,
-                meaning: "Simplified NEC 220 feeder/service worksheet. Row editors stay compact here — enter category VA totals. Not a stamped service calculation.",
-                citation: "NEC Table 220.42 (as coded). Design aid."
+                meaning: "Simplified NEC 220 feeder/service worksheet. Enter category VA totals. Lighting from the Table 220.42(A) unit loads already includes the 125% for continuous use, so do not enter it again under Continuous. Not a stamped service calculation.",
+                citation: "NEC 2023 Table 220.45 (lighting), 220.47 (receptacles), 430.24 (motors), 215.2(A)(1) (continuous). Design aid."
             )
 
             MenuField(title: "Occupancy", selection: $occ, options: LoadWorksheetOccupancy.allCases.map(\.rawValue)) {
@@ -1216,18 +1217,33 @@ struct LoadWorksheetView: View {
             NumberField(title: "Spare", unit: "%", text: $spare, fieldID: "spare", onSubmit: calculate)
             NumberField(title: "Lighting VA", unit: "VA", text: $lightVA, fieldID: "lightVA", onSubmit: calculate)
             NumberField(title: "Receptacle VA", unit: "VA", text: $receptVA, fieldID: "receptVA", onSubmit: calculate)
+            Text(occ == LoadWorksheetOccupancy.dwelling.rawValue
+                 ? "Small-appliance and laundry circuits: 1,500 VA each. They join the lighting before demand (220.52)."
+                 : "The first 10,000 VA counts at 100%, the rest at 50% (220.47).")
+                .font(Theme.TypeRole.help)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
             NumberField(title: "Continuous VA", unit: "VA", text: $contVA, fieldID: "contVA", onSubmit: calculate)
-            NumberField(title: "Motor VA", unit: "VA", text: $motorVA, fieldID: "motorVA", onSubmit: calculate)
+            NumberField(title: "Motor VA, all motors", unit: "VA", text: $motorVA, fieldID: "motorVA", onSubmit: calculate)
+            NumberField(
+                title: "Largest motor",
+                unit: "VA",
+                text: $largestMotorVA,
+                optional: true,
+                helpText: "Only the largest motor gets the extra 25% (430.24). Leave blank for a single motor.",
+                fieldID: "largestMotorVA",
+                onSubmit: calculate
+            )
 
             CalculatorActionBar(
                 onCalculate: calculate,
                 onReset: {
-                    lightVA = ""; receptVA = ""; contVA = ""; motorVA = ""; spare = "0"
+                    lightVA = ""; receptVA = ""; contVA = ""; motorVA = ""; largestMotorVA = ""; spare = "0"
                     session.reset()
                 },
                 onExample: {
                     occ = "other"; volts = "208"; phases = "3"; spare = "10"
-                    lightVA = "12000"; receptVA = "5000"; contVA = "3000"; motorVA = "8000"
+                    lightVA = "12000"; receptVA = "5000"; contVA = "3000"; motorVA = "8000"; largestMotorVA = "5000"
                     session.prepareForNewInputs()
                 },
                 exampleTitle: "12 kVA lighting + receptacles + continuous + motor"
@@ -1241,7 +1257,15 @@ struct LoadWorksheetView: View {
                 ResultCard(copyText: copyText) {
                     ResultRow(label: "Connected", value: "\(Format.number(r.connectedVA, digits: 0)) VA")
                     ResultRow(label: "Lighting demand", value: "\(Format.number(r.lightingDemandVA, digits: 0)) VA")
-                    ResultRow(label: "Other demand", value: "\(Format.number(r.otherDemandVA, digits: 0)) VA")
+                    if r.receptacleDemandVA > 0 {
+                        ResultRow(label: "Receptacle demand", value: "\(Format.number(r.receptacleDemandVA, digits: 0)) VA")
+                    }
+                    if r.motorDemandVA > 0 {
+                        ResultRow(label: "Motor demand", value: "\(Format.number(r.motorDemandVA, digits: 0)) VA")
+                    }
+                    if r.otherDemandVA - r.receptacleDemandVA - r.motorDemandVA > 0.5 {
+                        ResultRow(label: "Continuous demand (125%)", value: "\(Format.number(r.otherDemandVA - r.receptacleDemandVA - r.motorDemandVA, digits: 0)) VA")
+                    }
                     ResultRow(label: "Total demand", value: "\(Format.number(r.totalDemandVA, digits: 0)) VA", emphasis: true)
                     ResultRow(label: "With spare", value: "\(Format.number(r.grandTotalVA, digits: 0)) VA", tone: Theme.copper)
                     ResultRow(label: "Calculated amps", value: Format.amps(r.amps), emphasis: true, tone: Theme.good)
@@ -1275,7 +1299,10 @@ struct LoadWorksheetView: View {
                 occupancy: LoadWorksheetOccupancy(rawValue: occ) ?? .other,
                 voltage: volts.parsedDouble ?? .nan,
                 phases: Int(phases) ?? 3,
-                sparePercent: try parseOptionalVA(spare, name: "Spare percent")
+                sparePercent: try parseOptionalVA(spare, name: "Spare percent"),
+                largestMotorVA: largestMotorVA.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    ? nil
+                    : try parseOptionalVA(largestMotorVA, name: "Largest motor VA")
             )
         }
         if session.displayedResult != nil, !session.isStale, !reduceMotion { successTick += 1 }

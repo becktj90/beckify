@@ -777,7 +777,7 @@ enum ToolboxCatalog {
             synonyms: [
                 "hazardous", "classified", "hazloc", "class i", "division 1", "division 2", "zone 0", "zone 1", "zone 2",
                 "zone 20", "zone 21", "zone 22", "group d", "t code", "t-code", "autoignition", "explosionproof", "xp",
-                "intrinsically safe", "nonincendive", "increased safety", "seal", "seal off", "501.15", "490", "medium voltage",
+                "intrinsically safe", "nonincendive", "increased safety", "seal", "seal off", "501.15", "490", "495", "medium voltage",
             ]
         ),
         ToolDefinition(
@@ -872,7 +872,7 @@ enum ToolboxCatalog {
             id: .motorNameplate,
             kind: .calculator,
             title: "Motor Nameplate Analyzer",
-            subtitle: "Overload, Table 430.52 SCPD, 430.22 conductor, and code-letter LRA.",
+            subtitle: "Overload, Table 430.52(C)(1) SCPD, 430.22 conductor, and code-letter LRA.",
             symbol: "doc.text.magnifyingglass",
             synonyms: ["nameplate", "overload", "430.52", "430.32", "lra", "code letter", "motor ocpd"]
         ),
@@ -912,9 +912,9 @@ enum ToolboxCatalog {
             id: .loadWorksheet,
             kind: .calculator,
             title: "Load Calculation Worksheet",
-            subtitle: "NEC 220.42 lighting demand plus motor/continuous VA totals.",
+            subtitle: "NEC demand for lighting, receptacles, motors, and continuous loads.",
             symbol: "tablecells",
-            synonyms: ["load calculation", "220.42", "demand factor", "service", "feeder worksheet"]
+            synonyms: ["load calculation", "220.45", "220.42", "220.47", "demand factor", "service", "feeder worksheet"]
         ),
         ToolDefinition(
             id: .cableSchedule,

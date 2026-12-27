@@ -12,6 +12,18 @@ final class ToolHowItWorksTests: XCTestCase {
         XCTAssertEqual(ToolHowItWorksCatalog.coveredToolIDs.count, ToolCalculationPolicy.knownToolIDs.count)
     }
 
+    /// The app cites the 2023 edition, which renumbered these.
+    func testCopyUses2023SectionNumbers() throws {
+        for id in ToolCalculationPolicy.knownToolIDs {
+            let copy = try XCTUnwrap(ToolHowItWorksCatalog.copy(forToolID: id), id)
+            let text = ([copy.summary, copy.context] + copy.bullets).joined(separator: " ")
+            for old in ["Article 490", "220.42", "220.14(J)"] { XCTAssertFalse(text.contains(old), "\(id): \(old)") }
+            XCTAssertNil(text.range(of: #"Table 430\.52(?!\(C\)\(1\))"#, options: .regularExpression), id)
+            XCTAssertNil(text.range(of: #"Table 310\.15\(B\)\(1\)(?!\(1\))"#, options: .regularExpression), id)
+        }
+        XCTAssertEqual(NECAmpacityFactors.ambientCitation.articleOrTable, "Table 310.15(B)(1)(1)")
+    }
+
     func testCopyIsShortAndScannable() {
         for id in ToolCalculationPolicy.knownToolIDs {
             guard let copy = ToolHowItWorksCatalog.copy(forToolID: id) else {

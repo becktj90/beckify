@@ -58,7 +58,11 @@ public struct AmpacityDeratingResult: Equatable, Sendable {
     public var limitedByTermination: Bool
 
     public var loadAmps: Double?
+    /// The load, or 125 % of a continuous load. Checked at the terminals before derating, and sets the device.
     public var requiredAmpacity: Double?
+    /// The load itself. The usable (derated) ampacity has to reach this: NEC 210.19(A)(1) and 215.2(A)(1)
+    /// never apply the 125 % and the derating factors together.
+    public var requiredUsableAmps: Double?
     public var passesLoad: Bool?
     public var marginAmps: Double?
 
@@ -187,7 +191,7 @@ public enum WireAmpacity {
         let ambient = NECAmpacityFactors.ambientCorrectionFactor(ambientC: input.ambientC, insulation: input.insulation)
         if ambient <= 0 {
             throw CalcError.outOfRange(
-                "Ambient \(FormatTrace.number(input.ambientC, digits: 0)) °C exceeds the usable range for \(input.insulation.displayName) insulation (Table 310.15(B)(1))."
+                "Ambient \(FormatTrace.number(input.ambientC, digits: 0)) °C exceeds the usable range for \(input.insulation.displayName) insulation (Table 310.15(B)(1)(1))."
             )
         }
         let bundle = try NECAmpacityFactors.cccAdjustmentFactor(currentCarryingCount: ccc)
@@ -205,30 +209,52 @@ public enum WireAmpacity {
             ))
         }
 
-        var required: Double?
-        var passes: Bool?
-        var margin: Double?
-        if let load = input.loadAmps {
-            let amps = try Positive.require(load, name: "Load current")
-            let need = input.continuousLoad ? amps * 1.25 : amps
-            required = need
-            passes = usableTotal + 1e-9 >= need
-            margin = usableTotal - need
-            if passes == false {
-                warnings.append(DesignWarning(
-                    severity: .critical,
-                    message: "Usable ampacity \(FormatTrace.amps(usableTotal)) is below required \(FormatTrace.amps(need)).",
-                    provenance: .codeRequirement
-                ))
-            }
-        }
-
+        let load = try input.loadAmps.map { try Positive.require($0, name: "Load current") }
+        let required = load.map { input.continuousLoad ? $0 * 1.25 : $0 }
         let ocpdPlan = ocpdGuidance(
             usableTotal: usableTotal,
             requiredAmpacity: required,
             size: input.size,
             material: input.material
         )
+
+        var passes: Bool?
+        var margin: Double?
+        if let load, let need = required {
+            // Two separate checks (210.19(A)(1), 215.2(A)(1)): 125 % of a continuous load against the terminal
+            // column before derating, and the load itself against the derated ampacity.
+            let terminalTotal = termCap * Double(runs)
+            let terminalsOK = terminalTotal + 1e-9 >= need
+            let carriesLoad = usableTotal + 1e-9 >= load
+            // The device is still rated for 125 % (210.20(A), 215.3), and 240.4 has to allow it on this conductor.
+            let device = NECTables.nextStandardOCPD(need)
+            let protectable = usableTotal + 1e-9 >= need
+                || (device.flatMap { wanted in ocpdPlan.conductorCeiling.map { wanted <= $0 } } ?? false)
+            passes = terminalsOK && carriesLoad && protectable
+            margin = min(usableTotal - load, terminalTotal - need)
+            if !carriesLoad {
+                warnings.append(DesignWarning(
+                    severity: .critical,
+                    message: "Usable ampacity \(FormatTrace.amps(usableTotal)) is below required \(FormatTrace.amps(load)).",
+                    provenance: .codeRequirement
+                ))
+            } else if !terminalsOK {
+                warnings.append(DesignWarning(
+                    severity: .critical,
+                    message: "A continuous load needs \(FormatTrace.amps(need)) at the terminals (125 %). The \(input.termination.displayName) column allows \(FormatTrace.amps(terminalTotal)) for this size (210.19(A)(1), 110.14(C)).",
+                    provenance: .codeRequirement
+                ))
+            } else if !protectable {
+                let wanted = device.map { "\($0) A" } ?? FormatTrace.amps(need)
+                let most = ocpdPlan.conductorCeiling.map { "\($0) A" } ?? FormatTrace.amps(usableTotal)
+                warnings.append(DesignWarning(
+                    severity: .critical,
+                    message: "This continuous load needs a \(wanted) device (125 %), and 240.4 stops at \(most) for this conductor after derating. Use the next size up.",
+                    provenance: .codeRequirement
+                ))
+            }
+        }
+
         let recommendedOCPD = ocpdPlan.recommended
         let nextSizeUpAllowed = ocpdPlan.nextSizeUpAllowed
         let ocpdGuidanceNote = ocpdPlan.note
@@ -340,6 +366,7 @@ public enum WireAmpacity {
             limitedByTermination: limitedByTermination,
             loadAmps: input.loadAmps.flatMap { $0.isFinite && $0 > 0 ? $0 : nil },
             requiredAmpacity: required,
+            requiredUsableAmps: load,
             passesLoad: passes,
             marginAmps: margin,
             recommendedOCPD: recommendedOCPD,
@@ -401,7 +428,7 @@ public enum WireAmpacity {
                 continuousLoad: continuousLoad,
                 loadAmps: amps
             ))
-            if result.usableTotal + 1e-9 >= required {
+            if result.passesLoad == true {
                 selected = result
                 break
             }
@@ -440,7 +467,7 @@ public enum WireAmpacity {
             selected: pick,
             nextLarger: next,
             formula: continuousLoad
-                ? "Required = 1.25 × load; size by Table 310.16 with 310.15 factors and 110.14(C) cap"
+                ? "Terminals ≥ 1.25 × load before derating; Table 310.16 × 310.15 factors ≥ load (210.19(A)(1))"
                 : "Required = load; size by Table 310.16 with 310.15 factors and 110.14(C) cap"
         )
     }
@@ -647,8 +674,10 @@ public struct DeratingStackReadout: Equatable, Sendable {
     public static let methodLine = "Table 310.16, then ambient correction, bundling, and the 110.14(C) cap."
 
     public var stages: [DeratingStackStage]
-    /// Required ampacity the result already compares to usable total. Nil when no load was entered.
+    /// The load the usable total has to carry. Nil when no load was entered.
     public var designCurrent: Double?
+    /// 125 % of a continuous load, checked at the terminals before derating. Nil for other loads.
+    public var terminalNeedAmps: Double?
     public var verdict: DeratingStackVerdict
     public var parallelRuns: Int
     public var usableAmps: Double
@@ -685,7 +714,8 @@ public struct DeratingStackReadout: Equatable, Sendable {
             DeratingStackStage(id: "bundling", title: "Bundling", ampacity: afterBundling * multiplier, perConductorAmps: afterBundling),
             DeratingStackStage(id: "terminal", title: "110.14(C)", ampacity: afterTerminal * multiplier, perConductorAmps: afterTerminal),
         ]
-        let required = result.requiredAmpacity
+        let required = result.requiredUsableAmps
+        terminalNeedAmps = result.continuousLoad ? result.requiredAmpacity : nil
         if let required, required.isFinite, required > 0 {
             designCurrent = required
             if let passes = result.passesLoad {
@@ -727,6 +757,14 @@ public struct DeratingStackReadout: Equatable, Sendable {
         return "\(terminationColumn) column \(terminationCapLabel) does not reduce ampacity."
     }
 
+    /// The second check a continuous load needs, in words, because the bars only show the derated path.
+    public var terminalClause: String? {
+        guard let need = terminalNeedAmps else { return nil }
+        let allowed = terminationCapAmps * Double(parallelRuns)
+        let verb = allowed + 1e-9 >= need ? "and allow" : "but allow only"
+        return "Continuous load: the terminals need \(Self.ampsLabel(need)) (125%) \(verb) \(Self.ampsLabel(allowed))."
+    }
+
     public var perConductorClause: String? {
         guard parallelRuns > 1 else { return nil }
         let parts = stages.map { "\($0.title) \(Self.ampsLabel($0.perConductorAmps))" }
@@ -742,6 +780,7 @@ public struct DeratingStackReadout: Equatable, Sendable {
                 parts.append(perConductorClause)
             }
         }
+        if let terminalClause { parts.append(terminalClause) }
         parts.append(clampSentence)
         parts.append(Self.methodLine)
         return parts.joined(separator: " ")
