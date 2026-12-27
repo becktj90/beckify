@@ -223,7 +223,7 @@ export const TOOL_ALIASES = [
   ["resonance", "RLC Resonance Calculator", "Find resonant frequency and related values for series and parallel LC circuits.", "sec-resonance", "rlc", "resonance"],
   ["panel-schedule-load-analyzer", "Panel Schedule Load Analyzer", "Extract an editable panel schedule from a photo and estimate circuit demand, panel current, diversity, and capacity.", "sec-panel-schedule", "panel", "load"],
   ["panel-power-study", "Panel Schedule Power Study", "Read a panel schedule image, review breaker sizes, poles, and circuit classes, then calculate connected load, demand and diversity factors, panel FLA, and remaining expansion capacity.", "sec-panel-power-study", "panel", "study"],
-  ["load-calculation-worksheet", "Load Calculation Worksheet", "Alias of building-load. Row-based NEC 220 worksheet with 220.42 / 220.52 / 220.53 / 220.54 / 220.82 factors you can see and edit.", "sec-bldg-load", null, null],
+  ["load-calculation-worksheet", "Load Calculation Worksheet", "Alias of building-load. Row-based NEC 220 worksheet with 220.45 / 220.47 / 220.52 / 220.53 / 220.54 / 220.82 factors you can see and edit.", "sec-bldg-load", null, null],
 ];
 
 export function resolveToolSlug(slug) {

@@ -2342,12 +2342,12 @@ window.calcLightingOptimizer = function () {
    BUILDING SERVICE LOAD CALCULATOR (NEC 220)
    ============================================================ */
 const BL_VA_PER_SQFT = {
-  industrial: 1.0,
-  office:     3.5,
-  warehouse:  0.25,
-  retail:     3.0,
-  school:     3.0,
-  hospital:   2.0
+  industrial: 2.2,
+  office:     1.3,
+  warehouse:  1.2,
+  retail:     1.9,
+  school:     1.5,
+  hospital:   1.6
 };
 
 window.calcBuildingLoad = function () {
@@ -2362,13 +2362,13 @@ window.calcBuildingLoad = function () {
 
   const vaPerSqFt = BL_VA_PER_SQFT[occ] || 1.0;
 
-  /* NEC 220.12 — General Lighting Load */
+  /* NEC 2023 Table 220.42(A). The 125% for continuous load is already in these unit loads. */
   const lightingVA = sqft * vaPerSqFt;
 
   /* NEC 220.14(I) — Receptacle Load */
   const receptacleVA_raw = outlets * 180;
 
-  /* NEC Table 220.44 — Receptacle Demand Factor */
+  /* NEC 2023 220.47 — Receptacle Demand Factor */
   let receptacleVA_demand;
   if (receptacleVA_raw <= 10000) {
     receptacleVA_demand = receptacleVA_raw; /* 100% of first 10 kVA */
@@ -2386,19 +2386,15 @@ window.calcBuildingLoad = function () {
     serviceAmps = totalVA / voltage;
   }
 
-  /* NEC 210.20 — Continuous load sizing: multiply by 1.25 for breaker/conductor */
-  const designAmps = serviceAmps * 1.25;
-
   showResult('bl_result', [
     ['Occupancy Type',              document.getElementById('bl_occupancy').options[document.getElementById('bl_occupancy').selectedIndex].text],
-    ['Lighting Load Rate',          fmt(vaPerSqFt, 2) + ' VA/sq ft (NEC Table 220.12)'],
+    ['Lighting Load Rate',          fmt(vaPerSqFt, 2) + ' VA/sq ft (NEC Table 220.42(A), 125% included)'],
     ['General Lighting Load',       fmt(lightingVA) + ' VA (' + fmt(lightingVA / 1000, 2) + ' kVA)'],
     ['Receptacle Load (raw)',        fmt(receptacleVA_raw) + ' VA (' + outlets + ' outlets × 180 VA)'],
-    ['Receptacle Load (after demand)',fmt(receptacleVA_demand, 0) + ' VA (NEC Table 220.44)'],
+    ['Receptacle Load (after demand)',fmt(receptacleVA_demand, 0) + ' VA (NEC 220.47)'],
     ['Total Calculated Load',       fmt(totalVA) + ' VA (' + fmt(totalVA / 1000, 2) + ' kVA)'],
     ['Service Voltage',             (phases === 3 ? '3Ø ' : '1Ø ') + voltage + ' V'],
-    ['Calculated Service Current',  fmt(serviceAmps, 2) + ' A'],
-    ['Design Amps (×1.25 NEC 210.20)', fmt(designAmps, 2) + ' A']
+    ['Minimum Service Current',     fmt(serviceAmps, 2) + ' A']
   ]);
 };
 

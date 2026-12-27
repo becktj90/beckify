@@ -31,10 +31,11 @@
     { id: '3ph', label: '3Ø' },
   ];
 
-  /* NEC Table 220.42 — lighting load demand factors (as coded). */
+  /* NEC 2023 Table 220.45 (Table 220.42 before 2023). The 2020 edition removed the hospital row
+     and raised the hotel steps from 50/40/30. */
   var LIGHTING_220_42 = {
     dwelling: {
-      label: 'Dwelling units (220.42)',
+      label: 'Dwelling units (Table 220.45)',
       steps: [
         { upTo: 3000, factor: 1.00 },
         { upTo: 120000, factor: 0.35 },
@@ -42,32 +43,38 @@
       ],
     },
     hospital: {
-      label: 'Hospitals (220.42)',
-      steps: [
-        { upTo: 50000, factor: 0.40 },
-        { upTo: Infinity, factor: 0.20 },
-      ],
+      label: 'Hospitals (Table 220.45) — 100%',
+      steps: [{ upTo: Infinity, factor: 1.00 }],
     },
     hotel: {
-      label: 'Hotels / motels / apartments without cooking (220.42)',
+      label: 'Hotels / motels / apartments without cooking (Table 220.45)',
       steps: [
-        { upTo: 20000, factor: 0.50 },
-        { upTo: 100000, factor: 0.40 },
-        { upTo: Infinity, factor: 0.30 },
+        { upTo: 20000, factor: 0.60 },
+        { upTo: 100000, factor: 0.50 },
+        { upTo: Infinity, factor: 0.35 },
       ],
     },
     warehouse: {
-      label: 'Warehouses — storage (220.42)',
+      label: 'Warehouses — storage (Table 220.45)',
       steps: [
         { upTo: 12500, factor: 1.00 },
         { upTo: Infinity, factor: 0.50 },
       ],
     },
     other: {
-      label: 'All others (220.42) — 100%',
+      label: 'All others (Table 220.45) — 100%',
       steps: [{ upTo: Infinity, factor: 1.00 }],
     },
   };
+
+  /* NEC 2023 220.47 — non-dwelling receptacle load. */
+  var RECEPTACLE_220_47 = [
+    { upTo: 10000, factor: 1.00 },
+    { upTo: Infinity, factor: 0.50 },
+  ];
+
+  /* NEC 2023 Table 220.42(A), VA/ft². The 125% for continuous load is already in these. */
+  var UNIT_LOADS = { industrial: 2.2, office: 1.3, warehouse: 1.2, retail: 1.9, school: 1.5, hospital: 1.6 };
 
   function newRow(partial) {
     var row = {
@@ -145,13 +152,13 @@
   function lightingDemand220_42(connectedVA, occupancy) {
     var table = LIGHTING_220_42[occupancy] || LIGHTING_220_42.other;
     var stepped = applySteppedDemand(connectedVA, table.steps);
-    stepped.article = '220.42';
+    stepped.article = '220.45';
     stepped.label = table.label;
     return stepped;
   }
 
   /* 220.52: small-appliance and laundry loads in a dwelling are included with
-     general lighting and then the 220.42 factors apply to that combined pile. */
+     general lighting and then the Table 220.45 factors apply to that combined pile. */
   function dwellingStandard(groups, occupancy) {
     var lightingOcc = occupancy === 'dwelling' ? 'dwelling' : occupancy;
     var lightingPile = groups.lighting + groups.receptacle + groups.kitchen;
@@ -166,7 +173,7 @@
     var otherDemand = otherCount >= 4 ? otherConnected * 0.75 : otherConnected;
 
     var hvac = groups.hvac;
-    var motor = groups.motor;
+    var motor = groups.motor + groups.largestMotorVA * 0.25; /* 430.24 */
     var continuous = groups.continuous * 1.25;
 
     var demandVA = light.demandVA + dryerDemand + otherDemand + hvac + motor + continuous;
@@ -177,7 +184,8 @@
       otherDemand: otherDemand,
       otherFactor: otherCount >= 4 ? 0.75 : 1,
       notes: [
-        'Dwelling standard method: lighting + receptacle + kitchen/small-appliance (220.52) take Table 220.42 factors.',
+        'Dwelling standard method: lighting + receptacle + kitchen/small-appliance (220.52) take Table 220.45 factors.',
+        '430.24: motors at 100% plus 25% of the largest one.',
         otherCount >= 4
           ? '220.53: ' + otherCount + ' fastened-in-place other/appliance loads × 75%.'
           : '220.53: fewer than 4 other/appliance loads — 100%.',
@@ -207,13 +215,16 @@
 
   function commercial220_42(groups, occupancy) {
     var light = lightingDemand220_42(groups.lighting, occupancy);
-    var demandVA = light.demandVA + groups.receptacle + groups.kitchen + groups.dryer +
-      groups.hvac + groups.motor + (groups.continuous * 1.25) + groups.other;
+    var receptacle = applySteppedDemand(groups.receptacle, RECEPTACLE_220_47);
+    var demandVA = light.demandVA + receptacle.demandVA + groups.kitchen + groups.dryer +
+      groups.hvac + groups.motor + (groups.largestMotorVA * 0.25) + (groups.continuous * 1.25) + groups.other;
     return {
       demandVA: demandVA,
       lighting: light,
+      receptacle: receptacle,
       notes: [
-        'Commercial / general: only lighting uses Table 220.42. Other types stay at 100% unless a row override is set.',
+        'Commercial / general: lighting uses Table 220.45. Receptacles use 220.47: the first 10 kVA at 100%, the rest at 50%.',
+        '430.24: motors at 100% plus 25% of the largest one. Other types stay at 100% unless a row override is set.',
       ],
     };
   }
@@ -234,13 +245,17 @@
     var groups = {
       lighting: 0, receptacle: 0, kitchen: 0, dryer: 0,
       hvac: 0, motor: 0, continuous: 0, other: 0,
-      otherCount: 0,
+      otherCount: 0, largestMotorVA: 0, largestMotorRow: -1,
     };
     var details = [];
-    rows.forEach(function (row) {
+    rows.forEach(function (row, index) {
       var connected = rowConnectedVA(row, voltage);
       var type = groups[row.type] != null ? row.type : 'other';
       groups[type] += connected;
+      if (type === 'motor' && connected > 0) {
+        var one = connected / Math.max(1, parseNum(row.qty));
+        if (one > groups.largestMotorVA) { groups.largestMotorVA = one; groups.largestMotorRow = index; }
+      }
       if (type === 'other') groups.otherCount += Math.max(1, parseNum(row.qty) || 1);
       details.push({
         row: row,
@@ -264,17 +279,17 @@
       methodLabel = 'Optional dwelling (220.82)';
     } else if (sheet.method === 'dwelling') {
       method = dwellingStandard(groups, 'dwelling');
-      methodLabel = 'Dwelling standard (220.42 / 220.52 / 220.53 / 220.54)';
+      methodLabel = 'Dwelling standard (220.45 / 220.52 / 220.53 / 220.54)';
     } else {
       method = commercial220_42(groups, sheet.occupancy || 'other');
-      methodLabel = 'Commercial / general lighting (220.42)';
+      methodLabel = 'Commercial / general (220.45 / 220.47 / 430.24)';
     }
 
     var connectedVA = 0;
     var demandVA = 0;
     var phaseConnected = { A: 0, B: 0, C: 0 };
     var phaseDemand = { A: 0, B: 0, C: 0 };
-    var rowOut = packed.details.map(function (d) {
+    var rowOut = packed.details.map(function (d, index) {
       var row = d.row;
       var connected = d.connectedVA;
       connectedVA += connected;
@@ -291,7 +306,7 @@
         df = method.lighting && method.lighting.connectedVA > 0
           ? method.lighting.demandVA / method.lighting.connectedVA
           : 1;
-        dfNote = '220.42 via 220.52 pile';
+        dfNote = '220.45 via 220.52 pile';
       } else if (sheet.method === 'dwelling' && row.type === 'other') {
         df = method.otherFactor;
         dfNote = '220.53';
@@ -299,7 +314,13 @@
         df = method.lighting && method.lighting.connectedVA > 0
           ? method.lighting.demandVA / method.lighting.connectedVA
           : 1;
-        dfNote = '220.42';
+        dfNote = '220.45';
+      } else if (method.receptacle && row.type === 'receptacle') {
+        df = method.receptacle.connectedVA > 0 ? method.receptacle.demandVA / method.receptacle.connectedVA : 1;
+        dfNote = '220.47';
+      } else if (row.type === 'motor') {
+        df = index === groups.largestMotorRow ? 1 + (0.25 * groups.largestMotorVA) / connected : 1;
+        dfNote = index === groups.largestMotorRow ? '430.24: 100% + 25% of the largest motor' : '430.24: 100%';
       } else if (row.type === 'continuous') {
         df = 1.25;
         dfNote = 'Continuous 125% sizing check (not a 220 demand factor)';
@@ -405,8 +426,8 @@
 
   function citedArticles(method) {
     if (method === 'dwelling-optional') return ['220.82'];
-    if (method === 'dwelling') return ['220.42', '220.52', '220.53', '220.54'];
-    return ['220.42'];
+    if (method === 'dwelling') return ['220.45', '220.52', '220.53', '220.54', '430.24'];
+    return ['220.45', '220.47', '430.24'];
   }
 
   function loadStored() {
@@ -511,7 +532,7 @@
     if (!out || !result) return;
     var mathLines = [];
     if (result.methodMath && result.methodMath.lighting && result.methodMath.lighting.math) {
-      mathLines.push('<strong>220.42 lighting pile</strong><br>' + result.methodMath.lighting.math.map(escapeHtml).join('<br>'));
+      mathLines.push('<strong>Table 220.45 lighting</strong><br>' + result.methodMath.lighting.math.map(escapeHtml).join('<br>'));
     }
     if (result.methodMath && result.methodMath.notes) {
       mathLines.push(result.methodMath.notes.map(escapeHtml).join('<br>'));
@@ -641,8 +662,7 @@
     var sqft = parseNum(el('bl_sqft') && el('bl_sqft').value);
     var outlets = parseNum(el('bl_outlets') && el('bl_outlets').value);
     var occ = (el('bl_occupancy') && el('bl_occupancy').value) || 'other';
-    var rates = { industrial: 1, office: 3.5, warehouse: 0.25, retail: 3, school: 3, hospital: 2 };
-    var vaPer = rates[occ] != null ? rates[occ] : 1;
+    var vaPer = UNIT_LOADS[occ] != null ? UNIT_LOADS[occ] : UNIT_LOADS.office;
     if (sqft > 0) {
       sheet.rows.push(newRow({
         description: 'General lighting (' + sqft + ' ft² × ' + vaPer + ' VA/ft²)',
@@ -727,6 +747,7 @@
   global.__loadWorksheetTestApi = {
     LOAD_TYPES: LOAD_TYPES,
     LIGHTING_220_42: LIGHTING_220_42,
+    UNIT_LOADS: UNIT_LOADS,
     newRow: newRow,
     rowConnectedVA: rowConnectedVA,
     lightingDemand220_42: lightingDemand220_42,
