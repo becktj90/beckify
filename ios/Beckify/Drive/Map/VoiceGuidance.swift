@@ -76,12 +76,32 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
         }
         let highest = ([current] + waiting).map(\.priority).max { $0.rawValue < $1.rawValue } ?? current.priority
         if priority.interrupts(highest) {
+            #if DEBUG
+            if current.priority == .chatter { NSLog("CoDriver cut off by: %@", text) }
+            #endif
             waiting = []
             abandonStep()
             start(job)
         } else {
             waiting.append(job)
         }
+    }
+
+    /// Nothing is being said and nothing is waiting.
+    var isFree: Bool { current == nil && waiting.isEmpty }
+
+    /// The chosen voice, when it is recorded and speaks the phone's language.
+    var coDriverPack: NavVoicePack? { chosenVoice?.pack }
+
+    /// Plays a recorded remark if nothing else is being said. Remarks never
+    /// wait their turn: a late one would no longer be about the drive.
+    func chat(_ line: NavVoicePack.Line) {
+        guard isFree, let voice = chosenVoice,
+              // Crew Talk or a call has the microphone open.
+              AVAudioSession.sharedInstance().category != .playAndRecord,
+              let clip = Self.load(voice.folder.appendingPathComponent(line.file))
+        else { return }
+        start(Job(steps: [.audio(clip)], text: "", priority: .chatter))
     }
 
     func stop() {
@@ -200,7 +220,8 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
     private func fallBack() {
         guard let job = current else { return }
         abandonStep()
-        current = Job(steps: [.speech(job.text)], text: job.text, priority: job.priority)
+        // A remark is only ever the recording.
+        current = Job(steps: job.priority == .chatter ? [] : [.speech(job.text)], text: job.text, priority: job.priority)
         advance()
     }
 
@@ -213,12 +234,17 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
 
     // MARK: Recordings
 
-    private func recordedSteps(_ announcement: NavAnnouncement) -> [Step]? {
+    private var chosenVoice: (pack: NavVoicePack, folder: URL)? {
         let choice = DashboardPreferences.shared.navigationVoice
-        guard let voice = NavVoiceLibrary.packs.first(where: { $0.pack.id == choice }),
-              // Directions and names come in the phone's language.
-              voice.pack.speaks(Locale.preferredLanguages.first),
-              let pieces = NavVoicePlanner.pieces(for: announcement, pack: voice.pack, variation: variation(for: announcement))
+        return NavVoiceLibrary.packs.first {
+            // Directions and names come in the phone's language.
+            $0.pack.id == choice && $0.pack.speaks(Locale.preferredLanguages.first)
+        }
+    }
+
+    private func recordedSteps(_ announcement: NavAnnouncement) -> [Step]? {
+        guard let voice = chosenVoice,
+              let pieces = NavVoicePlanner.pieces(for: announcement, pack: voice.pack, variation: variation(for: announcement, in: voice.pack))
         else { return nil }
         #if DEBUG
         NSLog("NavVoice pack: %@", pieces.map { "\($0)" }.joined(separator: " | "))
@@ -246,13 +272,8 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     /// Takes the next alternate each time a line is used, across launches.
-    private func variation(for announcement: NavAnnouncement) -> Int {
-        let name: String
-        switch announcement {
-        case .departure: name = "departure"
-        case .offRoute: name = "offRoute"
-        default: return 0
-        }
+    private func variation(for announcement: NavAnnouncement, in pack: NavVoicePack) -> Int {
+        guard let name = NavVoicePlanner.lineKey(for: announcement, pack: pack) else { return 0 }
         let key = "beckify.drive.navigationVoice.\(name)"
         let count = UserDefaults.standard.integer(forKey: key)
         UserDefaults.standard.set(count + 1, forKey: key)

@@ -228,6 +228,24 @@ final class OpenMeteoTests: XCTestCase {
         XCTAssertNil(OpenMeteoCurrent.decode(Data(#"{"latitude":1,"longitude":1,"current":{"temperature_2m":1,"wind_speed_10m":-1,"wind_direction_10m":10}}"#.utf8), fetchedAt: now))
     }
 
+    func testRain() throws {
+        XCTAssertTrue(OpenMeteoCurrent.requestURL(latitude: 1, longitude: 1)?.absoluteString.contains("precipitation") ?? false)
+        func reading(_ temperature: Double, _ precipitation: String) -> OpenMeteoCurrent? {
+            OpenMeteoCurrent.decode(Data("""
+            {"latitude":1,"longitude":1,"current":{"temperature_2m":\(temperature),"wind_speed_10m":1,"wind_direction_10m":10\(precipitation)}}
+            """.utf8), fetchedAt: now)
+        }
+        let wet = try XCTUnwrap(reading(15, #","precipitation":0.6"#))
+        XCTAssertTrue(wet.isRaining(now: now.addingTimeInterval(10 * 60)))
+        XCTAssertFalse(wet.isRaining(now: now.addingTimeInterval(40 * 60)), "rain moves on")
+        XCTAssertEqual(reading(15, #","precipitation":0"#)?.isRaining(now: now), false)
+        XCTAssertEqual(reading(-4, #","precipitation":0.6"#)?.isRaining(now: now), false, "snow")
+        XCTAssertEqual(reading(15, "")?.isRaining(now: now), false, "not reported")
+        // The reading saved by an earlier version has no rain in it.
+        let old = #"{"temperatureC":8,"windSpeedMps":3,"windFromDegrees":90,"fetchedAt":0,"latitude":1,"longitude":1}"#
+        XCTAssertNotNil(try? JSONDecoder().decode(OpenMeteoCurrent.self, from: Data(old.utf8)))
+    }
+
     func testRefreshAndStaleness() {
         let current = OpenMeteoCurrent(temperatureC: 8, windSpeedMps: 3, windFromDegrees: 90, fetchedAt: now, latitude: 42.34, longitude: -83.05)
         XCTAssertFalse(current.needsRefresh(now: now.addingTimeInterval(60), latitude: 42.34, longitude: -83.05))

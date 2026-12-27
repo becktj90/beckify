@@ -70,8 +70,15 @@ struct DashboardSettingsSheet: View {
                             }
                             Text("System").tag(NavVoiceLibrary.systemID)
                         }
+                        if preferences.navigationVoice != NavVoiceLibrary.systemID {
+                            Picker("Small talk", selection: $preferences.coDriver) {
+                                Text("Off").tag(CoDriver.Chattiness.off)
+                                Text("Some").tag(CoDriver.Chattiness.some)
+                                Text("Plenty").tag(CoDriver.Chattiness.plenty)
+                            }
+                        }
                     } footer: {
-                        Text("A recorded voice reads directions in English. The system voice reads street names and anything not recorded.")
+                        Text("A recorded voice reads directions in English, and can chat about the trip in between. Directions always come first. The system voice reads street names and anything not recorded.")
                     }
                 }
 

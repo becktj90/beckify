@@ -35,6 +35,44 @@ final class DriveNavigationMathTests: XCTestCase {
         return NavCoordinate(latitude: 28.0 + 0.01 * fraction, longitude: -81.99)
     }
 
+    /// Drives leg 1 in one-meter steps from every start: guidance must never
+    /// speak sooner than it said it would.
+    func testDistanceToTheNextPromptIsNeverTooLong() throws {
+        for first in stride(from: 1.0, to: legEast - 60, by: 47) {
+            var engine = makeEngine()
+            engine.update(coordinate: east(first))
+            let promised = try XCTUnwrap(engine.distanceToNextPromptMeters)
+            var driven = 0.0
+            while engine.update(coordinate: east(first + driven)).isEmpty, first + driven < legEast { driven += 1 }
+            XCTAssertEqual(driven, promised, accuracy: 3, "from \(first) m")
+        }
+    }
+
+    func testDistanceToTheNextPromptAtTheEnd() throws {
+        var engine = makeEngine()
+        engine.update(coordinate: east(legEast - 20))
+        // "Turn left" is said; next is the 1,000 m notice for the end.
+        XCTAssertEqual(try XCTUnwrap(engine.distanceToNextPromptMeters), 20 + legNorth - 1_000, accuracy: 3)
+        engine.update(coordinate: north(legNorth - 35))
+        XCTAssertEqual(try XCTUnwrap(engine.distanceToNextPromptMeters), 5, accuracy: 3, "arriving")
+        engine.update(coordinate: end)
+        XCTAssertNil(engine.distanceToNextPromptMeters)
+    }
+
+    func testNearAManeuver() {
+        var engine = makeEngine()
+        engine.update(coordinate: east(5))
+        XCTAssertFalse(engine.isNearManeuver, "setting off is not a turn")
+        engine.update(coordinate: east(400))
+        XCTAssertFalse(engine.isNearManeuver)
+        engine.update(coordinate: east(legEast - 140))
+        XCTAssertTrue(engine.isNearManeuver)
+        engine.update(coordinate: north(30))
+        XCTAssertTrue(engine.isNearManeuver, "still in the turn")
+        engine.update(coordinate: north(200))
+        XCTAssertFalse(engine.isNearManeuver)
+    }
+
     func testGeometryDistances() {
         XCTAssertEqual(legEast, 983, accuracy: 15)
         XCTAssertEqual(legNorth, 1_112, accuracy: 10)
@@ -299,6 +337,12 @@ final class DriveNavigationMathTests: XCTestCase {
     // MARK: Prompt priority
 
     func testNextTurnsNoticeDoesNotCutOffTheTurnBeingSpoken() {
+        // Chatter gives way to every prompt and never cuts anything off.
+        for prompt in [NavVoicePriority.advance, .notice, .urgent] {
+            XCTAssertTrue(prompt.interrupts(.chatter))
+            XCTAssertFalse(NavVoicePriority.chatter.interrupts(prompt))
+        }
+        XCTAssertFalse(NavVoicePriority.chatter.interrupts(.chatter))
         XCTAssertFalse(NavVoicePriority.advance.interrupts(.urgent))
         XCTAssertFalse(NavVoicePriority.advance.interrupts(.notice))
         XCTAssertFalse(NavVoicePriority.notice.interrupts(.urgent))

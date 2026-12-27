@@ -42,6 +42,11 @@ final class DashboardPreferences: ObservableObject {
         didSet { defaults?.set(navigationVoice, forKey: Key.navigationVoice) }
     }
 
+    /// How much a recorded voice talks between directions.
+    @Published var coDriver: CoDriver.Chattiness = .some {
+        didSet { defaults?.set(coDriver.rawValue, forKey: Key.coDriver) }
+    }
+
     /// The live readings over the phone's map.
     @Published var mapReadings = MapReadings() {
         didSet { defaults?.set(mapReadings.saved, forKey: Key.mapReadings) }
@@ -85,6 +90,7 @@ final class DashboardPreferences: ObservableObject {
         static let torque = "beckify.drive.units.torque"
         static let appearance = "beckify.drive.appearance"
         static let navigationVoice = "beckify.drive.navigationVoice"
+        static let coDriver = "beckify.drive.coDriver"
         static let mapReadings = "beckify.drive.mapReadings"
         static let electricityPrice = "beckify.drive.price.kWh"
         static let gallonPrice = "beckify.drive.price.gallon"
@@ -103,6 +109,7 @@ final class DashboardPreferences: ObservableObject {
         )
         appearance = defaults.string(forKey: Key.appearance).flatMap(DriveAppearance.init(rawValue:)) ?? .dark
         navigationVoice = defaults.string(forKey: Key.navigationVoice) ?? NavVoiceLibrary.defaultID
+        coDriver = defaults.string(forKey: Key.coDriver).flatMap(CoDriver.Chattiness.init(rawValue:)) ?? .some
         mapReadings = MapReadings(saved: defaults.string(forKey: Key.mapReadings))
         electricityPrice = defaults.string(forKey: Key.electricityPrice) ?? ""
         gallonPrice = defaults.string(forKey: Key.gallonPrice) ?? ""

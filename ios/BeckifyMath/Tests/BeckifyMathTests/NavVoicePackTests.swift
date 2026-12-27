@@ -33,12 +33,41 @@ final class NavVoicePackTests: XCTestCase {
             let words = try XCTUnwrap(NavVoicePlanner.numberPhrases(number))
             XCTAssertTrue(words.allSatisfy { pack.fragments[$0] != nil }, "\(number)")
         }
-        XCTAssertEqual(pack.lines["departure"]?.count, 2)
-        XCTAssertEqual(pack.lines["offRoute"]?.count, 2)
-        for name in ["arrival", "traffic", "airBad", "airClear", "pollen", "tunnel"] {
-            XCTAssertEqual(pack.lines[name]?.count, 1, name)
+        for name in ["traffic", "airBad", "airClear", "pollen", "tunnel"] {
+            XCTAssertGreaterThanOrEqual(pack.lines[name]?.count ?? 0, 1, name)
         }
         XCTAssertNotEqual(pack.fragments["fifteen"], pack.fragments["fifty"])
+    }
+
+    /// Whatever the co-driver decides to talk about, there is something to play.
+    func testShippedPackHasARemarkForEveryMoment() throws {
+        let pack = try ray()
+        for key in CoDriver.Moment.allKeys {
+            let lines = pack.lines[key] ?? []
+            XCTAssertGreaterThanOrEqual(lines.count, 2, key)
+            // Without a length the co-driver can't tell whether it fits before the next turn.
+            XCTAssertTrue(lines.allSatisfy { (1...30).contains($0.seconds ?? 0) }, key)
+        }
+        XCTAssertGreaterThanOrEqual(pack.lines["story"]?.count ?? 0, 50)
+        let texts = pack.lines.values.flatMap { $0 }.map(\.text)
+        XCTAssertEqual(texts.count, Set(texts).count, "the same words twice")
+    }
+
+    func testShippedPackHasEverySignOff() throws {
+        let pack = try ray()
+        var keys: Set<String> = []
+        for hours in 0..<24 {
+            for minutes in [5.0, 30, 120] {
+                for score in [nil, 0, 10, 25, 35, 45, 55, 65, 75, 85, 95, 100] as [Double?] {
+                    for flag in [false, true] {
+                        let trip = CoDriver.Trip(seconds: minutes * 60, score: score, isHome: flag, metTraffic: flag)
+                        keys.formUnion(CoDriver.signOffs(for: trip, at: Date(timeIntervalSince1970: Double(hours) * 3_600)))
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(keys.count, 10)
+        for key in keys { XCTAssertGreaterThanOrEqual(pack.lines[key]?.count ?? 0, 2, key) }
     }
 
     /// Every band guidance announces is one recording, in both unit systems.
@@ -109,12 +138,41 @@ final class NavVoicePackTests: XCTestCase {
         XCTAssertEqual(said(.arrival(instruction: nil), noLines), ["you-have-arrived"])
     }
 
+    func testArrivalTakesASignOffThatFitsTheTrip() throws {
+        var pack = try ray()
+        pack.lines["arrival"] = [.init(file: "there", text: "There you are.")]
+        pack.lines["arrivalHome"] = [.init(file: "home-1", text: "Home."), .init(file: "home-2", text: "Home safe.")]
+        let home = NavAnnouncement.arrival(instruction: nil, signOff: "arrivalHome")
+        XCTAssertEqual(said(home, pack), ["you-have-arrived", "home-1"])
+        XCTAssertEqual(said(home, pack, variation: 1), ["you-have-arrived", "home-2"])
+        XCTAssertEqual(NavVoicePlanner.lineKey(for: home, pack: pack), "arrivalHome")
+        // A pack without that line still signs off.
+        pack.lines["arrivalHome"] = nil
+        XCTAssertEqual(said(home, pack), ["you-have-arrived", "there"])
+        XCTAssertEqual(NavVoicePlanner.lineKey(for: home, pack: pack), "arrival")
+    }
+
+    func testRepeatedReroutesHaveTheirOwnLines() throws {
+        var pack = try ray()
+        pack.lines["offRoute"] = [.init(file: "missed", text: "Missed it.")]
+        pack.lines["offRouteAgain"] = nil
+        XCTAssertEqual(said(.offRouteAgain, pack), ["missed"], "falls back to the usual line")
+        pack.lines["offRouteAgain"] = [.init(file: "again", text: "Again!")]
+        XCTAssertEqual(said(.offRouteAgain, pack), ["again"])
+        XCTAssertEqual(NavVoicePlanner.lineKey(for: .offRouteAgain, pack: pack), "offRouteAgain")
+        XCTAssertEqual(NavVoicePlanner.lineKey(for: .departure(instruction: nil), pack: pack), "departure")
+        XCTAssertEqual(NavVoicePlanner.lineKey(for: .air(.outdoorAir, tunnelAhead: false), pack: pack), "airBad")
+        XCTAssertNil(NavVoicePlanner.lineKey(for: .maneuver(instruction: "Turn left", distance: nil), pack: pack))
+    }
+
     func testFramingLinesRotateAndArrivalNamesTheSide() throws {
         let pack = try ray()
         let departure = NavAnnouncement.departure(instruction: nil)
-        let first = said(departure, pack), second = said(departure, pack, variation: 1)
-        XCTAssertNotEqual(first, second)
-        XCTAssertEqual(first, said(departure, pack, variation: 2))
+        let count = try XCTUnwrap(pack.lines["departure"]?.count)
+        let each = (0..<count).map { said(departure, pack, variation: $0) }
+        XCTAssertGreaterThan(count, 1)
+        XCTAssertEqual(Set(each).count, count)
+        XCTAssertEqual(each.first, said(departure, pack, variation: count))
         XCTAssertEqual(said(.arrival(instruction: "The destination is on your left"), pack)?.first, "your-destination-is-on-the-left")
         XCTAssertEqual(said(.arrival(instruction: "Arrive at Melbourne Beach"), pack)?.first, "you-have-arrived")
         XCTAssertEqual(said(.arrival(instruction: nil), pack)?.count, 2)

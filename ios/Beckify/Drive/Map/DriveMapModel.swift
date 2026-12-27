@@ -90,6 +90,8 @@ final class DriveMapModel: ObservableObject {
     private var rerouteTask: Task<Void, Never>?
     private var rerouteRetryAt: Date?
     private let voice = VoiceGuidance()
+    /// Keeps the driver company between directions, for one guided trip.
+    private var coDriver: CoDriverSession?
 
     /// Display units, mirrored from the dashboard preferences by the view
     /// so spoken distances match the banner.
@@ -176,6 +178,9 @@ final class DriveMapModel: ObservableObject {
             rerouteRetryAt = nil
             startReroute()
         }
+        if phase == .guiding, voiceEnabled, let dashboard {
+            coDriver?.tick(engine: activeEngine, isRerouting: isRerouting, check: tripCheck, dashboard: dashboard, units: units)
+        }
     }
 
     // MARK: Guidance
@@ -186,6 +191,7 @@ final class DriveMapModel: ObservableObject {
         let insight = routeInsights.first { $0.id == route.id }
         guidingForEfficiency = insight.map { $0.isMostEfficient && !$0.isFastest } ?? false
         engine = NavigationEngine(route: route.plan)
+        coDriver = CoDriverSession(voice: voice)
         phase = .guiding
         followsUser = true
         announceDeparture()
@@ -198,6 +204,7 @@ final class DriveMapModel: ObservableObject {
 
     func endGuidance() {
         engine = nil
+        coDriver = nil
         guidedRoute = nil
         isRerouting = false
         rerouteRetryAt = nil
@@ -229,11 +236,15 @@ final class DriveMapModel: ObservableObject {
             let instruction = plan.steps[stepIndex].instructions
             speak(instruction, priority: .urgent, as: .maneuver(instruction: instruction, distance: nil))
         case .offRoute:
-            speak("Re-routing", priority: .urgent, as: .offRoute)
+            coDriver?.rerouted(from: engine)
+            speak("Re-routing", priority: .urgent, as: (coDriver?.reroutes ?? 0) > 2 ? .offRouteAgain : .offRoute)
             startReroute()
         case .arrived:
             speak(destinationName.map { "You've arrived at \($0)." } ?? "You've arrived.", priority: .notice,
-                  as: .arrival(instruction: plan.steps.last?.instructions))
+                  as: .arrival(
+                    instruction: plan.steps.last?.instructions,
+                    signOff: coDriver?.signOff(destination: destinationName, score: dashboard?.insights.skill.rideScore) ?? "arrival"
+                  ))
         }
     }
 
@@ -274,6 +285,7 @@ final class DriveMapModel: ObservableObject {
 
     private func speak(_ text: String, priority: NavVoicePriority, as announcement: NavAnnouncement) {
         guard voiceEnabled else { return }
+        coDriver?.promptSpoken()
         voice.speak(text, priority: priority, as: announcement)
     }
 
@@ -605,6 +617,10 @@ final class DriveMapModel: ObservableObject {
             model.runVoiceScript(start: start)
             return model
         }
+        if UserDefaults.standard.bool(forKey: "BeckifyCoDriverScript") {
+            model.runCoDriverScript(start: start)
+            return model
+        }
         model.voiceEnabled = false
         var engine = NavigationEngine(route: plan)
         // About 900 m into the first leg: banner shows ~1,530 m to the turn.
@@ -665,6 +681,53 @@ final class DriveMapModel: ObservableObject {
             await drive([at(1_690, 600), at(1_500, 640), at(1_500, 1_250), at(1_500, 1_850), at(1_500, 2_075), at(1_500, 2_175)])
             await drive([at(1_900, 2_200), at(2_500, 2_200), at(2_900, 2_200), at(2_990, 2_200)])
             NSLog("NavVoice script finished")
+        }
+    }
+
+    /// A 27 km drive at 96 km/h with three turns, for listening to the small
+    /// talk. Launch with `-BeckifyCoDriverScript YES -beckify.drive.coDriver
+    /// plenty`. Quiet stretches are skipped, talking runs in real time.
+    private func runCoDriverScript(start: NavCoordinate) {
+        let east = 1.0 / (111_320 * cos(start.latitude * .pi / 180)), north = 1.0 / 111_320
+        let corners: [(east: Double, north: Double)] = [(0, 0), (12_000, 0), (12_000, 8_000), (17_000, 8_000), (17_000, 10_000)]
+        func at(_ point: (east: Double, north: Double)) -> NavCoordinate {
+            NavCoordinate(latitude: start.latitude + point.north * north, longitude: start.longitude + point.east * east)
+        }
+        let plan = NavRoutePlan(points: corners.map(at), steps: [
+            NavRouteStep(instructions: "Head east on Eau Gallie Blvd", distanceMeters: 12_000),
+            NavRouteStep(instructions: "Turn left onto S Patrick Dr", distanceMeters: 8_000),
+            NavRouteStep(instructions: "Turn right onto Pineda Cswy", distanceMeters: 5_000),
+            NavRouteStep(instructions: "Turn left onto N Wickham Rd", distanceMeters: 2_000),
+            NavRouteStep(instructions: "The destination is on your left", distanceMeters: 0),
+        ], expectedTravelTime: 1_010)
+        voiceEnabled = true
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            guard let self else { return }
+            let began = Date()
+            var elapsed = 0.0, along = 0.0
+            CoDriverSession.scriptedNow = began
+            coDriver = CoDriverSession(voice: voice)
+            engine = NavigationEngine(route: plan)
+            phase = .guiding
+            announceDeparture()
+            while phase == .guiding {
+                let quiet = voice.isFree
+                try? await Task.sleep(for: .seconds(quiet ? 0.02 : 1))
+                elapsed += 1
+                along += 96 / 3.6
+                CoDriverSession.scriptedNow = began.addingTimeInterval(elapsed)
+                var left = along, point = corners[0]
+                for (from, to) in zip(corners, corners.dropFirst()) {
+                    let length = abs(to.east - from.east) + abs(to.north - from.north), part = min(1, left / length)
+                    point = (from.east + (to.east - from.east) * part, from.north + (to.north - from.north) * part)
+                    left -= length
+                    if left <= 0 { break }
+                }
+                let fix = at(point)
+                locationUpdated(DriveGeoPoint(latitude: fix.latitude, longitude: fix.longitude))
+            }
+            NSLog("CoDriver script arrived after %.0f s", elapsed)
         }
     }
     #endif

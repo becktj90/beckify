@@ -1,7 +1,7 @@
 import BeckifyMath
 import Foundation
 
-/// Current temperature and wind near the car, for the weather-adjusted range card.
+/// Current temperature, wind and rain near the car, for the weather-adjusted range card.
 protocol WeatherProviding: AnyObject {
     var current: OpenMeteoCurrent? { get }
     var status: WeatherStatus { get }

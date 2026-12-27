@@ -6,10 +6,13 @@ public struct NavVoicePack: Codable, Equatable, Sendable, Identifiable {
     public struct Line: Codable, Equatable, Sendable {
         public var file: String
         public var text: String
+        /// How long it runs, for lines that must finish before a direction.
+        public var seconds: Double?
 
-        public init(file: String, text: String) {
+        public init(file: String, text: String, seconds: Double? = nil) {
             self.file = file
             self.text = text
+            self.seconds = seconds
         }
     }
 
@@ -122,8 +125,11 @@ public enum NavAnnouncement: Equatable, Sendable {
     /// The route's first instruction, spoken after the line when it is a heading.
     case departure(instruction: String?)
     case offRoute
+    /// Off the route several times on one trip.
+    case offRouteAgain
     /// The last step's instruction may say which side the destination is on.
-    case arrival(instruction: String?)
+    /// `signOff` picks the voice's closing line from the pack.
+    case arrival(instruction: String?, signOff: String = "arrival")
     /// No distance means the turn is now: the maneuver alone, no street name.
     case maneuver(instruction: String, distance: NavSpokenDistance?)
     case air(CabinAirSuggestion.Kind, tunnelAhead: Bool)
@@ -143,14 +149,15 @@ public enum NavVoicePlanner {
                   found.phrases.first?.hasPrefix("head ") == true,
                   let heading = clips(found.phrases, pack) else { return line }
             return line + heading + (found.rest.isEmpty || pack.speaksStreetNames == false ? [] : [.speech(found.rest)])
-        case .offRoute: return line("offRoute", pack, variation)
-        case .arrival(let instruction):
+        case .offRoute, .offRouteAgain:
+            return lineKey(for: announcement, pack: pack).flatMap { line($0, pack, variation) }
+        case .arrival(let instruction, _):
             let side = instruction
                 .flatMap { maneuver(in: $0) }
                 .flatMap { $0.phrases.first?.hasPrefix("your destination") == true ? clips($0.phrases, pack) : nil } ?? []
             // The fact first, then the voice's own sign-off.
             guard let fact = side.isEmpty ? clips(["you have arrived"], pack) : side else { return nil }
-            return fact + (line("arrival", pack, variation) ?? [])
+            return fact + (lineKey(for: announcement, pack: pack).flatMap { line($0, pack, variation) } ?? [])
         case .air(let kind, let tunnelAhead):
             switch kind {
             case .outdoorAir: return line("airBad", pack, variation)
@@ -184,6 +191,26 @@ public enum NavVoicePlanner {
                 return pieces + [.clip(onto), .speech(String(found.rest.dropFirst(5)))]
             }
             return pieces + [.speech(found.rest)]
+        }
+    }
+
+    /// The line an announcement uses, so the caller can count its alternates.
+    public static func lineKey(for announcement: NavAnnouncement, pack: NavVoicePack) -> String? {
+        func available(_ key: String, or usual: String) -> String { pack.lines[key]?.isEmpty == false ? key : usual }
+        switch announcement {
+        case .departure: return "departure"
+        case .offRoute: return "offRoute"
+        case .offRouteAgain: return available("offRouteAgain", or: "offRoute")
+        case .arrival(_, let signOff): return available(signOff, or: "arrival")
+        case .maneuver: return nil
+        case .air(let kind, _):
+            switch kind {
+            case .outdoorAir: return "airBad"
+            case .freshAir: return "airClear"
+            case .pollen: return "pollen"
+            case .tunnel: return "tunnel"
+            case .smoke, .traffic, .longRecirculation, .fogRisk, .hotCabin: return nil
+            }
         }
     }
 
