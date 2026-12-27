@@ -42,21 +42,17 @@ final class CarPlayGuidanceTests: XCTestCase {
         XCTAssertEqual(shown.rows[3].detail, "Beach House")
     }
 
-    func testTheDistanceCountsDownThroughTheBandsAndEachShowsAtOnce() {
+    func testTheDistanceCountsDownThroughTheBandsOnTheTenSecondCadence() {
         var engine = engine()
         var clock = CarPlayGuidanceClock()
         var shown: [String] = []
-        // One fix a second at about 50 mph: far faster than the 10 s floor.
-        for second in 0..<48 {
-            engine.update(coordinate: fix(before: 1_050 - Double(second) * 22))
+        // One fix a second at about 27 mph, down to the turn.
+        for second in 0..<88 {
+            engine.update(coordinate: fix(before: 1_050 - Double(second) * 12))
             if let screen = clock.publish(screen(engine), now: noon.addingTimeInterval(Double(second))) { shown.append(screen.rows[0].title) }
         }
-        // The bands, "Now", and nothing more often than ten seconds between.
-        XCTAssertEqual(shown.first, "0.7 mi")
-        XCTAssertTrue(shown.contains("1300 ft"), "\(shown)") // crossing 400 m
-        XCTAssertTrue(shown.contains("500 ft"), "\(shown)") // crossing 150 m
-        XCTAssertTrue(shown.contains("Now"), "\(shown)")
-        XCTAssertLessThanOrEqual(shown.count, 10, "\(shown)")
+        // 450 m then 330 m is the 400 m band; 210 m then 90 m is the 150 m band.
+        XCTAssertEqual(shown, ["0.7 mi", "0.6 mi", "0.5 mi", "0.4 mi", "0.4 mi", "1500 ft", "1100 ft", "700 ft", "300 ft"])
     }
 
     func testRoutineCountdownWaitsTenSeconds() {
@@ -72,16 +68,16 @@ final class CarPlayGuidanceTests: XCTestCase {
         XCTAssertNotNil(clock.publish(screen(engine), now: noon.addingTimeInterval(30)))
     }
 
-    func testLeavingTheRouteShowsAtOnceAndThenTheNewRoute() {
+    func testLeavingTheRouteShowsAndThenTheNewRoute() {
         var engine = engine()
         var clock = CarPlayGuidanceClock()
         engine.update(coordinate: fix(before: 900))
         _ = clock.publish(screen(engine), now: noon)
         for _ in 0..<3 { engine.update(coordinate: NavCoordinate(latitude: 28.09, longitude: -80.59)) }
-        let off = clock.publish(screen(engine), now: noon.addingTimeInterval(3))
+        let off = clock.publish(screen(engine), now: noon.addingTimeInterval(10))
         XCTAssertEqual(off?.rows[0].title, "Finding a new route")
         XCTAssertEqual(screen(self.engine(), rerouting: true).rows[0].title, "Finding a new route")
-        XCTAssertNotNil(clock.publish(screen(self.engine()), now: noon.addingTimeInterval(4)))
+        XCTAssertNotNil(clock.publish(screen(self.engine()), now: noon.addingTimeInterval(20)))
     }
 
     func testAfterTheTurnTheRoadChangesAndArrivalIsShown() {
@@ -90,11 +86,11 @@ final class CarPlayGuidanceTests: XCTestCase {
         engine.update(coordinate: fix(before: 20))
         _ = clock.publish(screen(engine), now: noon)
         engine.update(coordinate: NavCoordinate(latitude: 28.09, longitude: -80.5830))
-        let turned = clock.publish(screen(engine), now: noon.addingTimeInterval(2))
+        let turned = clock.publish(screen(engine), now: noon.addingTimeInterval(10))
         XCTAssertEqual(turned?.rows[0].detail, "Arrive at the destination")
         XCTAssertTrue(turned?.rows.contains { $0.title == "On S Patrick Dr" } ?? false)
         engine.update(coordinate: end)
-        let arrived = clock.publish(screen(engine), now: noon.addingTimeInterval(3))
+        let arrived = clock.publish(screen(engine), now: noon.addingTimeInterval(20))
         XCTAssertEqual(arrived?.rows.map(\.title), ["You've arrived"])
         XCTAssertEqual(arrived?.rows[0].detail, "Beach House")
         XCTAssertTrue(arrived?.hasArrived ?? false)

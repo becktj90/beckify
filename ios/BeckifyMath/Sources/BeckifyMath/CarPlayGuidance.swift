@@ -20,15 +20,11 @@ public struct CarPlayGuidance: Equatable, Sendable {
 
     public let rows: [Row]
     public let hasArrived: Bool
-    /// Changes when something happens (a new turn, a distance band, leaving
-    /// the route, arriving), and not as the distance simply counts down.
-    let event: String
 
     public init(engine: NavigationEngine, isRerouting: Bool, destination: String, arrival: String, units: DriveUnitPreference) {
         hasArrived = engine.phase == .arrived
         if engine.phase == .arrived {
             rows = [Row("You've arrived", destination, symbol: "flag.checkered")]
-            event = "arrived"
             return
         }
         let trip = Row(
@@ -37,7 +33,6 @@ public struct CarPlayGuidance: Equatable, Sendable {
         )
         if isRerouting || engine.phase == .offRoute {
             rows = [Row("Finding a new route", "You left the route", symbol: "arrow.triangle.2.circlepath"), trip]
-            event = "offRoute"
             return
         }
         var rows: [Row] = []
@@ -56,8 +51,6 @@ public struct CarPlayGuidance: Equatable, Sendable {
             rows.append(Row("On \(road)", symbol: "road.lanes"))
         }
         self.rows = rows + [trip]
-        let band = ([NavigationEngine.maneuverLeadMeters] + NavigationEngine.announceBandsMeters).first { (away ?? .infinity) <= $0 }
-        event = "\(engine.currentStepIndex)-\(band.map { "\($0)" } ?? "far")"
     }
 
     /// Rounded to what a driver can use. Never "0 ft".
@@ -86,10 +79,9 @@ public struct CarPlayGuidance: Equatable, Sendable {
     }
 }
 
-/// Apple lets a driving-task app refresh its figures on a schedule no more
-/// than every 10 seconds. The countdown keeps to that. A new turn, crossing a
-/// distance band, leaving the route and arriving are single events, so those
-/// show at once: ten seconds is a quarter mile on the highway.
+/// Holds the Directions tab to the cadence every other CarPlay screen keeps:
+/// Apple allows a driving-task app one refresh every 10 seconds. The voice is
+/// what calls a turn on time; this can trail it by up to that long.
 public struct CarPlayGuidanceClock {
     private var shown: CarPlayGuidance?
     private var at: Date?
@@ -98,8 +90,7 @@ public struct CarPlayGuidanceClock {
 
     /// The screen to show now, or nil to leave the last one up.
     public mutating func publish(_ screen: CarPlayGuidance, now: Date) -> CarPlayGuidance? {
-        guard screen != shown else { return nil }
-        guard screen.event != shown?.event || CarPlayPublishPolicy.shouldPublish(since: at, now: now) else { return nil }
+        guard screen != shown, CarPlayPublishPolicy.shouldPublish(since: at, now: now) else { return nil }
         shown = screen
         at = now
         return screen
