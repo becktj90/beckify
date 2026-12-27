@@ -39,9 +39,9 @@ public struct MapDestination: Codable, Hashable, Sendable {
 
 /// What the CarPlay Map tab shows.
 ///
-/// Driving-task apps may not draw their own map or run turn-by-turn on the
-/// car's screen. They may show Apple's map with pins, and open Apple Maps for
-/// directions, so each pin is a place with a Directions button.
+/// Driving-task apps may not draw their own map on the car's screen. They may
+/// show Apple's map with pins, so each pin is a place to go to: with Beckify's
+/// own directions (see `CarPlayGuidance`), or handed to Apple Maps.
 public enum CarPlayMap {
     public struct Pin: Equatable, Sendable {
         public let title: String
@@ -54,6 +54,8 @@ public enum CarPlayMap {
         /// Whether to offer finding and comparing routes to this place.
         public var offersComparison = false
         public var note = ""
+        /// The route this pin starts, when it is one of several.
+        public var routeID: Int?
         /// Opens the microphone, to say where to go.
         public var speaks = false
     }
@@ -67,8 +69,10 @@ public enum CarPlayMap {
         /// Nil for the route Apple Maps would take anyway.
         public let via: NavCoordinate?
         public let note: String
+        public let routeID: Int?
 
-        public init(name: String, detail: String, isFastest: Bool, isMostEfficient: Bool, pin: NavCoordinate, via: NavCoordinate?, note: String = "") {
+        public init(name: String, detail: String, isFastest: Bool, isMostEfficient: Bool, pin: NavCoordinate, via: NavCoordinate?, note: String = "", routeID: Int? = nil) {
+            self.routeID = routeID
             self.note = note
             self.name = name
             self.detail = detail
@@ -137,7 +141,7 @@ public enum CarPlayMap {
             if progress == nil, routes.contains(where: { $0.via != nil }) {
                 func offer(_ choices: [RouteChoice]) -> [Pin] {
                     choices.map {
-                        Pin(title: $0.title, subtitle: $0.detail, coordinate: $0.pin, destination: current, via: $0.via, note: $0.summary)
+                        Pin(title: $0.title, subtitle: $0.detail, coordinate: $0.pin, destination: current, via: $0.via, note: $0.summary, routeID: $0.routeID)
                     }
                 }
                 // Without the route Apple Maps would pick, plain directions stand in for it.

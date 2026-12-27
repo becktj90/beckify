@@ -71,6 +71,18 @@ public struct MapReadings: Equatable, Sendable {
         chosen?.map { Self.tile($0, input, units: units) }
     }
 
+    /// The car's screen while guiding: speed, then the driver's picks, or
+    /// three the car is sending when nothing was picked.
+    public func carTiles(_ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> [DriveCarPlayTile] {
+        // One range is enough when the driver hasn't asked for both.
+        let picks = tiles(input, units: units) ?? Array(Self.offered(for: input.layout)
+            .filter { $0 != .weatherRange }
+            .map { Self.tile($0, input, units: units) }
+            .filter { $0.gauge != nil }
+            .prefix(3))
+        return [Self.tile(.speed, input, units: units)] + picks
+    }
+
     public static func tile(_ kind: Kind, _ input: DriveCarPlayTileInputs, units: DriveUnitPreference) -> DriveCarPlayTile {
         // These have shorter wording made for a small space.
         switch kind {
