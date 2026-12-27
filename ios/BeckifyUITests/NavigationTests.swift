@@ -380,6 +380,23 @@ final class WorkspaceTests: XCTestCase {
         shot("Crew Talk without online translation")
     }
 
+    func testHomeAndWorkCanBeSetFromTheMap() {
+        app.launchArguments = ["-skipLaunchSplash", "-beckify.drive.askedForCar", "YES"]
+        app.launch()
+        app.tabBars.buttons["Map"].tap()
+        let search = app.buttons["Search for a destination"].firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        let home = app.descendants(matching: .any)["map.saved.Home"].firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["map.saved.Work"].firstMatch.exists)
+        shot("Saved places")
+        home.tap()
+        XCTAssertTrue(app.navigationBars["Set Home"].waitForExistence(timeout: 5))
+        app.navigationBars["Set Home"].buttons["Cancel"].tap()
+        XCTAssertTrue(app.navigationBars["Where to?"].waitForExistence(timeout: 5))
+    }
+
     func testFavoritesCanAddTools() {
         app.tabBars.buttons["Favorites"].tap()
         app.buttons["addFavorite"].tap()

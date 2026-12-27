@@ -67,13 +67,19 @@ final class DriveMapModel: ObservableObject {
     @Published private(set) var destinationName: String?
     @Published private(set) var isRouting = false
     @Published var routeError: String?
+    @Published var saveError: String?
     private(set) var routeErrorTitle = "No route found"
     private var destinationItem: MKMapItem?
     /// Where the driver is going, in the form CarPlay and recents use.
     @Published private(set) var destination: MapDestination?
     /// Places routed to before, newest first. In memory only: the
-    /// privacy policy promises that chosen places are not saved.
+    /// privacy policy promises that these are not saved.
     @Published private(set) var recents: [MapDestination] = []
+    /// Home, Work and others the driver saved on purpose. Kept on this phone.
+    @Published private(set) var saved = DriveMapModel.loadSaved()
+    /// Set while the search is picking an address to save, not to drive to.
+    @Published var savingAs: SavedPlaces.Slot?
+    private static let savedKey = "beckify.drive.savedPlaces.v1"
     private var currentCoordinate: DriveGeoPoint?
     /// Bumped on every successful route calculation so the map redraws even
     /// when the new alternatives reuse the same IDs and selection.
@@ -84,6 +90,11 @@ final class DriveMapModel: ObservableObject {
     @Published private(set) var isRerouting = false
     @Published var voiceEnabled = true {
         didSet { if !voiceEnabled { voice.stop() } }
+    }
+    /// Directions wait while the driver is saying an address, or the
+    /// microphone would hear them.
+    var isListening = false {
+        didSet { if isListening { voice.stop() } }
     }
     /// The route actually being guided (a re-route replaces it).
     private var guidedRoute: MapRoute?
@@ -178,7 +189,7 @@ final class DriveMapModel: ObservableObject {
             rerouteRetryAt = nil
             startReroute()
         }
-        if phase == .guiding, voiceEnabled, let dashboard {
+        if phase == .guiding, voiceEnabled, !isListening, let dashboard {
             coDriver?.tick(engine: activeEngine, isRerouting: isRerouting, check: tripCheck, dashboard: dashboard, units: units)
         }
     }
@@ -284,15 +295,20 @@ final class DriveMapModel: ObservableObject {
     }
 
     private func speak(_ text: String, priority: NavVoicePriority, as announcement: NavAnnouncement) {
-        guard voiceEnabled else { return }
+        guard voiceEnabled, !isListening else { return }
         coDriver?.promptSpoken()
         voice.speak(text, priority: priority, as: announcement)
     }
 
     // MARK: Search
 
-    /// Resolve a tapped completion to a place, then route to it.
+    /// Resolve a tapped completion to a place, then route to it, or save it
+    /// when the search was opened to set Home or Work.
     func choose(completion: MKLocalSearchCompletion) {
+        if let slot = savingAs {
+            save(completion, as: slot)
+            return
+        }
         showingSearch = false
         searchGeneration += 1
         let generation = searchGeneration
@@ -320,6 +336,64 @@ final class DriveMapModel: ObservableObject {
         }
     }
 
+    /// Places matching what the driver said, nearest matches first as Apple
+    /// ranks them.
+    func places(matching words: String) async throws -> [MapDestination] {
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = words
+        request.resultTypes = [.address, .pointOfInterest]
+        if let here = currentCoordinate ?? DashboardModel.shared.sensors.coordinate {
+            request.region = MKCoordinateRegion(
+                center: CLLocationCoordinate2D(latitude: here.latitude, longitude: here.longitude),
+                span: MKCoordinateSpan(latitudeDelta: 0.5, longitudeDelta: 0.5)
+            )
+        }
+        do {
+            return try await MKLocalSearch(request: request).start().mapItems.map(Self.place)
+        } catch let error as MKError where error.code == .placemarkNotFound {
+            return []
+        }
+    }
+
+    private static func place(_ item: MKMapItem) -> MapDestination {
+        let coordinate = item.placemark.coordinate
+        return MapDestination(
+            name: item.name ?? "Destination",
+            address: item.placemark.title ?? "",
+            latitude: coordinate.latitude,
+            longitude: coordinate.longitude
+        )
+    }
+
+    // MARK: Saved places
+
+    private func save(_ completion: MKLocalSearchCompletion, as slot: SavedPlaces.Slot) {
+        Task { [weak self] in
+            let request = MKLocalSearch.Request(completion: completion)
+            let item = try? await MKLocalSearch(request: request).start().mapItems.first
+            guard let self, self.savingAs == slot else { return }
+            guard let item else {
+                self.saveError = "Check your connection and try again."
+                return
+            }
+            self.changeSaved { $0.set(Self.place(item), as: slot) }
+            self.savingAs = nil
+            self.searchQuery = ""
+        }
+    }
+
+    func changeSaved(_ change: (inout SavedPlaces) -> Void) {
+        change(&saved)
+        if let data = try? JSONEncoder().encode(saved) {
+            UserDefaults.standard.set(data, forKey: Self.savedKey)
+        }
+    }
+
+    private static func loadSaved() -> SavedPlaces {
+        UserDefaults.standard.data(forKey: savedKey)
+            .flatMap { try? JSONDecoder().decode(SavedPlaces.self, from: $0) } ?? SavedPlaces()
+    }
+
     // MARK: Routing
 
     private func fail(_ title: String, _ message: String) {
@@ -331,13 +405,7 @@ final class DriveMapModel: ObservableObject {
     private func setDestination(_ item: MKMapItem, as known: MapDestination? = nil) {
         destinationItem = item
         destinationName = item.name
-        let coordinate = item.placemark.coordinate
-        let place = known ?? MapDestination(
-            name: item.name ?? "Destination",
-            address: item.placemark.title ?? "",
-            latitude: coordinate.latitude,
-            longitude: coordinate.longitude
-        )
+        let place = known ?? Self.place(item)
         // The last place's routes must not be offered for this one.
         routes = []
         selectedRouteID = nil
