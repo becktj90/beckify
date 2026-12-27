@@ -52,33 +52,33 @@
         { id: 'G', role: 'Equipment grounding', color: 'Green / green-yellow / bare', code: 'NEC 250.119', kind: 'gnd', shape: 'u-ground', x: 50, y: 68 },
       ] },
     { id: '6-50', name: 'NEMA 6-50', volts: 250, amps: 50, phase: '1φ', poles: 2, wires: 3, locking: false, family: 'straight',
-      summary: 'Common welder / 250 V equipment receptacle. Two hots + ground.',
+      summary: 'Common welder / 250 V equipment receptacle. Two hots + ground. Two vertical slots.',
       blades: [
-        { id: 'X', role: 'Hot X (ungrounded)', color: 'Black (convention)', code: 'convention', kind: 'hot', shape: 'slot-h', x: 32, y: 40 },
-        { id: 'Y', role: 'Hot Y (ungrounded)', color: 'Red (convention)', code: 'convention', kind: 'hot2', shape: 'slot-h', x: 68, y: 40 },
+        { id: 'X', role: 'Hot X (ungrounded)', color: 'Black (convention)', code: 'convention', kind: 'hot', shape: 'slot-tall', x: 32, y: 40 },
+        { id: 'Y', role: 'Hot Y (ungrounded)', color: 'Red (convention)', code: 'convention', kind: 'hot2', shape: 'slot-tall', x: 68, y: 40 },
         { id: 'G', role: 'Equipment grounding', color: 'Green / green-yellow / bare', code: 'NEC 250.119', kind: 'gnd', shape: 'u-ground', x: 50, y: 70 },
       ] },
     { id: '14-30', name: 'NEMA 14-30', volts: '125/250', amps: 30, phase: '1φ', poles: 3, wires: 4, locking: false, family: 'straight',
-      summary: 'Dryer-style 4-wire: two hots, neutral, ground. Do not bootleg a ground to the neutral.',
+      summary: 'Dryer-style 4-wire: two hots, L-shaped neutral, ground. Do not bootleg a ground to the neutral.',
       blades: [
-        { id: 'X', role: 'Hot X (ungrounded)', color: 'Black (convention)', code: 'convention', kind: 'hot', shape: 'slot-diag-l', x: 32, y: 38 },
-        { id: 'Y', role: 'Hot Y (ungrounded)', color: 'Red (convention)', code: 'convention', kind: 'hot2', shape: 'slot-diag-r', x: 68, y: 38 },
-        { id: 'W', role: 'Neutral (grounded)', color: 'White or gray', code: 'NEC 200.6', kind: 'neu', shape: 'slot-l', x: 50, y: 32 },
-        { id: 'G', role: 'Equipment grounding', color: 'Green / green-yellow / bare', code: 'NEC 250.119', kind: 'gnd', shape: 'u-ground', x: 50, y: 70 },
+        { id: 'X', role: 'Hot X (ungrounded)', color: 'Black (convention)', code: 'convention', kind: 'hot', shape: 'slot-tall', x: 27, y: 46 },
+        { id: 'Y', role: 'Hot Y (ungrounded)', color: 'Red (convention)', code: 'convention', kind: 'hot2', shape: 'slot-tall', x: 73, y: 46 },
+        { id: 'W', role: 'Neutral (grounded)', color: 'White or gray', code: 'NEC 200.6', kind: 'neu', shape: 'slot-l', x: 47, y: 37 },
+        { id: 'G', role: 'Equipment grounding', color: 'Green / green-yellow / bare', code: 'NEC 250.119', kind: 'gnd', shape: 'u-ground', x: 50, y: 76 },
       ] },
     { id: '14-50', name: 'NEMA 14-50', volts: '125/250', amps: 50, phase: '1φ', poles: 3, wires: 4, locking: false, family: 'straight',
-      summary: 'Range / EVSE-style 4-wire 50 A. Same X-Y-W-G roles as 14-30, larger pins.',
+      summary: 'Range / EVSE-style 4-wire 50 A. Same X-Y-W-G roles as 14-30. The neutral slot is straight, not L-shaped.',
       blades: [
-        { id: 'X', role: 'Hot X (ungrounded)', color: 'Black (convention)', code: 'convention', kind: 'hot', shape: 'slot-diag-l', x: 30, y: 38 },
-        { id: 'Y', role: 'Hot Y (ungrounded)', color: 'Red (convention)', code: 'convention', kind: 'hot2', shape: 'slot-diag-r', x: 70, y: 38 },
-        { id: 'W', role: 'Neutral (grounded)', color: 'White or gray', code: 'NEC 200.6', kind: 'neu', shape: 'slot-l', x: 50, y: 30 },
-        { id: 'G', role: 'Equipment grounding', color: 'Green / green-yellow / bare', code: 'NEC 250.119', kind: 'gnd', shape: 'u-ground', x: 50, y: 72 },
+        { id: 'X', role: 'Hot X (ungrounded)', color: 'Black (convention)', code: 'convention', kind: 'hot', shape: 'slot-tall', x: 27, y: 46 },
+        { id: 'Y', role: 'Hot Y (ungrounded)', color: 'Red (convention)', code: 'convention', kind: 'hot2', shape: 'slot-tall', x: 73, y: 46 },
+        { id: 'W', role: 'Neutral (grounded)', color: 'White or gray', code: 'NEC 200.6', kind: 'neu', shape: 'slot-tall', x: 50, y: 37 },
+        { id: 'G', role: 'Equipment grounding', color: 'Green / green-yellow / bare', code: 'NEC 250.119', kind: 'gnd', shape: 'u-ground', x: 50, y: 76 },
       ] },
     { id: 'TT-30', name: 'NEMA TT-30', volts: 125, amps: 30, phase: '1φ', poles: 2, wires: 3, locking: false, family: 'straight',
-      summary: 'RV 30 A recreational receptacle. One hot, one neutral, one ground.',
+      summary: 'RV 30 A recreational receptacle. One hot, one neutral, one ground: 120 V only. Never wire it for 240 V.',
       blades: [
-        { id: 'H', role: 'Hot (ungrounded)', color: 'Black (convention)', code: 'convention', kind: 'hot', shape: 'slot-short', x: 38, y: 40 },
-        { id: 'N', role: 'Neutral (grounded)', color: 'White or gray', code: 'NEC 200.6', kind: 'neu', shape: 'slot-tall', x: 62, y: 40 },
+        { id: 'H', role: 'Hot (ungrounded)', color: 'Black (convention)', code: 'convention', kind: 'hot', shape: 'slot-diag-l', x: 62, y: 40 },
+        { id: 'N', role: 'Neutral (grounded)', color: 'White or gray', code: 'NEC 200.6', kind: 'neu', shape: 'slot-diag-r', x: 38, y: 40 },
         { id: 'G', role: 'Equipment grounding', color: 'Green / green-yellow / bare', code: 'NEC 250.119', kind: 'gnd', shape: 'u-ground', x: 50, y: 70 },
       ] },
     { id: 'L5-20', name: 'NEMA L5-20', volts: 125, amps: 20, phase: '1φ', poles: 2, wires: 3, locking: true, family: 'locking',
@@ -100,10 +100,10 @@
       summary: 'Generator / transfer 30 A locking 4-wire. Same X-Y-W-G roles as L14-20, different clocking so the 20 A plug will not mate.',
       blades: lockBlades125250(30) },
     { id: 'L15-30', name: 'NEMA L15-30', volts: 250, amps: 30, phase: '3φ', poles: 3, wires: 4, locking: true, family: 'locking',
-      summary: 'Three-phase 250 V locking. Three hots + ground, no neutral.',
+      summary: 'Three-phase 250 V locking. Three hots + ground, no neutral. Read X, Y, Z on the terminals before you count on the rotation.',
       blades: lockBlades3ph() },
     { id: 'L21-30', name: 'NEMA L21-30', volts: '120/208', amps: 30, phase: '3φ', poles: 4, wires: 5, locking: true, family: 'locking',
-      summary: 'Three-phase 4-pole 5-wire: X Y Z W + ground. 120/208 V wye.',
+      summary: 'Three-phase 4-pole 5-wire: X Y Z W + a center ground pin. 120/208 V wye. Read X, Y, Z on the terminals before you count on the rotation.',
       blades: lockBlades3phWye() },
   ];
 
@@ -111,8 +111,8 @@
     var a30 = Number(amp) >= 30;
     return [
       { id: 'G', role: 'Equipment grounding', color: 'Green / green-yellow / bare', code: 'NEC 250.119', kind: 'gnd', shape: 'pin-key', angle: a30 ? -60 : -90, r: a30 ? 24 : 20, pinSize: a30 ? 7.4 : 6.2 },
-      { id: 'N', role: 'Neutral (grounded)', color: 'White or gray', code: 'NEC 200.6', kind: 'neu', shape: 'pin', angle: a30 ? 165 : 150, r: a30 ? 24 : 20, pinSize: a30 ? 5.8 : 5 },
-      { id: 'H', role: 'Hot (ungrounded)', color: 'Black (convention)', code: 'convention', kind: 'hot', shape: 'pin', angle: a30 ? 45 : 30, r: a30 ? 24 : 20, pinSize: a30 ? 5.8 : 5 },
+      { id: 'N', role: 'Neutral (grounded)', color: 'White or gray', code: 'NEC 200.6', kind: 'neu', shape: 'pin', angle: a30 ? 45 : 30, r: a30 ? 24 : 20, pinSize: a30 ? 5.8 : 5 },
+      { id: 'H', role: 'Hot (ungrounded)', color: 'Black (convention)', code: 'convention', kind: 'hot', shape: 'pin', angle: a30 ? 165 : 150, r: a30 ? 24 : 20, pinSize: a30 ? 5.8 : 5 },
     ];
   }
   function lockBlades250(amp) {
@@ -135,18 +135,18 @@
   function lockBlades3ph() {
     return [
       { id: 'G', role: 'Equipment grounding', color: 'Green / green-yellow / bare', code: 'NEC 250.119', kind: 'gnd', shape: 'pin-key', angle: -90, r: 24 },
-      { id: 'X', role: 'Hot X (ungrounded)', color: 'Black (convention)', code: 'convention', kind: 'hot', shape: 'pin', angle: 150, r: 24 },
-      { id: 'Y', role: 'Hot Y (ungrounded)', color: 'Red (convention)', code: 'convention', kind: 'hot2', shape: 'pin', angle: 30, r: 24 },
-      { id: 'Z', role: 'Hot Z (ungrounded)', color: 'Blue (convention)', code: 'convention', kind: 'hot3', shape: 'pin', angle: 90, r: 24 },
+      { id: 'X', role: 'Hot X (ungrounded)', color: 'Black (convention)', code: 'convention', kind: 'hot', shape: 'pin', angle: 0, r: 24 },
+      { id: 'Y', role: 'Hot Y (ungrounded)', color: 'Red (convention)', code: 'convention', kind: 'hot2', shape: 'pin', angle: 90, r: 24 },
+      { id: 'Z', role: 'Hot Z (ungrounded)', color: 'Blue (convention)', code: 'convention', kind: 'hot3', shape: 'pin', angle: 180, r: 24 },
     ];
   }
   function lockBlades3phWye() {
     return [
-      { id: 'G', role: 'Equipment grounding', color: 'Green / green-yellow / bare', code: 'NEC 250.119', kind: 'gnd', shape: 'pin-key', angle: -90, r: 26 },
-      { id: 'W', role: 'Neutral (grounded)', color: 'White or gray', code: 'NEC 200.6', kind: 'neu', shape: 'pin', angle: 90, r: 18 },
-      { id: 'X', role: 'Hot X (ungrounded)', color: 'Black (convention)', code: 'convention', kind: 'hot', shape: 'pin', angle: 180, r: 24 },
-      { id: 'Y', role: 'Hot Y (ungrounded)', color: 'Red (convention)', code: 'convention', kind: 'hot2', shape: 'pin', angle: 0, r: 24 },
-      { id: 'Z', role: 'Hot Z (ungrounded)', color: 'Blue (convention)', code: 'convention', kind: 'hot3', shape: 'pin', angle: 45, r: 24 },
+      { id: 'G', role: 'Equipment grounding', color: 'Green / green-yellow / bare', code: 'NEC 250.119', kind: 'gnd', shape: 'pin-key', angle: -90, r: 0 },
+      { id: 'W', role: 'Neutral (grounded)', color: 'White or gray', code: 'NEC 200.6', kind: 'neu', shape: 'pin', angle: -90, r: 24 },
+      { id: 'X', role: 'Hot X (ungrounded)', color: 'Black (convention)', code: 'convention', kind: 'hot', shape: 'pin', angle: 0, r: 24 },
+      { id: 'Y', role: 'Hot Y (ungrounded)', color: 'Red (convention)', code: 'convention', kind: 'hot2', shape: 'pin', angle: 90, r: 24 },
+      { id: 'Z', role: 'Hot Z (ungrounded)', color: 'Blue (convention)', code: 'convention', kind: 'hot3', shape: 'pin', angle: 180, r: 24 },
     ];
   }
 
@@ -231,7 +231,8 @@
         '<rect x="' + (b.x - 12) + '" y="' + (b.y - 3.2) + '" width="24" height="6.4" rx="1.2" fill="' + C.slot + '" stroke="' + fill + '" stroke-width="1.4"/>';
     }
     if (b.shape === 'slot-l') {
-      return '<rect x="' + (b.x - 12) + '" y="' + (b.y - 3.5) + '" width="24" height="7" rx="1.2" fill="' + C.slot + '" stroke="' + fill + '" stroke-width="1.4"/>';
+      return '<rect x="' + (b.x - 3.2) + '" y="' + (b.y - 12) + '" width="6.4" height="24" rx="1.2" fill="' + C.slot + '" stroke="' + fill + '" stroke-width="1.4"/>' +
+        '<rect x="' + (b.x - 3.2) + '" y="' + (b.y - 12) + '" width="17" height="6.4" rx="1.2" fill="' + C.slot + '" stroke="' + fill + '" stroke-width="1.4"/>';
     }
     if (b.shape === 'slot-diag-l') {
       return '<rect x="' + (b.x - 3) + '" y="' + (b.y - 14) + '" width="6" height="28" rx="1.2" transform="rotate(-25 ' + b.x + ' ' + b.y + ')" fill="' + C.slot + '" stroke="' + fill + '" stroke-width="1.4"/>';
@@ -243,7 +244,7 @@
       return '<path d="M ' + (b.x - 8) + ' ' + (b.y - 4) + ' a 8 10 0 0 0 16 0" fill="none" stroke="' + fill + '" stroke-width="3.2" stroke-linecap="round"/>' +
         '<circle cx="' + b.x + '" cy="' + (b.y + 2) + '" r="3.4" fill="' + fill + '"/>';
     }
-    var p = polar(50, 50, b.r || 22, b.angle || 0);
+    var p = polar(50, 50, b.r == null ? 22 : b.r, b.angle || 0);
     var r = b.pinSize || (b.shape === 'pin-key' ? 6.4 : 5);
     return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r + '" fill="' + fill + '" stroke="#05060f" stroke-width="1.4"/>' +
       '<text x="' + p.x.toFixed(1) + '" y="' + (p.y + 3.2).toFixed(1) + '" text-anchor="middle" font-size="7" font-weight="700" fill="#05060f">' + b.id + '</text>';
@@ -251,7 +252,7 @@
 
   function bladeLabel(b) {
     if (b.shape === 'pin' || b.shape === 'pin-key') {
-      var p = polar(50, 50, (b.r || 22) + 14, b.angle || 0);
+      var p = polar(50, 50, (b.r == null ? 22 : b.r) + 14, b.angle || 0);
       return '<text x="' + p.x.toFixed(1) + '" y="' + p.y.toFixed(1) + '" text-anchor="middle" font-size="6.5" fill="' + fillFor(b.kind) + '" font-weight="700">' + b.id + '</text>';
     }
     return '<text x="' + b.x + '" y="' + (b.y - 18) + '" text-anchor="middle" font-size="7" fill="' + fillFor(b.kind) + '" font-weight="700">' + b.id + '</text>';

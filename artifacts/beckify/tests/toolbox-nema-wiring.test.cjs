@@ -53,6 +53,25 @@ assert.doesNotMatch(mandates, /NEC 999/);
 const highLeg = colors.find((s) => /high-leg/i.test(s.title));
 assert.ok(highLeg.rows.some((r) => /110\.15/.test(r.mandate) && /Orange/i.test(r.color)));
 
+/* Faces are drawn as you look at the receptacle. Straight blades have the ground down. */
+const blade = (id, kind) => api.configById(id).blades.find((b) => b.kind === kind);
+const hots = (id) => api.configById(id).blades.filter((b) => /^hot/.test(b.kind)).map((b) => b.shape).join();
+assert.equal(hots('6-50'), 'slot-tall,slot-tall', '6-50R has two vertical slots');
+assert.equal(hots('14-30'), 'slot-tall,slot-tall');
+assert.equal(hots('14-50'), 'slot-tall,slot-tall');
+assert.equal(blade('14-30', 'neu').shape, 'slot-l', 'the 30 A neutral is L-shaped');
+assert.equal(blade('14-50', 'neu').shape, 'slot-tall', 'the 50 A neutral is straight');
+assert.equal((api.renderDiagram(Object.assign({}, api.configById('14-30'), { blades: [blade('14-30', 'neu')] })).match(/rx="1.2"/g) || []).length, 2, 'an L has two legs');
+for (const id of ['5-15', '5-20', 'TT-30']) assert.ok(blade(id, 'neu').x < blade(id, 'hot').x, id + ': neutral is on the left with the ground down');
+const turn = (id, kind) => ((blade(id, kind).angle - blade(id, 'gnd').angle) % 360 + 360) % 360;
+for (const id of ['L5-20', 'L5-30']) assert.ok(turn(id, 'neu') < turn(id, 'hot'), id + ': ground, neutral, hot clockwise');
+for (const id of ['L14-20', 'L14-30']) assert.ok(Math.abs(turn(id, 'neu') - 180) < 1, id + ': neutral opposite the ground, got ' + turn(id, 'neu'));
+
+{ /* Five-wire twist-locks have the ground in the middle, not hidden behind the neutral. */
+  const only = (kind) => api.renderDiagram(Object.assign({}, api.configById('L21-30'), { blades: [blade('L21-30', kind)] }));
+  assert.match(only('gnd'), /<circle cx="50.0" cy="50.0" r="6.4"/, 'ground pin in the center');
+}
+
 const svg = api.renderDiagram(five15);
 assert.match(svg, /<svg/);
 assert.match(svg, /receptacle/i);

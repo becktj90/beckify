@@ -846,28 +846,31 @@ enum ReceptacleFaces {
 
     static func locking(code: String = "locking", wires: Int, hasNeutral: Bool, hasThirdHot: Bool) -> FaceDiagram {
         var pins: [FacePin] = []
-        // Clockwise from ground at 6 o’clock. Labels only — not a WD-6 tracing.
-        let ground = FacePin(kind: .ground, label: "G", clockAngle: 180, x: 0, y: -0.55, shape: .roundLarge)
-        pins.append(ground)
+        // Ground at 6 o’clock, except the five-wire faces, where it is the center pin. Not a WD-6 tracing.
+        let fiveWire = hasThirdHot && hasNeutral
+        pins.append(FacePin(kind: .ground, label: "G", clockAngle: fiveWire ? nil : 180, x: 0, y: fiveWire ? 0 : -0.55, shape: .roundLarge))
         if wires == 3 {
-            pins.append(FacePin(kind: .line1, label: "X", clockAngle: 300, x: -0.48, y: 0.28, shape: .round))
-            pins.append(FacePin(kind: .neutral, label: hasNeutral ? "W" : "Y", clockAngle: 60, x: 0.48, y: 0.28, shape: .round))
-            if !hasNeutral {
-                pins[2] = FacePin(kind: .line2, label: "Y", clockAngle: 60, x: 0.48, y: 0.28, shape: .round)
-            }
-        } else if hasThirdHot && hasNeutral {
-            pins.append(FacePin(kind: .line1, label: "X", clockAngle: 252, x: -0.52, y: -0.05, shape: .round))
-            pins.append(FacePin(kind: .line2, label: "Y", clockAngle: 324, x: -0.22, y: 0.52, shape: .round))
-            pins.append(FacePin(kind: .line3, label: "Z", clockAngle: 36, x: 0.48, y: 0.32, shape: .round))
-            pins.append(FacePin(kind: .neutral, label: "W", clockAngle: 108, x: 0.42, y: -0.28, shape: .round))
+            // Ground, neutral, hot clockwise, like every 125 V receptacle.
+            pins.append(hasNeutral
+                ? FacePin(kind: .neutral, label: "W", clockAngle: 300, x: -0.48, y: 0.28, shape: .round)
+                : FacePin(kind: .line1, label: "X", clockAngle: 300, x: -0.48, y: 0.28, shape: .round))
+            pins.append(hasNeutral
+                ? FacePin(kind: .line1, label: "X", clockAngle: 60, x: 0.48, y: 0.28, shape: .round)
+                : FacePin(kind: .line2, label: "Y", clockAngle: 60, x: 0.48, y: 0.28, shape: .round))
+        } else if fiveWire {
+            pins.append(FacePin(kind: .neutral, label: "W", clockAngle: 270, x: -0.55, y: 0, shape: .round))
+            pins.append(FacePin(kind: .line1, label: "X", clockAngle: 0, x: 0, y: 0.55, shape: .round))
+            pins.append(FacePin(kind: .line2, label: "Y", clockAngle: 90, x: 0.55, y: 0, shape: .round))
+            pins.append(FacePin(kind: .line3, label: "Z", clockAngle: 180, x: 0, y: -0.55, shape: .round))
         } else if hasThirdHot {
             pins.append(FacePin(kind: .line1, label: "X", clockAngle: 270, x: -0.55, y: 0.0, shape: .round))
             pins.append(FacePin(kind: .line2, label: "Y", clockAngle: 0, x: 0.0, y: 0.55, shape: .round))
             pins.append(FacePin(kind: .line3, label: "Z", clockAngle: 90, x: 0.55, y: 0.0, shape: .round))
         } else {
-            pins.append(FacePin(kind: .line1, label: "X", clockAngle: 270, x: -0.52, y: 0.12, shape: .round))
-            pins.append(FacePin(kind: .line2, label: "Y", clockAngle: 0, x: 0.12, y: 0.52, shape: .round))
-            pins.append(FacePin(kind: .neutral, label: "W", clockAngle: 90, x: 0.52, y: 0.12, shape: .round))
+            // L14: the neutral is straight across from the ground.
+            pins.append(FacePin(kind: .line1, label: "X", clockAngle: 270, x: -0.55, y: 0, shape: .round))
+            pins.append(FacePin(kind: .neutral, label: "W", clockAngle: 0, x: 0, y: 0.55, shape: .round))
+            pins.append(FacePin(kind: .line2, label: "Y", clockAngle: 90, x: 0.55, y: 0, shape: .round))
         }
         return FaceDiagram(
             kind: .nemaLocking,

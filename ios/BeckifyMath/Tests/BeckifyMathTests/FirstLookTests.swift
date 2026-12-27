@@ -343,6 +343,23 @@ final class FirstLookTests: XCTestCase {
         XCTAssertEqual(try clockwise(ReceptacleFaces.pinSleeve(hasNeutral: false, hots: 3, caption: "")), [.line1, .line2, .line3])
     }
 
+    /// L14: the neutral is straight across from the hooked ground. L21, L22 and L23: the ground is the center pin.
+    /// L5 and L7 follow every 125 V receptacle: ground, neutral, hot clockwise.
+    func testTwistLockContactsAreWhereTheyAre() throws {
+        let l14 = try pins("L14-30R")
+        let ground = try XCTUnwrap(l14.first { $0.kind == .ground })
+        let neutral = try XCTUnwrap(l14.first { $0.kind == .neutral })
+        XCTAssertEqual(neutral.x, -ground.x, accuracy: 0.05)
+        XCTAssertEqual(neutral.y, -ground.y, accuracy: 0.05)
+        for code in ["L21-30R", "L22-30R", "L23-20R"] {
+            let center = try XCTUnwrap(try pins(code).first { $0.kind == .ground })
+            XCTAssertEqual(center.x, 0, accuracy: 0.01, code)
+            XCTAssertEqual(center.y, 0, accuracy: 0.01, code)
+        }
+        XCTAssertEqual(try clockwise(ReceptacleFaces.locking(wires: 3, hasNeutral: true, hasThirdHot: false)), [.neutral, .line1])
+        XCTAssertEqual(try clockwise(ReceptacleFaces.locking(wires: 4, hasNeutral: false, hasThirdHot: true)), [.line1, .line2, .line3])
+    }
+
     /// An outlet with no fixed live side must not look as if it has one.
     func testUnpolarizedOutletsSaySo() {
         for face in [ReceptacleFaces.householdTypeC(), ReceptacleFaces.householdSchuko(), ReceptacleFaces.householdTypeL()] {
