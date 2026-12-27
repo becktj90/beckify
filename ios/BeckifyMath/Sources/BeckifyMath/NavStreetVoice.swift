@@ -25,7 +25,7 @@ public struct NavSystemVoice: Equatable, Sendable {
     /// Lower, unhurried American voices that sit closest to Ray's.
     private static let nearRay = ["evan", "nathan", "tom"]
 
-    /// The voice to read street names beside a recorded one: best quality
+    /// The voice for what Ray has no recording of: best quality
     /// first, then the closest to Ray. Nil when only standard voices are
     /// installed, which leaves iOS to use its own default.
     public static func best(of voices: [NavSystemVoice]) -> NavSystemVoice? {
@@ -37,24 +37,6 @@ public struct NavSystemVoice: Equatable, Sendable {
     private var rank: [Int] {
         let first = name.lowercased().split(separator: " ").first.map(String.init) ?? ""
         return [-tier.rawValue, isMale ? 0 : 1, Self.nearRay.firstIndex(of: first) ?? Self.nearRay.count]
-    }
-}
-
-/// How the system voice reads something.
-public struct NavDelivery: Equatable, Sendable {
-    /// Against the system's normal rate.
-    public var rate: Double
-    public var pitch: Double
-    public var pauseBefore: TimeInterval
-    public var pauseAfter: TimeInterval
-
-    /// A whole prompt, read as iOS would.
-    public static let sentence = NavDelivery(rate: 1, pitch: 1, pauseBefore: 0, pauseAfter: 0)
-
-    /// A street name inside a recorded prompt: a little slower and lower than
-    /// normal, with a short breath where it meets a recording.
-    public static func name(afterClip: Bool, beforeClip: Bool) -> NavDelivery {
-        NavDelivery(rate: 0.92, pitch: 0.92, pauseBefore: afterClip ? 0.08 : 0, pauseAfter: beforeClip ? 0.08 : 0)
     }
 }
 

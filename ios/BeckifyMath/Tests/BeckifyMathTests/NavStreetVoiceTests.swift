@@ -32,25 +32,6 @@ final class NavStreetVoiceTests: XCTestCase {
         ]))
     }
 
-    func testANameIsSlowerAndPausedOnlyWhereItMeetsARecording() {
-        let last = NavDelivery.name(afterClip: true, beforeClip: false)
-        XCTAssertLessThan(last.rate, NavDelivery.sentence.rate)
-        XCTAssertLessThan(last.pitch, 1)
-        XCTAssertGreaterThan(last.pauseBefore, 0)
-        XCTAssertEqual(last.pauseAfter, 0)
-        let middle = NavDelivery.name(afterClip: false, beforeClip: true)
-        XCTAssertEqual(middle.pauseBefore, 0)
-        XCTAssertGreaterThan(middle.pauseAfter, 0)
-    }
-
-    /// Added time must not push a prompt into the next distance band: the
-    /// tightest gap is 150 m to 40 m, 3.1 s at 80 mph.
-    func testTuningAddsUnderASecondToALongName() {
-        let delivery = NavDelivery.name(afterClip: true, beforeClip: true)
-        let spoken = 3.0 // a long name, at the normal rate
-        XCTAssertLessThan(spoken / delivery.rate - spoken + delivery.pauseBefore + delivery.pauseAfter, 0.75)
-    }
-
     func testAbbreviationsAreSpokenAsWords() {
         for (written, spoken) in [
             "S Patrick Dr": "South Patrick Drive",

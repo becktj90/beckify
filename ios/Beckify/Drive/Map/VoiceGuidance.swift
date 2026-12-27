@@ -22,11 +22,11 @@ enum NavVoiceLibrary {
     }()
 }
 
-/// The installed system voice that reads street names beside a recorded one.
+/// The installed system voice for prompts no recording covers.
 /// Chosen once and kept until iOS says the installed voices changed.
 /// Used on the main thread only, like `VoiceGuidance`.
-final class StreetNameVoice {
-    static let shared = StreetNameVoice()
+final class SystemGuidanceVoice {
+    static let shared = SystemGuidanceVoice()
 
     private var chosen: NavSystemVoice??
     private var observer: NSObjectProtocol?
@@ -43,7 +43,7 @@ final class StreetNameVoice {
         let found = NavSystemVoice.best(of: AVSpeechSynthesisVoice.speechVoices().map(NavSystemVoice.init))
         chosen = .some(found)
         #if DEBUG
-        NSLog("NavVoice street names: %@", found.map { "\($0.name), \($0.tier)" } ?? "system default, nothing better installed")
+        NSLog("NavVoice system voice: %@", found.map { "\($0.name), \($0.tier)" } ?? "system default, nothing better installed")
         #endif
         return found
     }
@@ -75,12 +75,13 @@ private extension NavSystemVoice {
 /// distance notice for the turn after it.
 ///
 /// A prompt is played from the chosen voice pack when every word of it is
-/// recorded, with the system voice for street names. Otherwise, or if playback
+/// recorded. Ray leaves street names to the screen, because in a second
+/// voice they did not sound like one person. Otherwise, or if playback
 /// fails, the system voice reads the whole prompt.
 final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
     private enum Step {
         case audio(AVAudioPCMBuffer)
-        case speech(String, NavDelivery)
+        case speech(String)
     }
 
     private struct Job {
@@ -114,7 +115,7 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
     ///   - announcement: the same prompt, for a recorded voice.
     func speak(_ text: String, priority: NavVoicePriority, as announcement: NavAnnouncement? = nil) {
         guard !text.isEmpty else { return }
-        let steps = announcement.flatMap(recordedSteps) ?? [.speech(text, .sentence)]
+        let steps = announcement.flatMap(recordedSteps) ?? [.speech(text)]
         let job = Job(steps: steps, text: text, priority: priority)
         guard let current else {
             start(job)
@@ -184,31 +185,26 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
         switch step {
         case .audio(let buffer):
             play(buffer)
-        case .speech(let text, let delivery):
-            say(text, delivery)
+        case .speech(let text):
+            say(text)
         }
     }
 
-    private static func utterance(_ text: String, _ delivery: NavDelivery) -> AVSpeechUtterance {
-        // Names in a recorded prompt are always English; a whole prompt is
-        // in the phone's language.
+    private static func utterance(_ text: String) -> AVSpeechUtterance {
+        // Prompts are in the phone's language; the voice and the
+        // abbreviations are for English.
         let language = Locale.preferredLanguages.first ?? ""
-        let utterance = AVSpeechUtterance(string: delivery != .sentence || language.hasPrefix("en") ? SpokenRoad.text(text) : text)
-        if delivery != .sentence || language.hasPrefix("en-US"), let voice = StreetNameVoice.shared.voice {
-            utterance.voice = voice
-        }
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * Float(delivery.rate)
-        utterance.pitchMultiplier = Float(delivery.pitch)
-        utterance.preUtteranceDelay = delivery.pauseBefore
-        utterance.postUtteranceDelay = delivery.pauseAfter
+        let utterance = AVSpeechUtterance(string: language.hasPrefix("en") ? SpokenRoad.text(text) : text)
+        if language.hasPrefix("en-US"), let voice = SystemGuidanceVoice.shared.voice { utterance.voice = voice }
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
         return utterance
     }
 
-    private func say(_ text: String, _ delivery: NavDelivery) {
+    private func say(_ text: String) {
         #if DEBUG
         NSLog("NavVoice system: %@", text)
         #endif
-        let next = Self.utterance(text, delivery)
+        let next = Self.utterance(text)
         utterance = next
         synthesizer.speak(next)
         // A lost callback must not leave later prompts waiting forever.
@@ -269,77 +265,6 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
     }
     #endif
 
-    #if DEBUG
-    /// `-BeckifyStreetNameTest YES` writes one drive's prompts, joined as they
-    /// are played, to Documents/streetnames.wav, and logs their timing.
-    @MainActor
-    func renderStreetNameTest() async {
-        let turns: [(String, Double)] = [
-            ("Turn left onto San Jose Blvd", 400), ("Turn right onto N Alafaya Trl", 150), ("Turn right onto Semoran Blvd", 400),
-            ("Turn left onto St Johns St", 150), ("Turn right onto 42nd St N", 400), ("Turn left onto SR-520 E", 1_000),
-            ("Take exit 42B toward St Augustine", 1_000), ("Turn right onto Pineda Cswy", 150),
-            ("Turn left onto Dr Martin Luther King Jr Blvd", 400),
-        ]
-        var out: AVAudioFile?
-        var format: AVAudioFormat?
-        func write(_ buffer: AVAudioPCMBuffer) {
-            guard let format, let converter = AVAudioConverter(from: buffer.format, to: format),
-                  let converted = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(Double(buffer.frameLength) * format.sampleRate / buffer.format.sampleRate) + 1_024)
-            else { return }
-            var given = false
-            converter.convert(to: converted, error: nil) { _, status in
-                status.pointee = given ? .endOfStream : .haveData
-                defer { given = true }
-                return given ? nil : buffer
-            }
-            try? out?.write(from: converted)
-        }
-        func silence(_ seconds: Double) {
-            guard let format, seconds > 0, let quiet = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(seconds * format.sampleRate)) else { return }
-            quiet.frameLength = quiet.frameCapacity
-            for channel in 0..<Int(format.channelCount) { quiet.floatChannelData?[channel].update(repeating: 0, count: Int(quiet.frameLength)) }
-            try? out?.write(from: quiet)
-        }
-        for (instruction, meters) in turns {
-            let announcement = NavAnnouncement.maneuver(instruction: instruction, distance: NavSpokenDistance(meters: meters, speedUnit: .mph))
-            guard let steps = recordedSteps(announcement) else { continue }
-            var report: [String] = []
-            for step in steps {
-                switch step {
-                case .audio(let buffer):
-                    if out == nil {
-                        format = buffer.format
-                        out = try? AVAudioFile(forWriting: URL.documentsDirectory.appendingPathComponent("streetnames.wav"), settings: buffer.format.settings)
-                    }
-                    write(buffer)
-                    report.append(String(format: "clip %.2f", Double(buffer.frameLength) / buffer.format.sampleRate))
-                case .speech(let text, let delivery):
-                    silence(delivery.pauseBefore)
-                    let writer = AVSpeechSynthesizer()
-                    let words = Self.utterance(text, delivery)
-                    let chunks = AsyncStream<AVAudioPCMBuffer> { stream in
-                        writer.write(words) { buffer in
-                            guard let pcm = buffer as? AVAudioPCMBuffer, pcm.frameLength > 0 else { return stream.finish() }
-                            stream.yield(pcm)
-                        }
-                    }
-                    var seconds = 0.0
-                    for await chunk in chunks {
-                        write(chunk)
-                        seconds += Double(chunk.frameLength) / chunk.format.sampleRate
-                    }
-                    silence(delivery.pauseAfter)
-                    report.append(String(format: "“%@” %.2f", words.speechString, seconds))
-                }
-            }
-            silence(1)
-            NSLog("StreetNameTest %@", report.joined(separator: " | "))
-        }
-        out = nil
-        NSLog("StreetNameTest finished")
-    }
-    #endif
-
     private func watch(seconds: Double, then act: @escaping () -> Void) {
         let started = token
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
@@ -352,7 +277,7 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
         guard let job = current else { return }
         abandonStep()
         // A remark is only ever the recording.
-        current = Job(steps: job.priority == .chatter ? [] : [.speech(job.text, .sentence)], text: job.text, priority: job.priority)
+        current = Job(steps: job.priority == .chatter ? [] : [.speech(job.text)], text: job.text, priority: job.priority)
         advance()
     }
 
@@ -389,19 +314,14 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
             clips = []
             return true
         }
-        let namesRoads = switch announcement {
-        case .maneuver, .departure: true
-        default: false
-        }
-        for (index, piece) in pieces.enumerated() {
+        for piece in pieces {
             switch piece {
             case .clip(let file):
                 guard let buffer = Self.load(voice.folder.appendingPathComponent(file)) else { return nil }
                 clips.append(buffer)
             case .speech(let text):
                 guard flush() else { return nil }
-                // Next to a recording on either side: breathe, don't butt together.
-                steps.append(.speech(text, namesRoads ? .name(afterClip: index > 0, beforeClip: index + 1 < pieces.count) : .sentence))
+                steps.append(.speech(text))
             }
         }
         return flush() ? steps : nil
