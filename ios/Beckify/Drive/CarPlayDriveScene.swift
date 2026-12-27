@@ -81,6 +81,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var mapPins: [CarPlayMap.Pin] = []
     private var mapPublishedAt: Date?
     private var mapChanges: AnyCancellable?
+    private var tabBar: CPTabBarTemplate?
+    /// Takes the Map tab's place while Beckify is guiding.
+    private var guideTemplate: CPListTemplate?
+    private var guideClock = CarPlayGuidanceClock()
+    private var guideChanges: AnyCancellable?
+    private var routeErrors: AnyCancellable?
     /// Opens Apple Maps on the car's screen rather than the phone's.
     private weak var scene: CPTemplateApplicationScene?
     /// Per-tile detail screen (iOS 26 card row) and which tile it opened on.
@@ -119,6 +125,20 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             .merge(with: map.$destination.map { _ in () }, map.$routes.map { _ in () }, map.$isRouting.map { _ in () })
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.updateMap() }
+        // Every GPS fix moves the engine; `CarPlayGuidanceClock` decides
+        // which of them the car's screen may show.
+        guideChanges = map.$engine.map { _ in () }
+            .merge(with: map.$phase.map { _ in () }, map.$isRerouting.map { _ in () })
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.updateGuide() }
+        routeErrors = map.$routeError
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] error in
+                // Only for a trip started in the car: the phone shows its own.
+                guard error != nil, map.startsWhenRouted else { return }
+                map.routeErrorShownInCar()
+                self?.tell([map.routeErrorTitle])
+            }
     }
 
     func templateApplicationScene(
@@ -139,6 +159,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         mapPins = []
         mapPublishedAt = nil
         mapChanges = nil
+        guideChanges = nil
+        routeErrors = nil
+        guideTemplate = nil
+        guideClock = CarPlayGuidanceClock()
+        tabBar = nil
         gaugeTemplate = nil
         gaugeFocus = nil
         clock = CarPlayPublishClock()
@@ -166,6 +191,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         refreshTimer.schedule(at: clock.nextCheck(for: surfaces, now: Date())) { [weak self] in
             self?.publish(force: false)
             self?.updateMap()
+            self?.updateGuide()
             self?.armTimer()
         }
     }
@@ -209,7 +235,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             car.tabImage = UIImage(systemName: "car.fill")
             carTemplate = car
             let tabs = CPTabBarTemplate(templates: Array([home, makeMap(), list, car].prefix(Int(CPTabBarTemplate.maximumTabCount))))
-            interfaceController.setRootTemplate(tabs, animated: false) { _, _ in }
+            tabBar = tabs
+            interfaceController.setRootTemplate(tabs, animated: false) { [weak self] _, _ in self?.updateGuide() }
             return
         }
         if let rootTemplate {
@@ -442,8 +469,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     // MARK: Map
 
     /// Apple's own map with the destination and recent places pinned. A
-    /// driving-task app may not draw its route or turns here, so Directions
-    /// opens Apple Maps on this screen.
+    /// driving-task app may not draw its route here. Go starts Beckify's own
+    /// directions, and Apple Maps can take the trip instead.
     private func makeMap() -> CPPointOfInterestTemplate {
         mapPins = currentPins()
         mapPublishedAt = Date()
@@ -518,12 +545,16 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             pinImage: nil
         )
         if let destination = pin.destination {
-            point.primaryButton = CPTextButton(title: "Directions", textStyle: .confirm) { [weak self] _ in
-                self?.openDirections(to: destination, via: pin.via)
+            point.primaryButton = CPTextButton(title: "Go", textStyle: .confirm) { _ in
+                DriveMapModel.shared.go(to: destination, routeID: pin.routeID)
             }
             if pin.offersComparison, Self.canSendRoute {
                 point.secondaryButton = CPTextButton(title: "Compare routes", textStyle: .normal) { _ in
                     DriveMapModel.shared.choose(recent: destination)
+                }
+            } else {
+                point.secondaryButton = CPTextButton(title: "Apple Maps", textStyle: .normal) { [weak self] _ in
+                    self?.openDirections(to: destination, via: pin.via)
                 }
             }
         }
@@ -537,14 +568,73 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 if opened {
                     DriveMapModel.shared.handedOffToMaps()
                 } else {
-                    let ok = CPAlertAction(title: "OK", style: .default) { _ in
-                        self?.interfaceController?.dismissTemplate(animated: true) { _, _ in }
-                    }
-                    let alert = CPAlertTemplate(titleVariants: ["Apple Maps didn't open"], actions: [ok])
-                    self?.interfaceController?.presentTemplate(alert, animated: true) { _, _ in }
+                    self?.tell(["Apple Maps didn't open"])
                 }
             }
         }
+    }
+
+    private func tell(_ titles: [String]) {
+        let ok = CPAlertAction(title: "OK", style: .default) { [weak self] _ in
+            self?.interfaceController?.dismissTemplate(animated: true) { _, _ in }
+        }
+        interfaceController?.presentTemplate(CPAlertTemplate(titleVariants: titles, actions: [ok]), animated: true) { _, _ in }
+    }
+
+    // MARK: Directions
+
+    /// The next turn and its distance, in the Map tab's place while guiding.
+    private func updateGuide() {
+        guard let tabBar, let mapTemplate else { return }
+        guard let screen = DriveMapModel.shared.carPlayGuidance else {
+            guard let guide = guideTemplate else { return }
+            guideTemplate = nil
+            guideClock = CarPlayGuidanceClock()
+            tabBar.updateTemplates(tabBar.templates.map { $0 === guide ? mapTemplate : $0 })
+            return
+        }
+        guard let shown = guideClock.publish(screen, now: Date()) else { return }
+        let sections = guideSections(shown)
+        if let guideTemplate {
+            guideTemplate.updateSections(sections)
+            return
+        }
+        let guide = CPListTemplate(title: "Directions", sections: sections)
+        guide.tabTitle = "Directions"
+        guide.tabImage = UIImage(systemName: "arrow.triangle.turn.up.right.diamond.fill")
+        guideTemplate = guide
+        tabBar.updateTemplates(tabBar.templates.map { $0 === mapTemplate ? guide : $0 })
+        // The driver just started the trip, so show it.
+        tabBar.select(guide)
+    }
+
+    private func guideSections(_ screen: CarPlayGuidance) -> [CPListSection] {
+        func item(_ title: String, _ detail: String, _ symbol: String, _ action: (() -> Void)? = nil) -> CPListItem {
+            let item = CPListItem(
+                text: title, detailText: detail.isEmpty ? nil : detail,
+                image: UIImage(systemName: symbol)?.withTintColor(UIColor(DriveTheme.accent), renderingMode: .alwaysOriginal)
+            )
+            if let action {
+                item.handler = { _, completion in
+                    action()
+                    completion()
+                }
+            }
+            return item
+        }
+        let map = DriveMapModel.shared
+        var items = screen.rows.map { item($0.title, $0.detail, $0.symbol) }
+        if screen.hasArrived {
+            items.append(item("Done", "", "checkmark.circle.fill") { map.dismissArrival() })
+        } else {
+            items.append(item("End directions", "", "xmark.circle.fill") { map.endGuidance() })
+            if let destination = map.destination {
+                items.append(item("Use Apple Maps instead", "", "map.fill") { [weak self] in
+                    self?.openDirections(to: destination, via: nil)
+                })
+            }
+        }
+        return [CPListSection(items: Array(items.prefix(Int(CPListTemplate.maximumItemCount))))]
     }
 
     // MARK: Car
