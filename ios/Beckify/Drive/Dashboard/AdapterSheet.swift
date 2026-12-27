@@ -21,6 +21,9 @@ struct DriveAdapterSheet: View {
                         }
                         scanHeader
                         adapterList
+                        TroubleCodesSection(check: troubleCheck, canAsk: session.canCheckTroubleCodes) {
+                            session.checkTroubleCodes()
+                        }
                         if session.bluetoothDenied {
                             Button("Open Settings") {
                                 guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
@@ -44,6 +47,16 @@ struct DriveAdapterSheet: View {
             }
         }
         .onAppear { session.activate() }
+    }
+
+    private var troubleCheck: OBDBluetoothSession.TroubleCheck {
+        #if DEBUG
+        // `-BeckifyDriveTroubleSample 43020302 0128` shows a reply without a car.
+        if let sample = UserDefaults.standard.string(forKey: "BeckifyDriveTroubleSample") {
+            return .answered(stored: TroubleCodes.decode(reply: sample, request: "03", bus: .can), pending: [])
+        }
+        #endif
+        return session.troubleCheck
     }
 
     private var profilePicker: some View {
@@ -176,6 +189,69 @@ struct DriveAdapterSheet: View {
                 }
                 .buttonStyle(.plain)
             }
+        }
+    }
+}
+
+/// Asks the car for its fault codes and says what they mean.
+private struct TroubleCodesSection: View {
+    let check: OBDBluetoothSession.TroubleCheck
+    let canAsk: Bool
+    let ask: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Trouble codes")
+                .driveSectionLabel()
+            Button(action: ask) {
+                Label(check == .asking ? "Asking the car…" : "Check for trouble codes", systemImage: "wrench.and.screwdriver")
+                    .frame(minHeight: 44)
+            }
+            .foregroundStyle(canAsk ? DriveTheme.accent : DriveTheme.muted)
+            .disabled(!canAsk)
+            if case .answered(let stored, let pending) = check {
+                answer(stored, none: "No stored codes", unclear: "The car didn't answer clearly, so there may still be codes. Try again with the ignition on.")
+                // A pending code that is also stored needs no second mention.
+                let new = pending.map { $0.filter { !(stored ?? []).contains($0) } }
+                if let new, !new.isEmpty {
+                    Text("Seen once, not confirmed yet").font(.subheadline.weight(.semibold)).foregroundStyle(DriveTheme.text)
+                    list(new)
+                } else if stored != nil, pending == nil {
+                    Text("It didn't say whether any others are waiting to be confirmed.")
+                        .font(.caption)
+                        .foregroundStyle(DriveTheme.muted)
+                }
+            }
+            Text("Asks the car only when you tap, and never clears a code. The meanings are general; a mechanic can find the cause.")
+                .font(.caption)
+                .foregroundStyle(DriveTheme.muted)
+        }
+    }
+
+    @ViewBuilder
+    private func answer(_ codes: [String]?, none: String, unclear: String) -> some View {
+        if let codes, !codes.isEmpty {
+            list(codes)
+        } else {
+            Text(codes == nil ? unclear : none)
+                .font(.subheadline)
+                .foregroundStyle(DriveTheme.text)
+        }
+    }
+
+    private func list(_ codes: [String]) -> some View {
+        ForEach(TroubleCodes.sorted(codes)) { item in
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.code).font(.caption.weight(.semibold).monospaced()).foregroundStyle(DriveTheme.muted)
+                Text(item.meaning).font(.subheadline.weight(.semibold)).foregroundStyle(DriveTheme.text)
+                Label(item.urgency.advice, systemImage: item.urgency == .now ? "exclamationmark.triangle.fill" : "info.circle")
+                    .font(.caption)
+                    .foregroundStyle(item.urgency == .now ? DriveTheme.warning : DriveTheme.muted)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(DriveTheme.elevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .accessibilityElement(children: .combine)
         }
     }
 }

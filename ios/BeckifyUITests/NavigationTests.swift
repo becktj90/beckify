@@ -221,6 +221,31 @@ final class DriveTripTests: XCTestCase {
         capture("Battery report")
     }
 
+    /// The reply a car would send, through the real decoder.
+    func testTroubleCodesAreExplainedOnTheAdapterScreen() {
+        continueAfterFailure = false
+        app.launchArguments = [
+            "-skipLaunchSplash", "-beckify.drive.profile", "generic", "-beckify.drive.askedForCar", "YES",
+            "-BeckifyDriveTroubleSample", "4302030004 57",
+        ]
+        app.launch()
+        let drive = app.tabBars.buttons["Drive"]
+        XCTAssertTrue(drive.waitForExistence(timeout: 10))
+        drive.tap()
+        let adapter = app.buttons["Adapter"]
+        XCTAssertTrue(adapter.waitForExistence(timeout: 10), "no Adapter button")
+        adapter.tap()
+        XCTAssertTrue(app.navigationBars["Adapter"].waitForExistence(timeout: 5), "the Adapter screen did not open")
+        let misfire = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Several cylinders are misfiring'")).firstMatch
+        for _ in 0..<5 {
+            if misfire.exists && misfire.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(misfire.isHittable, "the misfire is not explained")
+        app.swipeUp()
+        capture("Trouble codes")
+    }
+
     func testSaveAndReopenTrip() {
         openDrive("genericEV")
         app.buttons["drive.trips"].tap()

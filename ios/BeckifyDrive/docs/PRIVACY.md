@@ -42,6 +42,8 @@ Stored on this device only (`UserDefaults`):
 
 Deleting the app removes that store, subject to device backup. The adapter identifier is not sent to Beckify.
 
+Trouble codes are read only when you tap **Check for trouble codes**. They are shown on screen, not saved and not uploaded.
+
 `bluetooth-central` background mode keeps the session alive while CarPlay is on screen and the phone is locked. Those bytes still stay on the device.
 
 ## Saved trips

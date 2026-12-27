@@ -215,6 +215,12 @@ public enum OBDCommandPlan {
         return commands
     }
 
+    /// Stored codes, then pending ones. The Bolt cycle leaves the header on one
+    /// computer; other cars keep the adapter's own, which may not be CAN's.
+    public static func troubleCodeQueries(profile: VehicleProfile) -> [String] {
+        ["ATDPN"] + (profile.usesBoltPIDs ? ["ATSH 7DF"] : []) + ["03", "07"]
+    }
+
     private static func mode01PID(_ command: String) -> UInt8? {
         let trimmed = command.replacingOccurrences(of: " ", with: "")
         guard trimmed.count == 4, trimmed.hasPrefix("01") else { return nil }
@@ -290,10 +296,15 @@ public enum OBDDecode {
         var expected: String?
         if compact.hasPrefix("01") { expected = "41" + compact.dropFirst(2) }
         if compact.hasPrefix("22") { expected = "62" + compact.dropFirst(2) }
+        let codeAnswers = ["03": "43", "07": "47"]
+        let isCodes = codeAnswers[compact]
         let lines = reply.uppercased().split(whereSeparator: \.isNewline).map { $0.filter { !$0.isWhitespace } }
         if let expected, lines.contains(where: { $0.contains(expected) }) { return false }
         return lines.contains { line in
+            // A long answer comes in numbered pieces; the first names its request.
+            let line = line.hasPrefix("0:") ? String(line.dropFirst(2)) : line
             guard line.allSatisfy(\.isHexDigit) else { return false }
+            if codeAnswers.values.contains(where: { line.hasPrefix($0) && $0 != isCodes }), line.count >= 4 { return true }
             return (line.hasPrefix("41") && line.count >= 6) || (line.hasPrefix("62") && line.count >= 8)
         }
     }
