@@ -312,6 +312,9 @@ private struct DriveMapContent: View {
                 }
                 .buttonStyle(.plain)
             }
+            if let summary = model.learnedSummary {
+                Text(summary).font(.caption).foregroundStyle(DriveTheme.muted)
+            }
             if let hint = mapModel.tripCheckHint {
                 Text(hint).font(.caption).foregroundStyle(DriveTheme.muted)
             }

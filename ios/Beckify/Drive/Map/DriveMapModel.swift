@@ -436,18 +436,7 @@ final class DriveMapModel: ObservableObject {
         )
     }
 
-    private var economy: RouteEfficiency.Economy? {
-        let dashboard = dashboard ?? .shared
-        guard dashboard.carIsChosen else { return nil }
-        let planning = dashboard.effectivePlanning
-        // A typed or measured figure already includes the weather.
-        let change = planning.whPerMileUsesDefaults ? RangeWeatherModel.temperatureFraction(celsius: dashboard.weatherCelsius) : nil
-        return RouteEfficiency.economy(
-            for: VehicleSelectionStore.shared.selection(matching: dashboard.profile),
-            wattHoursPerMile: planning.inputs.whPerMile,
-            layout: dashboard.layout
-        ).adjusted(rangeChange: change)
-    }
+    private var economy: RouteEfficiency.Economy? { (dashboard ?? .shared).routeEconomy }
 
     private var supply: RouteEfficiency.Supply? {
         let dashboard = dashboard ?? .shared
