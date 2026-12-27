@@ -71,6 +71,9 @@ public struct DriveTripSummary: Codable, Hashable, Identifiable, Sendable {
     public let stops: Int
     public let longestStop: Double
     public let peakKph: Double
+    /// 0 to 100 for the whole ride. Nil on trips saved before it existed, and
+    /// on rides too short to score.
+    public var driverScore: Double?
 
     public var missing: Double { max(0, elapsed - moving - stopped) }
     public var isComplete: Bool { missing < 0.001 }

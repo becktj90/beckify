@@ -163,18 +163,23 @@ struct RegenScoreCard: View {
     }
 }
 
-/// Driving smoothness from phone G, speed and pedal movement, Chauffeur to Reckless.
+extension DriveSkillTier {
+    var tint: Color {
+        switch mood {
+        case .good: return DriveTheme.accent
+        case .caution: return DriveTheme.warning
+        case .bad: return DriveTheme.critical
+        }
+    }
+}
+
+/// Driving smoothness from phone G, speed and pedal movement, with a joke name.
 /// A smoothness label, not a safety or impairment test.
 struct DriveSkillCard: View {
     let tracker: DriveSkillTracker
 
     private var tint: Color {
-        switch tracker.tier {
-        case .chauffeur?, .smooth?, .steady?: return DriveTheme.accent
-        case .spirited?, .rough?: return DriveTheme.warning
-        case .reckless?: return DriveTheme.critical
-        case nil: return DriveTheme.muted
-        }
+        tracker.tier?.tint ?? DriveTheme.muted
     }
 
     var body: some View {
@@ -214,7 +219,7 @@ struct DriveSkillCard: View {
             return "Needs about 20 s of driving. Reads the phone's G sensor, speed, and pedal. Stopped time is not scored."
         }
         let events = "\(tracker.harshBrakes) hard brakes, \(tracker.harshAccels) hard launches, \(tracker.hardCorners) hard corners, \(tracker.weaves) swerves."
-        return "Smoothness of the last few minutes. \(events) A smoothness label only: not a safety or impairment test."
+        return "Smoothness of the last few minutes. \(events) The name is a joke about smoothness, not a safety or impairment test."
     }
 }
 

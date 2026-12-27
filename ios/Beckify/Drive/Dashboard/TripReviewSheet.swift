@@ -15,7 +15,7 @@ struct TripReviewSheet: View {
         NavigationStack {
             List {
                 Section {
-                    if let trip = model.trip.review.summary() {
+                    if let trip = model.tripSummary() {
                         TripBreakdown(trip: trip, units: units)
                         saveControls
                     } else {
@@ -54,6 +54,11 @@ struct TripReviewSheet: View {
                                     Text(trip.dateLabel).font(.caption).foregroundStyle(DriveTheme.muted)
                                     Text("\(trip.distance(units)) · \(clockText(trip.elapsed))")
                                         .font(.subheadline.monospacedDigit())
+                                    if let score = trip.driverScore {
+                                        Text("\(Int(score.rounded())) · \(DriveSkillTier.tier(for: score).title)")
+                                            .font(.subheadline)
+                                            .foregroundStyle(DriveSkillTier.tier(for: score).tint)
+                                    }
                                 }
                                 Spacer()
                                 Image(systemName: "chevron.right")
@@ -234,6 +239,10 @@ private struct TripBreakdown: View {
             }
             .frame(height: 10)
             .accessibilityHidden(true)
+            if let score = trip.driverScore {
+                driverScore(score)
+                Divider()
+            }
             timeRow("Moving", seconds: trip.moving, color: DriveTheme.accent)
             timeRow("Stopped", seconds: trip.stopped, color: DriveTheme.warning)
             if trip.missing >= 0.001 {
@@ -252,6 +261,22 @@ private struct TripBreakdown: View {
         }
         .font(.subheadline.monospacedDigit())
         .padding(.vertical, 6)
+    }
+
+    private func driverScore(_ score: Double) -> some View {
+        let tier = DriveSkillTier.tier(for: score)
+        return HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Driver score").foregroundStyle(DriveTheme.muted)
+                Text(tier.title).font(.headline).foregroundStyle(tier.tint)
+            }
+            Spacer()
+            Text("\(Int(score.rounded()))")
+                .font(.title.weight(.semibold).monospacedDigit())
+                .foregroundStyle(tier.tint)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Driver score \(Int(score.rounded())) out of 100, \(tier.title)")
     }
 
     private var distance: some View {

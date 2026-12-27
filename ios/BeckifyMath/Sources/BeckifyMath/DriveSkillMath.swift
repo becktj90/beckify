@@ -1,42 +1,51 @@
 import Foundation
 
-/// How smooth the driving has been, best to worst. A smoothness label from the
-/// phone's G sensor, speed and pedal: it says nothing about whether a driver is
-/// impaired or safe.
-public enum DriveSkillTier: String, CaseIterable, Sendable {
-    case chauffeur
-    case smooth
-    case steady
-    case spirited
-    case rough
-    case reckless
+/// How smooth the driving has been, best to worst, under joke names. It comes
+/// from the phone's G sensor, speed and pedal, so despite the names it says
+/// nothing about whether a driver is impaired or safe.
+public enum DriveSkillTier: Int, CaseIterable, Sendable {
+    // Each raw value is the lowest score that earns the name.
+    case chauffeur = 95
+    case smooth = 85
+    case grandma = 75
+    case solid = 65
+    case coffee = 55
+    case late = 45
+    case pizza = 35
+    case getaway = 25
+    case bumperCar = 10
+    case drunk = 0
 
     public var title: String {
         switch self {
-        case .chauffeur: return "Chauffeur"
-        case .smooth: return "Smooth"
-        case .steady: return "Steady"
-        case .spirited: return "Spirited"
-        case .rough: return "Rough"
-        case .reckless: return "Reckless"
+        case .chauffeur: return "Professional chauffeur"
+        case .smooth: return "Smooth operator"
+        case .grandma: return "Grandma approves"
+        case .solid: return "Solid citizen"
+        case .coffee: return "Coffee spiller"
+        case .late: return "Late for work"
+        case .pizza: return "Pizza delivery"
+        case .getaway: return "Getaway driver"
+        case .bumperCar: return "Bumper car champ"
+        case .drunk: return "Might be drunk"
         }
     }
 
-    /// Lowest score that earns the tier.
-    public var lowerBound: Double {
+    public enum Mood: Sendable { case good, caution, bad }
+
+    /// For the color beside the name.
+    public var mood: Mood {
         switch self {
-        case .chauffeur: return 90
-        case .smooth: return 75
-        case .steady: return 60
-        case .spirited: return 40
-        case .rough: return 20
-        case .reckless: return 0
+        case .chauffeur, .smooth, .grandma, .solid: return .good
+        case .coffee, .late, .pizza, .getaway: return .caution
+        case .bumperCar, .drunk: return .bad
         }
     }
 
+    /// By the whole number shown, so the name always fits the score beside it.
     public static func tier(for score: Double) -> DriveSkillTier {
-        let value = score.isFinite ? score : 0
-        return allCases.first { value >= $0.lowerBound } ?? .reckless
+        let value = score.isFinite ? score.rounded() : 0
+        return allCases.first { value >= Double($0.rawValue) } ?? .drunk
     }
 }
 
@@ -81,6 +90,7 @@ public struct DriveSkillTracker: Equatable, Sendable {
     public private(set) var hardCorners = 0
     public private(set) var weaves = 0
 
+    private var scoredSeconds = 0.0
     private var lastAt: Date?
     private var lastSpeedKph: Double?
     private var lastThrottle: Double?
@@ -99,6 +109,13 @@ public struct DriveSkillTracker: Equatable, Sendable {
     public var score: Double? {
         guard movingSeconds >= calibrationSeconds else { return nil }
         return min(100, max(0, 100 - penalty))
+    }
+
+    /// The average over every moving second of the ride, so a wild start still
+    /// counts at the end. `score` forgets it within minutes.
+    public var rideScore: Double? {
+        guard movingSeconds >= calibrationSeconds else { return nil }
+        return scoredSeconds / movingSeconds
     }
 
     public var tier: DriveSkillTier? {
@@ -169,6 +186,10 @@ public struct DriveSkillTracker: Equatable, Sendable {
             lastLateralSign = sign
             lastLateralAt = at
         }
+        // Past zero there is nothing left to lose; without the cap a rough
+        // minute would hold the score at zero long after it ended.
+        penalty = min(penalty, 100)
+        scoredSeconds += (100 - penalty) * dt
     }
 
     public mutating func reset() {

@@ -335,7 +335,7 @@ final class DriveCarPlayTileMathTests: XCTestCase {
         input.hardCorners = 1
         let tile = DriveCarPlayTiles.skill(input)
         XCTAssertEqual(tile.value, "93")
-        XCTAssertEqual(tile.note, "Chauffeur")
+        XCTAssertEqual(tile.note, "Smooth operator")
         XCTAssertEqual(tile.tone, .accent)
         XCTAssertEqual(tile.gauge, .arc(fraction: 0.93))
         XCTAssertEqual(
@@ -347,7 +347,7 @@ final class DriveCarPlayTileMathTests: XCTestCase {
         XCTAssertEqual(DriveCarPlayTiles.skill(input).tone, .caution)
         input.driveSkillScore = 10
         XCTAssertEqual(DriveCarPlayTiles.skill(input).tone, .critical)
-        XCTAssertEqual(DriveCarPlayTiles.skill(input).note, "Reckless")
+        XCTAssertEqual(DriveCarPlayTiles.skill(input).note, "Bumper car champ")
     }
 
     func testWeatherRangeSaysWhyItIsNotRead() {

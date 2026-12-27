@@ -909,17 +909,17 @@ public enum DriveCarPlayTiles {
         )
     }
 
-    /// Smoothness score as an arc: Chauffeur at the top, Reckless at the bottom.
+    /// Smoothness score as an arc, with its name beneath.
     static func skill(_ input: DriveCarPlayTileInputs) -> DriveCarPlayTile {
         guard let score = finite(input.driveSkillScore), score >= 0 else {
             return notRead(.skill, title: "Driver score", symbol: "steeringwheel", note: "Calibrating")
         }
         let tier = DriveSkillTier.tier(for: score)
         let tone: DriveCarPlayTile.Tone
-        switch tier {
-        case .chauffeur, .smooth, .steady: tone = .accent
-        case .spirited, .rough: tone = .caution
-        case .reckless: tone = .critical
+        switch tier.mood {
+        case .good: tone = .accent
+        case .caution: tone = .caution
+        case .bad: tone = .critical
         }
         return DriveCarPlayTile(
             kind: .skill, title: "Driver score", value: String(format: "%.0f", min(100, score)), unit: "",

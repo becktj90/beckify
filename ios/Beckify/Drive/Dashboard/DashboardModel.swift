@@ -265,8 +265,14 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         pull()
     }
 
+    func tripSummary(name: String = "") -> DriveTripSummary? {
+        var summary = trip.review.summary(name: name)
+        summary?.driverScore = insights.skill.rideScore
+        return summary
+    }
+
     func saveTrip(name: String) -> DriveTripSummary? {
-        guard let summary = trip.review.summary(name: name) else { return nil }
+        guard let summary = tripSummary(name: name) else { return nil }
         var updated = journal
         guard updated.save(summary), storeJournal(updated) else { return nil }
         resetTrip()
