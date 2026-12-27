@@ -197,7 +197,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func armTimer() {
         let surfaces: [Surface] = gaugeIsOpen || detailsAreOpen ? [.home, .detail] : [.home]
-        refreshTimer.schedule(at: clock.nextCheck(for: surfaces, now: Date())) { [weak self] in
+        let now = Date()
+        let next = [clock.nextCheck(for: surfaces, now: now), guideClock.nextCheck(now: now)].compactMap { $0 }.min() ?? now
+        refreshTimer.schedule(at: next) { [weak self] in
             self?.publish(force: false)
             self?.updateMap()
             self?.updateGuide()
@@ -611,6 +613,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             return
         }
         guard let shown = guideClock.publish(screen, now: Date()) else { return }
+        // Wake when the next change may show. GPS stops asking on arrival.
+        armTimer()
         let sections = guideSections(shown)
         if let guideTemplate {
             guideTemplate.updateSections(sections)

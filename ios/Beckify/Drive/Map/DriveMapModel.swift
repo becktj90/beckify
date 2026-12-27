@@ -80,7 +80,10 @@ final class DriveMapModel: ObservableObject {
     /// Home, Work and others the driver saved on purpose. Kept on this phone.
     @Published private(set) var saved = DriveMapModel.loadSaved()
     /// Set while the search is picking an address to save, not to drive to.
-    @Published var savingAs: SavedPlaces.Slot?
+    @Published var savingAs: SavedPlaces.Slot? {
+        didSet { saveTask?.cancel() }
+    }
+    private var saveTask: Task<Void, Never>?
     private static let savedKey = "beckify.drive.savedPlaces.v1"
     private var currentCoordinate: DriveGeoPoint?
     /// Bumped on every successful route calculation so the map redraws even
@@ -106,9 +109,9 @@ final class DriveMapModel: ObservableObject {
     /// Keeps the driver company between directions, for one guided trip.
     private var coDriver: CoDriverSession?
 
-    /// Display units, mirrored from the dashboard preferences by the view
-    /// so spoken distances match the banner.
-    var units: DriveUnitPreference = DriveUnitPreference(speed: .mph, temperature: .fahrenheit)
+    /// The driver's units, for spoken distances. Read when needed: a trip
+    /// started in the car may never open the phone's map.
+    private var units: DriveUnitPreference { DashboardPreferences.shared.units }
 
     private let completer: MKLocalSearchCompleter
     private var completerDelegate: CompleterDelegate?
@@ -370,10 +373,12 @@ final class DriveMapModel: ObservableObject {
     // MARK: Saved places
 
     private func save(_ completion: MKLocalSearchCompletion, as slot: SavedPlaces.Slot) {
-        Task { [weak self] in
+        // The last address tapped wins, and cancelling drops it.
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
             let request = MKLocalSearch.Request(completion: completion)
             let item = try? await MKLocalSearch(request: request).start().mapItems.first
-            guard let self, self.savingAs == slot else { return }
+            guard let self, !Task.isCancelled else { return }
             guard let item else {
                 self.saveError = "Check your connection and try again."
                 return
@@ -475,6 +480,8 @@ final class DriveMapModel: ObservableObject {
     /// Apple Maps has taken over the directions, so stop ours: two voices
     /// would talk over each other.
     func handedOffToMaps() {
+        // Nor may a route still being worked out start them later.
+        startsWhenRouted = false
         if phase == .guiding { endGuidance() }
     }
 

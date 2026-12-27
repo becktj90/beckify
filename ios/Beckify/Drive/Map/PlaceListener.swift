@@ -51,8 +51,14 @@ final class PlaceListener {
         ended = false
         turn += 1
         let thisTurn = turn
-        defer { stop() }
         let session = AVAudioSession.sharedInstance()
+        let before = (category: session.category, mode: session.mode, options: session.categoryOptions)
+        defer {
+            stop()
+            // Directions leave a recording session alone, so give back the
+            // one they had or they would play the wrong way from now on.
+            try? session.setCategory(before.category, mode: before.mode, options: before.options)
+        }
         try session.setCategory(.playAndRecord, mode: .default, options: [.duckOthers])
         try session.setActive(true)
 
