@@ -141,13 +141,13 @@ struct DeviceHealthView: View {
             toolID: .deviceHealth,
             stickyAnswer: snap.sticky,
             copyText: snap.copyText,
-            disclaimer: .sensor(extra: "Charge is not Apple Battery Health (Maximum Capacity). Thermal is a throttle band, not °C. Storage is FileManager volume capacity. The hardware identifier is not the product name. Not a charger tester.")
+            disclaimer: .sensor(extra: "Charge is not Apple Battery Health (Maximum Capacity). Thermal is a throttle band, not °C. Storage can differ a little from Settings. Not a charger tester.")
         ) {
             ShowWorkCard(
                 toolID: .deviceHealth,
-                symbolic: "UIDevice.batteryLevel + batteryState + ProcessInfo.thermalState + isLowPowerModeEnabled + FileManager volume + utsname",
+                symbolic: "Charge, charging, heat level, Low Power Mode, storage, and model, as iOS reports them",
                 substituted: snap.copyText,
-                meaning: "Public snapshot for field notes. Charge is not pack health. Thermal is Apple’s throttle band, not a thermometer. utsname.machine is an internal identifier, not the marketing name. Unavailable values stay blank — this tool will not invent them."
+                meaning: "Public snapshot for field notes. Charge is not pack health. Thermal is Apple’s throttle band, not a thermometer. Unavailable values stay blank — this tool will not invent them."
             )
             ResultCard(title: "Battery", copyText: snap.copyText) {
                 batteryHero
@@ -225,7 +225,7 @@ struct DeviceHealthView: View {
                 ResultRow(label: "Installed RAM", value: snap.ram)
                 ResultRow(label: "App headroom", value: snap.appHeadroom)
                 ResultRow(label: "CPUs", value: snap.processors)
-                Text("App headroom is remaining allocation for this process before jetsam — not system-wide free RAM. Brightness is the system slider, read-only.")
+                Text("App headroom is how much more memory iOS will let this app use, not the phone’s free memory. Brightness is the system slider, read-only.")
                     .font(.caption)
                     .foregroundStyle(Theme.muted)
                     .padding(.top, 4)

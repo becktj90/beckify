@@ -255,6 +255,8 @@ public struct ProtectionTechnique: Equatable, Sendable, Identifiable {
     public let allowed: Set<HazArea>
     public let idea: String
     public var id: String { marking + name }
+    /// "Explosionproof (XP)", or the name alone for a technique that has no marking.
+    public var titleWithMarking: String { marking == "—" ? name : "\(name) (\(marking))" }
 }
 
 public enum ProtectionTechniques {

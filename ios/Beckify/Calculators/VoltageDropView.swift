@@ -243,7 +243,7 @@ struct VoltageDropView: View {
 
             ResultCard(title: "Code references") {
                 ForEach(Array(r.citations.enumerated()), id: \.offset) { _, cite in
-                    ResultRow(label: cite.articleOrTable, value: cite.edition.displayName, tone: Theme.muted)
+                    ResultRow(label: cite.articleOrTable, value: cite.originLabel, tone: Theme.muted)
                 }
             }
 
@@ -419,7 +419,7 @@ struct VoltageDropView: View {
 
             ResultCard(title: "Code references") {
                 ForEach(Array(r.citations.enumerated()), id: \.offset) { _, cite in
-                    ResultRow(label: cite.articleOrTable, value: cite.edition.displayName, tone: Theme.muted)
+                    ResultRow(label: cite.articleOrTable, value: cite.originLabel, tone: Theme.muted)
                 }
             }
 

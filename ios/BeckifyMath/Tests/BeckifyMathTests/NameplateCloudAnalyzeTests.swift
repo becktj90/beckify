@@ -99,7 +99,7 @@ final class NameplateCloudAnalyzeTests: XCTestCase {
     func testHowItWorksMentionsOptionalAnalyze() {
         let copy = ToolHowItWorksCatalog.copy(forToolID: "motorNameplateOCR")
         XCTAssertTrue(copy?.summary.localizedCaseInsensitiveContains("Analyze") == true)
-        XCTAssertTrue(copy?.bullets.contains(where: { $0.contains("/api/analyze-nameplate") }) == true)
+        XCTAssertTrue(copy?.bullets.contains(where: { $0.contains("Analyze sends the photo to api.beckify.com only if you tap it") }) == true)
         XCTAssertTrue(copy?.context.localizedCaseInsensitiveContains("uploads only if you tap") == true)
     }
 }

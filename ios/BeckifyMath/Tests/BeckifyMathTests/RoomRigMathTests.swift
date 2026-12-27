@@ -186,11 +186,11 @@ final class RoomRigMathTests: XCTestCase {
         XCTAssertEqual(RoomRigListeningPurpose.parse("nope"), .music)
         for purpose in RoomRigListeningPurpose.allCases {
             XCTAssertFalse(purpose.targetCurveNote.isEmpty)
-            XCTAssertTrue(purpose.targetCurveNote.localizedCaseInsensitiveContains("not scored yet"))
-            XCTAssertTrue(purpose.scoreTargetLabel.localizedCaseInsensitiveContains("future score"))
+            XCTAssertTrue(purpose.targetCurveNote.localizedCaseInsensitiveContains("listening guide"))
+            XCTAssertEqual(purpose.scoreTargetLabel, purpose.title)
             XCTAssertLessThanOrEqual(purpose.targetCurveNote.count, 180)
         }
-        XCTAssertTrue(RoomRigTestCopy.purposeHelp.localizedCaseInsensitiveContains("future score"))
+        XCTAssertTrue(RoomRigTestCopy.purposeHelp.localizedCaseInsensitiveContains("not the measurements"))
     }
 
     func testListenTestCentroidBalanceAndSnapshot() {

@@ -90,21 +90,21 @@ public enum RoomRigListeningPurpose: String, CaseIterable, Sendable, Identifiabl
     /// Short label for sticky / results. Not a score.
     public var scoreTargetLabel: String {
         switch self {
-        case .music: return "Music target (future score)"
-        case .movies: return "Movies target (future score)"
-        case .gaming: return "Gaming target (future score)"
+        case .music: return "Music"
+        case .movies: return "Movies"
+        case .gaming: return "Gaming"
         }
     }
 
-    /// Honest intended target-curve differences. Score protocol is not shipping in PR1.
+    /// What to listen for with each kind of content.
     public var targetCurveNote: String {
         switch self {
         case .music:
-            return "Music intent: relatively flat midband with controlled bass lift. Not a Harman or THX curve, and not scored yet."
+            return "For music, listen for an even midrange with controlled bass. This is a listening guide, not a Harman or THX curve."
         case .movies:
-            return "Movies intent: dialogue clarity in the midrange, with room for LFE. Not a cinema X-curve, and not scored yet."
+            return "For movies, listen for clear dialogue in the midrange with room for deep bass. This is a listening guide, not a cinema curve."
         case .gaming:
-            return "Gaming intent: clear positional cues and attack transients over boom. Not a headset profile, and not scored yet."
+            return "For games, listen for clear direction and sharp attacks instead of boom. This is a listening guide, not a headset profile."
         }
     }
 
@@ -533,7 +533,7 @@ public enum RoomRigTestCopy {
     public static let baselineHelp =
         "Capture a quiet-room baseline explicitly. It invalidates if the audio route or input gain changes. Phone-speaker stimuli stay labeled demo."
     public static let purposeHelp =
-        "Listening purpose sets future score targets (Music / Movies / Gaming). Notes below are intent only — the scored protocol is not in this build."
+        "Pick what you mostly listen to. It changes the listening tip, not the measurements."
     public static let peakHz =
         "The strongest band during the pass. On pink noise, a peak that moves between seats is a relative tilt, not a certified room mode."
     public static let centroid =

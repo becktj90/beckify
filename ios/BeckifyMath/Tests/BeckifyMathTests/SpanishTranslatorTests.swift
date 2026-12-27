@@ -146,7 +146,7 @@ final class SpanishTranslatorTests: XCTestCase {
         XCTAssertTrue(joined.contains("on-device") || joined.contains("apple translation") || joined.contains("apple voice"))
         XCTAssertTrue(joined.contains("chip") || joined.contains("quick") || joined.contains("test"))
         XCTAssertTrue(joined.contains("hey") || joined.contains("attention"))
-        XCTAssertTrue(joined.contains("/api/speak") || joined.contains("neural") || joined.contains("openai"))
+        XCTAssertTrue(joined.contains("sends the line to api.beckify.com"))
     }
 
     func testQuickTranslatePhrasesAndRandom() {
@@ -480,7 +480,7 @@ final class SpanishTranslatorTests: XCTestCase {
         XCTAssertTrue(joined.contains("spanish → english") || joined.contains("spanish speech"))
         XCTAssertTrue(joined.contains("english → spanish") || joined.contains("english speech"))
         XCTAssertTrue(joined.contains("bodie") && joined.contains("tito") && joined.contains("junie"))
-        XCTAssertTrue(joined.contains("eleven_v3") || joined.contains("/api/speak"))
+        XCTAssertTrue(joined.contains("sends the line to api.beckify.com"))
         XCTAssertFalse(joined.contains("comedy"))
         XCTAssertFalse(joined.contains("stoner"))
     }
@@ -532,9 +532,11 @@ final class SpanishTranslatorTests: XCTestCase {
 
     func testDisclaimerMentionsSpeakAPI() {
         let d = SpanishTranslatorAPI.disclaimer.lowercased()
-        XCTAssertTrue(d.contains("/api/speak") || d.contains("neural"))
-        XCTAssertTrue(d.contains("fallback") || d.contains("avspeech") || d.contains("apple"))
-        XCTAssertTrue(d.contains("clean") && d.contains("jobsite"))
+        // What leaves the phone, what does not, and what happens offline.
+        XCTAssertTrue(d.contains("go to api.beckify.com"))
+        XCTAssertTrue(d.contains("recognized on this device"))
+        XCTAssertTrue(d.contains("apple translation"))
+        XCTAssertTrue(d.contains("not a certified interpreter"))
         XCTAssertTrue(d.contains("hey") || d.contains("attention"))
         XCTAssertFalse(d.contains("cuban"))
         XCTAssertFalse(d.contains("florida"))
@@ -542,12 +544,9 @@ final class SpanishTranslatorTests: XCTestCase {
         XCTAssertFalse(d.contains("smart-ass"))
         XCTAssertFalse(d.contains("comedy"))
         XCTAssertFalse(d.contains("stoner"))
-        XCTAssertTrue(d.contains("bodie hale"))
-        XCTAssertTrue(d.contains("tito solano"))
-        XCTAssertTrue(d.contains("junie pell"))
-        XCTAssertTrue(d.contains("pearl"))
-        XCTAssertTrue(d.contains("sloane merritt"))
-        XCTAssertTrue(d.contains("eleven_v3"))
+        for word in ["eleven_v3", "/api/", "tts", "sprite"] {
+            XCTAssertFalse(d.contains(word), word)
+        }
     }
 
 

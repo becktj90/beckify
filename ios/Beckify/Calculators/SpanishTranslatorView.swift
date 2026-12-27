@@ -121,7 +121,7 @@ struct SpanishTranslatorView: View {
             if showAdvanced {
                 advancedCard
             } else {
-                Button("API endpoint / token / test phrase") {
+                Button("Advanced") {
                     showAdvanced = true
                 }
                 .font(Theme.TypeRole.help)
@@ -1040,18 +1040,18 @@ struct SpanishTranslatorView: View {
     }
 
     private var advancedCard: some View {
-        ResultCard(title: "Beckify API", copyText: endpointHint) {
+        ResultCard(title: "Advanced") {
             Text(endpointHint)
                 .font(Theme.TypeRole.help)
                 .foregroundStyle(Theme.muted)
-            TextField("Custom HTTPS translate URL (optional)", text: $customEndpoint)
+            TextField("Your own translation server (https://…)", text: $customEndpoint)
                 .textFieldStyle(.roundedBorder)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.URL)
-            SecureField("Bearer token for custom endpoint only", text: $apiToken)
+            SecureField("Token for that server", text: $apiToken)
                 .textFieldStyle(.roundedBorder)
-            Text("Leave blank to use https://api.beckify.com/api/translate. A personal token is not sent to Beckify unless you set a custom URL. If the API fails, the app tries on-device Apple Translation on iOS 18+.")
+            Text("Most people leave these blank. The token goes only to the server you enter, never to Beckify.")
                 .font(Theme.TypeRole.help)
                 .foregroundStyle(Theme.muted)
             Button {
@@ -1075,9 +1075,9 @@ struct SpanishTranslatorView: View {
     private var endpointHint: String {
         if SpanishTranslatorAPI.translateURL(customEndpoint: customEndpoint) != nil,
            BeckifyVisionAPI.httpsBase(customEndpoint) != nil {
-            return "Custom translate URL is set."
+            return "Lines go to the server you entered."
         }
-        return "Uses https://api.beckify.com/api/translate and /api/speak when the custom URL is blank. On-device Apple Translation + Apple TTS are fallbacks."
+        return "Lines go to api.beckify.com. Apple Translation and the phone’s own voice take over if it is out of reach."
     }
 }
 

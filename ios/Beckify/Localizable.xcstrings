@@ -1152,12 +1152,12 @@
         }
       }
     },
-    "Quick sum": {
+    "Add Phasors": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suma rápida"
+            "value": "Sumar fasores"
           }
         }
       }

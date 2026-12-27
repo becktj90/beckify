@@ -118,7 +118,6 @@ struct PowerView: View {
             ResultRow(label: "Reactive", value: "\(Format.number(ac.kVAR, digits: 3)) kVAR")
             ResultRow(label: "PF", value: Format.percent(ac.powerFactor * 100))
             ResultRow(label: "θ", value: "\(Format.number(ac.phaseAngleDegrees, digits: 1)) °")
-            ResultRow(label: "Nominal supply", value: code.nominalSupply.summary, tone: Theme.muted)
         }
         .opacity(session.isStale ? 0.72 : 1)
         if ac.kVA.isFinite, ac.kVA > 0 {

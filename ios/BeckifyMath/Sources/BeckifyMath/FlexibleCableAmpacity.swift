@@ -306,7 +306,7 @@ public enum FlexibleCableAmpacity {
             warnings.append("More than three current-carrying conductors: Table 400.5(A)(3) multiplies the three-conductor value by \(formatFactor(looked.bundleFactor)).")
         }
         if input.continuousLoad {
-            warnings.append("Continuous-load 125% is a planning check in the spirit of 210.19(A). Cord overcurrent protection is 240.5 and is not calculated here.")
+            warnings.append("Continuous-load 125% is a planning check based on 210.19(A). Cord overcurrent protection is 240.5 and is not calculated here.")
         }
         warnings.append(limitStatement)
 

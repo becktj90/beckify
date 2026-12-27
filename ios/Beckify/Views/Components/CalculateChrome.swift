@@ -337,11 +337,15 @@ struct StaleResultBanner: View {
 struct ToolIdentityHeader: View {
     let toolID: ToolID
     var purpose: String? = nil
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var tool: ToolDefinition { ToolboxCatalog.tool(toolID) }
 
     var body: some View {
-        HStack(alignment: .top, spacing: Theme.Space.sm) {
+        let layout = ToolLayoutPolicy.stacksHeaderIcon(accessibilitySize: dynamicTypeSize.isAccessibilitySize)
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.sm))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: Theme.Space.sm))
+        layout {
             IconWell(toolID: toolID, size: 56)
                 .accessibilityHidden(true)
 
@@ -395,7 +399,7 @@ struct DiagramCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(title.uppercased())
+                Text(FieldLabel.caps(title))
                     .font(Theme.TypeRole.sectionLabel)
                     .tracking(0.8)
                     .foregroundStyle(Theme.muted)
@@ -447,12 +451,12 @@ struct DiagramCard<Content: View>: View {
                 VStack(alignment: .leading, spacing: Theme.Space.sm) {
                     if allowsMagnify {
                         PlotGestureSurface(inspection: .magnify, accessibilityLabel: accessibilitySummary, readout: nil) {
-                            content
+                            stackedContent
                                 .environment(\.plotFullscreenIsProvided, true)
                                 .frame(maxWidth: .infinity)
                         }
                     } else {
-                        content
+                        stackedContent
                             .environment(\.plotFullscreenIsProvided, true)
                             .frame(maxWidth: .infinity)
                     }
@@ -473,14 +477,20 @@ struct DiagramCard<Content: View>: View {
         }
     }
 
+    /// One view even when the caller passes a plot and a caption. Without the stack, every
+    /// modifier below applies to each of them and draws a separate framed box around each.
+    private var stackedContent: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) { content }
+    }
+
     @ViewBuilder
     private var diagramBody: some View {
         if allowsMagnify {
             PlotGestureSurface(inspection: .magnify, accessibilityLabel: accessibilitySummary, readout: nil) {
-                content.environment(\.plotFullscreenIsProvided, true)
+                stackedContent.environment(\.plotFullscreenIsProvided, true)
             }
         } else {
-            content.environment(\.plotFullscreenIsProvided, true)
+            stackedContent.environment(\.plotFullscreenIsProvided, true)
         }
     }
 
@@ -489,7 +499,7 @@ struct DiagramCard<Content: View>: View {
         let exportView = DiagramExportCanvas(
             title: title,
             summary: accessibilitySummary,
-            content: { content }
+            content: { stackedContent }
         )
         .frame(width: 720)
         .padding(20)

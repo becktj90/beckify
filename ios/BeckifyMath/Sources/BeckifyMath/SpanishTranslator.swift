@@ -904,7 +904,7 @@ public enum SpanishTranslatorAPI {
     }
 
     public static let disclaimer =
-        "Speech stays on this device for recognition. English → Spanish is the default. Beckify AI offers Clean or Jobsite wording via api.beckify.com. Pick who you are talking with — Bodie Hale, Tito Solano, Junie Pell, Pearl, or Sloane Merritt — and that person rewrites the line into their own wording while the meaning stays. Their 16-bit sprite stays on screen, swapping idle and talk frames while audio plays. Hey! is a short attention call on English → Spanish only. If translate is unreachable, the app falls back to on-device Apple Translation on iOS 18+ in the same direction. Translation text uploads only when the Beckify path runs. Loud playback sends the short line to api.beckify.com/api/speak with that person's voice (model eleven_v3). Apple AVSpeech is the fallback if cloud TTS fails. Copy Audio and Share Audio use that clip. Free to use. Not a certified interpreter."
+        "Speech is recognized on this device. The words you translate go to api.beckify.com, where the person you picked puts them in their own words, and the line comes back in that person's voice. If the service is out of reach, Apple Translation (iOS 18 or later) and the phone's own voice take over. Hey! is a short attention call, English → Spanish only. Not a certified interpreter."
 
     /// Auto-detect addendum for the privacy / help copy.
     public static let autoDisclaimer =

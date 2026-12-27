@@ -62,12 +62,7 @@ struct TransformerView: View {
             }
             NumberField(title: "Primary voltage", unit: "V", text: $vp, helpText: "Supply side — the winding fed from the source.", fieldID: "vp", onSubmit: calculate)
             NumberField(title: "Secondary voltage", unit: "V", text: $vs, helpText: "Load side — the winding feeding the downstream system.", fieldID: "vs", onSubmit: calculate)
-            Picker("Connection", selection: $connection) {
-                ForEach(TransformerConnection.allowed(system)) { item in
-                    Text(item.title).tag(item)
-                }
-            }
-            .pickerStyle(.menu)
+            MenuField(title: "Winding connection", selection: $connection, options: TransformerConnection.allowed(system)) { $0.title }
             NumberField(title: "Secondary resistance", unit: "Ω", text: $zR, fieldID: "zR", onSubmit: calculate)
             NumberField(title: "Secondary reactance", unit: "Ω", text: $zX, fieldID: "zX", onSubmit: calculate)
             NumberField(title: "Line conductor resistance", unit: "Ω", text: $lineR, fieldID: "lineR", onSubmit: calculate)

@@ -538,7 +538,7 @@ public enum ConductorCost {
             ),
             DesignWarning(
                 severity: .info,
-                message: "Parallel runs are offered only for 1/0 AWG and larger (310.10(G) spirit). Every conductor of a paralleled set must be the same length, size, and material.",
+                message: "Parallel runs are offered only for 1/0 AWG and larger (310.10(G)). Every conductor of a paralleled set must be the same length, size, and material.",
                 provenance: .codeRequirement
             ),
         ]

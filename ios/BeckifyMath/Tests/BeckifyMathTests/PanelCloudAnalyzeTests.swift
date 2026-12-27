@@ -121,7 +121,7 @@ final class PanelCloudAnalyzeTests: XCTestCase {
     func testHowItWorksMentionsOptionalAnalyze() {
         let copy = ToolHowItWorksCatalog.copy(forToolID: "panelDirectory")
         XCTAssertTrue(copy?.summary.localizedCaseInsensitiveContains("Analyze") == true)
-        XCTAssertTrue(copy?.bullets.contains(where: { $0.contains("/api/analyze-panel") }) == true)
+        XCTAssertTrue(copy?.bullets.contains(where: { $0.contains("Analyze sends the photo to api.beckify.com only if you tap it") }) == true)
         XCTAssertTrue(copy?.context.localizedCaseInsensitiveContains("uploads only if you tap") == true)
     }
 

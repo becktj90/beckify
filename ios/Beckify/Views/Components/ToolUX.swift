@@ -357,6 +357,8 @@ struct TryExampleButton: View {
                 .frame(maxWidth: .infinity, minHeight: Theme.touchTarget, alignment: .leading)
         }
         .buttonStyle(.bordered)
+        // The default capsule turns into a large ellipse once the title wraps.
+        .buttonBorderShape(.roundedRectangle(radius: Theme.Radius.control))
         .tint(Theme.accent)
         .accessibilityLabel("Try an example")
         .accessibilityHint(title)
@@ -658,7 +660,7 @@ struct MenuField<Value: Hashable>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title.uppercased())
+            Text(FieldLabel.caps(title))
                 .font(.caption.weight(.semibold))
                 .tracking(0.6)
                 .foregroundStyle(Theme.muted)
@@ -763,7 +765,7 @@ struct ThumbButtonRow<Content: View>: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) { content }
-            VStack(alignment: .leading, spacing: 10) { content }
+            MathFlow(spacing: 10, lineSpacing: 10) { content }
         }
     }
 }
@@ -786,9 +788,43 @@ struct CloudVisionAnalyzeChrome: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            DisclosureGroup("Optional custom HTTPS endpoint") {
+            Text("\(title) sends the photo to \(destination). Nothing is sent until you tap it.")
+                .font(Theme.TypeRole.help)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if busy {
+                HStack(spacing: 10) {
+                    ProgressView(value: progress, total: 1)
+                        .tint(Theme.accent)
+                    Text("\(Int((progress * 100).rounded()))%")
+                        .font(.caption.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(Theme.muted)
+                        .frame(minWidth: 40, alignment: .trailing)
+                }
+                .accessibilityLabel("Analyze progress \(Int((progress * 100).rounded())) percent")
+            }
+
+            if !status.isEmpty {
+                Text(status)
+                    .font(.caption)
+                    .foregroundStyle(Theme.muted)
+            }
+
+            Button(action: onAnalyze) {
+                Text(busy ? "Analyzing…" : title)
+                    .font(.headline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: Theme.touchTarget)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.accent)
+            .disabled(busy || !enabled)
+            .accessibilityIdentifier(accessibilityID)
+            .accessibilityHint("Uploads the photo for a cloud draft. Taking or choosing a photo does not upload it.")
+
+            DisclosureGroup("Advanced: use your own server") {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Leave blank to use the Beckify API (`https://api.beckify.com\(defaultPath)`). A personal token stays in this session and is sent only to a different HTTPS endpoint you enter — never to api.beckify.com, even if you paste that host. The Beckify proxy may forward the photo to OpenAI and/or Anthropic.")
+                    Text("Most people leave these blank. The token goes only to the server you enter, never to Beckify, and is forgotten when you leave.")
                         .font(.caption)
                         .foregroundStyle(Theme.muted)
                     TextField("https://your-proxy.example/ocr", text: $customEndpoint)
@@ -816,48 +852,15 @@ struct CloudVisionAnalyzeChrome: View {
                                 .stroke(Theme.border, lineWidth: 1)
                         )
                         .accessibilityLabel("Optional bearer token for the custom endpoint")
-                    Text(endpointNote)
-                        .font(.caption)
-                        .foregroundStyle(Theme.muted)
                 }
                 .padding(.top, 8)
             }
             .font(.subheadline.weight(.semibold))
-
-            HStack(spacing: 10) {
-                ProgressView(value: progress, total: 1)
-                    .tint(Theme.accent)
-                Text("\(Int((progress * 100).rounded()))%")
-                    .font(.caption.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(Theme.muted)
-                    .frame(minWidth: 40, alignment: .trailing)
-            }
-            .accessibilityLabel("Analyze progress \(Int((progress * 100).rounded())) percent")
-
-            if !status.isEmpty {
-                Text(status)
-                    .font(.caption)
-                    .foregroundStyle(Theme.muted)
-            }
-
-            Button(action: onAnalyze) {
-                Text(busy ? "Analyzing…" : title)
-                    .font(.headline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: Theme.touchTarget)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.accent)
-            .disabled(busy || !enabled)
-            .accessibilityIdentifier(accessibilityID)
-            .accessibilityHint("Uploads the photo for a cloud draft. Taking or choosing a photo does not upload it.")
         }
     }
 
-    private var endpointNote: String {
-        if BeckifyVisionAPI.httpsBase(customEndpoint) != nil {
-            return "Custom HTTPS endpoint will receive the photo when you tap \(title)."
-        }
-        return "No custom URL yet. \(title) uses https://api.beckify.com\(defaultPath)."
+    private var destination: String {
+        BeckifyVisionAPI.httpsBase(customEndpoint) != nil ? "the server you entered" : "api.beckify.com, which may pass it to OpenAI or Anthropic to read"
     }
 }
 

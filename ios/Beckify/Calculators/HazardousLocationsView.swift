@@ -9,7 +9,7 @@ struct HazardousLocationsView: View {
         case tcode = "T-code"
         case methods = "Methods"
         case wiring = "Wiring"
-        case art490 = "Art. 490"
+        case art495 = "Art. 495"
         var id: String { rawValue }
     }
 
@@ -49,7 +49,7 @@ struct HazardousLocationsView: View {
             case .methods: methods
             case .wiring:
                 CodeReferenceCardsView(heading: "Wiring methods and seals", cards: HazLocReference.wiringAndSeals)
-            case .art490:
+            case .art495:
                 CodeReferenceCardsView(heading: "Article 495 — equipment over 1000 V (not hazardous locations)", cards: HazLocReference.article495)
             }
 
@@ -145,7 +145,7 @@ struct HazardousLocationsView: View {
         ResultCard(title: "All techniques") {
             ForEach(ProtectionTechniques.all) { t in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(t.name) (\(t.marking)) · \(t.citation)")
+                    Text("\(t.titleWithMarking) · \(t.citation)")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.foreground)
                     Text(HazArea.allCases.filter { t.allowed.contains($0) }.map(\.displayName).joined(separator: ", "))
@@ -164,7 +164,7 @@ struct HazardousLocationsView: View {
     private func techniqueCard(_ area: HazArea) -> some View {
         ResultCard(title: "Allowed in \(area.displayName)") {
             ForEach(ProtectionTechniques.allowed(in: area)) { t in
-                ResultRow(label: "\(t.name) (\(t.marking))", value: t.citation)
+                ResultRow(label: t.titleWithMarking, value: t.citation)
             }
         }
     }

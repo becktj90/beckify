@@ -47,7 +47,7 @@ final class MotionSnapshotModel: ObservableObject {
             self.totalG = MotionMath.magnitudeG(x: g.x + u.x, y: g.y + u.y, z: g.z + u.z)
             self.peakUserG = max(self.peakUserG, self.userG)
             self.hasReading = true
-            self.status = "CoreMotion device motion"
+            self.status = "Phone motion sensors"
         }
     }
 

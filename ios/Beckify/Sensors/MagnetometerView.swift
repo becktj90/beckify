@@ -66,7 +66,7 @@ final class MagnetometerModel: ObservableObject {
                 self.heading = MagneticMath.headingDegrees(x: f.x, y: f.y)
             }
             self.hasReading = true
-            self.status = "CMDeviceMotion magnetic field (µT), DC only"
+            self.status = "Phone compass sensor, steady (DC) fields only"
             self.noteSweep()
         }
     }

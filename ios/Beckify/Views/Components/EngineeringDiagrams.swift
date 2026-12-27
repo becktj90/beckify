@@ -703,7 +703,6 @@ struct LoadFactorChart: View {
                             .foregroundStyle(Theme.foreground)
                     }
             }
-            .chartXAxisLabel("Case")
             .chartYAxisLabel("Demand (kW)")
             .frame(height: 160)
             .accessibilityHidden(true)
@@ -1007,9 +1006,8 @@ struct TransientResponseChart: View {
 
     var body: some View {
         DiagramCard(title: "Response curve", accessibilitySummary: summary, exportName: "transient-response") {
-            EngineerLinePlot(
+            EngineerLinePlot.overTime(
                 series: [EngineerSeries(name: unit, points: points, color: Theme.chartPrimary, fills: true)],
-                xLabel: "Time (s)",
                 yLabel: unit,
                 markers: isStale ? [] : [
                     EngineerMarker(x: currentTime, y: currentValue, label: "t", color: Theme.energized),
@@ -1038,9 +1036,9 @@ struct DiodeIVChart: View {
     var body: some View {
         DiagramCard(title: "Forward I-V curve", accessibilitySummary: summary, exportName: "diode-iv") {
             EngineerLinePlot(
-                series: [EngineerSeries(name: "I_f", points: points, color: Theme.chartPrimary, fills: false)],
-                xLabel: "V (V)",
-                yLabel: "I (mA)",
+                series: [EngineerSeries(name: "Forward current", points: points, color: Theme.chartPrimary, fills: false)],
+                xLabel: "Voltage (V)",
+                yLabel: "Current (mA)",
                 markers: [
                     EngineerMarker(
                         x: operatingVoltage,
@@ -1073,7 +1071,6 @@ struct BatteryBankChart: View {
                 BarMark(x: .value("Metric", "Usable"), y: .value("Wh", usableWattHours))
                     .foregroundStyle(Theme.chartPrimary)
             }
-            .chartXAxisLabel("Portion")
             .chartYAxisLabel("Energy (Wh)")
             .frame(height: 160)
             .accessibilityHidden(true)
@@ -1712,6 +1709,8 @@ struct EngineerMarker: Identifiable {
     var y: Double
     var label: String
     var color: Color
+    /// Puts the label under the point, so two points at one x do not print over each other.
+    var labelBelow: Bool = false
 }
 
 struct EngineerGuide: Identifiable {
@@ -1735,6 +1734,39 @@ struct EngineerLinePlot: View {
     var height: CGFloat = 200
     /// Catmull-Rom for smooth plant responses. Linear keeps relay and hysteresis corners square.
     var smooth: Bool = true
+
+    /// A plot over time, given in seconds and drawn in the unit that keeps the axis readable.
+    static func overTime(
+        series: [EngineerSeries],
+        yLabel: String,
+        markers: [EngineerMarker] = [],
+        xGuides: [EngineerGuide] = [],
+        yGuides: [EngineerGuide] = [],
+        height: CGFloat = 200
+    ) -> EngineerLinePlot {
+        let scale = PlotTimeScale.fitting(series.flatMap(\.points).map(\.x).max() ?? 0)
+        return EngineerLinePlot(
+            series: series.map { row in
+                var row = row
+                row.points = row.points.map { PlotPoint(x: $0.x * scale.perSecond, y: $0.y) }
+                return row
+            },
+            xLabel: "Time (\(scale.unit))",
+            yLabel: yLabel,
+            markers: markers.map { mark in
+                var mark = mark
+                mark.x *= scale.perSecond
+                return mark
+            },
+            xGuides: xGuides.map { guide in
+                var guide = guide
+                guide.value *= scale.perSecond
+                return guide
+            },
+            yGuides: yGuides,
+            height: height
+        )
+    }
 
     @State private var magnification: CGFloat = 1
     @State private var pinchBase: CGFloat = 1
@@ -1787,11 +1819,11 @@ struct EngineerLinePlot: View {
     private var scaledChart: some View {
         if logX {
             baseChart
-                .chartXScale(domain: visibleX, type: .log)
+                .chartXScale(domain: visibleX, range: .plotDimension(endPadding: 14), type: .log)
                 .chartYScale(domain: visibleY)
         } else {
             baseChart
-                .chartXScale(domain: visibleX)
+                .chartXScale(domain: visibleX, range: .plotDimension(endPadding: 14))
                 .chartYScale(domain: visibleY)
         }
     }
@@ -1827,7 +1859,7 @@ struct EngineerLinePlot: View {
                 PointMark(x: .value(xLabel, mark.x), y: .value(yLabel, mark.y))
                     .foregroundStyle(mark.color)
                     .symbolSize(72)
-                    .annotation(position: .top, spacing: 4) {
+                    .annotation(position: mark.labelBelow ? .bottom : .top, spacing: 4) {
                         Text(mark.label)
                             .font(.caption.weight(.bold))
                             .foregroundStyle(mark.color)
@@ -2043,12 +2075,11 @@ struct RCChargeDischargeChart: View {
 
     var body: some View {
         DiagramCard(title: "Charge / discharge", accessibilitySummary: summary, exportName: "rc-charge-discharge") {
-            EngineerLinePlot(
+            EngineerLinePlot.overTime(
                 series: [
                     EngineerSeries(name: "Charge", points: charge, color: Theme.chartPrimary, fills: true),
                     EngineerSeries(name: "Discharge", points: discharge, color: Theme.chartSecondary, fills: false),
                 ],
-                xLabel: "Time (s)",
                 yLabel: "v / V",
                 markers: [
                     EngineerMarker(
@@ -2085,9 +2116,8 @@ struct SineWaveChart: View {
 
     var body: some View {
         DiagramCard(title: "Waveform", accessibilitySummary: summary, exportName: "sine-wave") {
-            EngineerLinePlot(
+            EngineerLinePlot.overTime(
                 series: [EngineerSeries(name: "v(t)", points: points, color: Theme.chartPrimary, fills: false)],
-                xLabel: "Time (s)",
                 yLabel: "Amplitude (rel)",
                 yGuides: [
                     EngineerGuide(value: 0, label: "0", axis: .y),
@@ -2293,6 +2323,9 @@ struct ReactanceSweepChart: View {
         if let xc = mark.capacitiveOhms {
             rows.append(EngineerMarker(x: mark.hertz, y: xc, label: "XC", color: Theme.chartSecondary))
         }
+        if rows.count == 2 {
+            rows[rows[0].y < rows[1].y ? 0 : 1].labelBelow = true
+        }
         return rows
     }
 }
@@ -2313,9 +2346,8 @@ struct MonostableCapChargeChart: View {
 
     var body: some View {
         DiagramCard(title: "Capacitor charge", accessibilitySummary: summary, exportName: "555-monostable") {
-            EngineerLinePlot(
+            EngineerLinePlot.overTime(
                 series: [EngineerSeries(name: "Vc", points: points, color: Theme.chartPrimary, fills: true)],
-                xLabel: "Time (s)",
                 yLabel: "Vc (V)",
                 markers: [
                     EngineerMarker(x: pulseWidth, y: vcc * 2 / 3, label: "⅔ Vcc", color: Theme.energized),

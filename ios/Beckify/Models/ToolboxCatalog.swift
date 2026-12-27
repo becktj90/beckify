@@ -640,7 +640,7 @@ enum ToolboxCatalog {
             id: .reactance,
             kind: .calculator,
             title: "Reactance & Resonance",
-            subtitle: "X_L, X_C, series Z and angle, plus LC resonance with Q and bandwidth.",
+            subtitle: "XL, XC, series Z and angle, plus LC resonance with Q and bandwidth.",
             symbol: "waveform.path",
             synonyms: ["reactance", "impedance", "resonance", "xl", "xc", "quality factor", "bandwidth", "lc"]
         ),
@@ -712,7 +712,7 @@ enum ToolboxCatalog {
             id: .panelDirectory,
             kind: .calculator,
             title: "Panel Directory",
-            subtitle: "Local OCR default. Needs review / Conflict / Verified — no capacity from trips alone.",
+            subtitle: "Turn a photo of a panel directory into a checked circuit list. Breaker sizes alone do not show spare capacity.",
             symbol: "list.bullet.rectangle",
             synonyms: ["panel", "directory", "schedule", "circuit", "breaker", "ocr", "sticker", "legend", "demand", "capacity", "vision", "confirm", "analyze"]
         ),
@@ -772,7 +772,7 @@ enum ToolboxCatalog {
             id: .hazardousLocations,
             kind: .calculator,
             title: "Hazardous Locations",
-            subtitle: "NEC 500–506 Class/Division/Zone wizard, T-code vs autoignition, protection methods, seals, and an Art. 490 card.",
+            subtitle: "NEC 500–506 Class/Division/Zone wizard, T-code vs autoignition, protection methods, seals, and an Article 495 card.",
             symbol: "flame",
             synonyms: [
                 "hazardous", "classified", "hazloc", "class i", "division 1", "division 2", "zone 0", "zone 1", "zone 2",
@@ -952,7 +952,7 @@ enum ToolboxCatalog {
             id: .noiseSNR,
             kind: .homework,
             title: "Noise & SNR",
-            subtitle: "Johnson and optional shot noise, amp e_n / i_n, total referred noise, SNR, and a rough NF.",
+            subtitle: "Johnson and optional shot noise, amplifier noise, total referred noise, SNR, and a rough NF.",
             symbol: "waveform.path.ecg",
             synonyms: ["johnson", "thermal noise", "shot noise", "snr", "noise figure", "en", "in", "kT", "bandwidth"]
         ),
@@ -1178,7 +1178,7 @@ enum ToolboxCatalog {
         ToolDefinition(
             id: .phasorDiagram,
             kind: .homework,
-            title: "Quick sum",
+            title: "Add Phasors",
             subtitle: "2–3 phasors and their resultant. The same sum lives in Phasors & Impedance.",
             symbol: "chart.dots.scatter",
             synonyms: ["phasor diagram", "quick sum", "vector", "three phase", "balanced", "polar", "angle", "resultant"]

@@ -354,7 +354,7 @@ struct SolarDesignWizardView: View {
                 Picker("Storage mode", selection: $storageModeRaw) {
                     Text("Autonomy").tag(SolarStorageMode.autonomy.rawValue)
                     Text("Peak-shave").tag(SolarStorageMode.peakShave.rawValue)
-                    Text("Self-consumption").tag(SolarStorageMode.selfConsumption.rawValue)
+                    Text("Self-use").tag(SolarStorageMode.selfConsumption.rawValue)
                 }
                 .segmentedControlStyle()
                 .onChange(of: storageModeRaw) { _, _ in session.prepareForNewInputs() }

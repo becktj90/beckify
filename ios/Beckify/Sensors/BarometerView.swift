@@ -85,7 +85,7 @@ final class BarometerModel: ObservableObject {
                 self.kPa = pressure
                 self.available = true
                 self.permissionDenied = false
-                self.status = "CMAltimeter relative to session start"
+                self.status = "Phone barometer, measured from when you opened this"
             }
         }
     }

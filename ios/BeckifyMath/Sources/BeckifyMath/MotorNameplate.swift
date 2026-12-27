@@ -95,6 +95,8 @@ public struct MotorNameplateResult: Equatable, Sendable {
     public var suggestedConductorAmpacity: Double?
     public var lockedRotor: LockedRotorResult?
     public var formula: String
+    /// Set when the nameplate current is too far from the table current to be the same motor at this voltage.
+    public var nameplateNote: String? = nil
 }
 
 /// Nameplate → overload / SCPD / 430.22 conductor math. Structured OCR lives in
@@ -204,6 +206,7 @@ public enum MotorNameplate {
         // reviewed nameplate FLA remains the overload basis (430.32).
         let sizingAmps: Double
         let sizingBasis: String
+        var nameplateNote: String?
         if let supplied = tableFullLoadAmps {
             sizingAmps = try Positive.require(supplied, name: "Reviewed NEC table FLC")
             sizingBasis = "User-reviewed NEC table FLC (430.6(A)(1))"
@@ -216,12 +219,13 @@ public enum MotorNameplate {
                   let volts, volts.isFinite, volts > 0,
                   let column = MotorFLA.tableVoltage(forSystemVolts: volts, threePhase: phases == 3),
                   let columnVolts = Double(column), (0.95...1.06).contains(volts / columnVolts),
-                  let row = table.first(where: { abs((MotorFLA.horsepowerValue($0.horsepower) ?? .infinity) - hp) < 1e-9 }),
+                  let row = tableRow(for: hp, in: table),
                   let amps = row.amps(at: column) else {
                 throw CalcError.missing("reviewed NEC table FLC — provide HP and a supported voltage, or enter table current explicitly; do not substitute nameplate FLA")
             }
             sizingAmps = amps
             sizingBasis = "NEC Table \(phases == 3 ? "430.250" : "430.248"), \(row.horsepower) HP, \(column) V (430.6(A)(1))"
+            nameplateNote = mismatchNote(fla: i, row: row, column: column, tableAmps: amps)
         }
 
         let ol = overloadPercent(serviceFactor: serviceFactor, temperatureRiseC: temperatureRiseC)
@@ -267,7 +271,31 @@ public enum MotorNameplate {
             suggestedConductorSize: size,
             suggestedConductorAmpacity: sizeAmp,
             lockedRotor: lockedRotor(codeLetter: codeLetter, horsepower: hp, volts: volts, phases: phases),
-            formula: "OL ≤ % × nameplate FLA; SCPD ≤ Table 430.52(C)(1) % × table FLC; conductor ≥ 125% × table FLC (430.6(A)(1), 430.22)"
+            formula: "OL ≤ % × nameplate FLA; SCPD ≤ Table 430.52(C)(1) % × table FLC; conductor ≥ 125% × table FLC (430.6(A)(1), 430.22)",
+            nameplateNote: nameplateNote
         )
+    }
+
+    /// Metric plates land a little off the horsepower rows: 7.5 kW is 10.05 HP by arithmetic and a 10 HP motor.
+    private static func tableRow(for horsepower: Double, in table: [MotorFLARow]) -> MotorFLARow? {
+        func distance(_ row: MotorFLARow) -> Double {
+            guard let value = MotorFLA.horsepowerValue(row.horsepower), value > 0 else { return .infinity }
+            return abs(value - horsepower) / value
+        }
+        return table.min { distance($0) < distance($1) }.flatMap { distance($0) <= 0.02 ? $0 : nil }
+    }
+
+    /// Real motors run from about 60 % to 135 % of the table current (slow motors run high).
+    /// Past that, the usual cause is reading the other voltage on a dual-voltage plate.
+    private static func mismatchNote(fla: Double, row: MotorFLARow, column: String, tableAmps: Double) -> String? {
+        guard !(0.6...1.35).contains(fla / tableAmps) else { return nil }
+        func text(_ amps: Double) -> String { String(format: "%g", amps) }
+        var note = "\(text(fla)) A is far from the \(text(tableAmps)) A in the table for \(row.horsepower) HP at \(column) V."
+        let others = ["115", "200", "208", "230", "460", "575"].filter { $0 != column }
+        if let other = others.min(by: { abs((row.amps(at: $0) ?? .infinity) - fla) < abs((row.amps(at: $1) ?? .infinity) - fla) }),
+           let amps = row.amps(at: other), (0.8...1.15).contains(fla / amps) {
+            note += " It fits \(other) V, where the table says \(text(amps)) A."
+        }
+        return note + " Check the voltage and current on the plate before setting the overload."
     }
 }

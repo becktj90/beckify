@@ -78,13 +78,13 @@ struct ThreePhasePowerView: View {
         let stale = session.isStale
         ResultCard(title: "Line and phase", copyText: copyText) {
             ResultRow(label: "Connection", value: r.topology.title, emphasis: true)
-            ResultRow(label: "Source V_LL", value: Format.volts(r.sourceLineVolts))
-            ResultRow(label: "Source Vφ", value: Format.volts(r.sourcePhaseVolts))
-            ResultRow(label: "Source Iφ", value: Format.amps(r.sourcePhaseCurrent))
-            ResultRow(label: "Load V_LL", value: Format.volts(r.loadLineVolts), emphasis: true)
-            ResultRow(label: "Load Vφ", value: Format.volts(r.loadPhaseVolts))
-            ResultRow(label: "I_L", value: Format.amps(r.lineCurrent), emphasis: true, tone: Theme.good)
-            ResultRow(label: "Load Iφ", value: Format.amps(r.loadPhaseCurrent))
+            ResultRow(label: "Source line voltage", value: Format.volts(r.sourceLineVolts))
+            ResultRow(label: "Source phase voltage", value: Format.volts(r.sourcePhaseVolts))
+            ResultRow(label: "Source phase current", value: Format.amps(r.sourcePhaseCurrent))
+            ResultRow(label: "Load line voltage", value: Format.volts(r.loadLineVolts), emphasis: true)
+            ResultRow(label: "Load phase voltage", value: Format.volts(r.loadPhaseVolts))
+            ResultRow(label: "Line current", value: Format.amps(r.lineCurrent), emphasis: true, tone: Theme.good)
+            ResultRow(label: "Load phase current", value: Format.amps(r.loadPhaseCurrent))
             ResultRow(
                 label: "Neutral",
                 value: r.topology.neutralPresent ? "\(Format.amps(r.neutralAmps)) balanced" : "No neutral"
@@ -101,20 +101,20 @@ struct ThreePhasePowerView: View {
         .opacity(stale ? 0.72 : 1)
 
         ResultCard(title: "Complex power", copyText: copyText) {
-            ResultRow(label: "P", value: Format.watts(r.watts), emphasis: true, tone: Theme.good)
-            ResultRow(label: "Q", value: "\(Format.number(r.vars, digits: 2)) VAR", emphasis: true)
-            ResultRow(label: "|S|", value: "\(Format.number(r.voltAmps, digits: 2)) VA", emphasis: true)
+            ResultRow(label: "Real power P", value: Format.watts(r.watts), emphasis: true, tone: Theme.good)
+            ResultRow(label: "Reactive power Q", value: Format.si(r.vars, unit: "VAR"), emphasis: true)
+            ResultRow(label: "Apparent power |S|", value: Format.si(r.voltAmps, unit: "VA"), emphasis: true)
             ResultRow(label: "S", value: complexPower(r))
-            ResultRow(label: "PF", value: "\(Format.percent(r.powerFactor * 100)) \(r.lagging ? "lagging" : "leading")")
-            ResultRow(label: "θ", value: Format.degrees(r.phaseAngleDegrees))
+            ResultRow(label: "Power factor", value: "\(Format.percent(r.powerFactor * 100)) \(r.lagging ? "lagging" : "leading")")
+            ResultRow(label: "Phase angle θ", value: Format.degrees(r.phaseAngleDegrees))
             ResultRow(label: "Line loss", value: Format.watts(r.lineLossWatts))
-            ResultRow(label: "Source P", value: Format.watts(r.sourceWatts))
+            ResultRow(label: "Source power", value: Format.watts(r.sourceWatts))
         }
         .opacity(stale ? 0.72 : 1)
 
         ResultCard(title: "One phase") {
-            ResultRow(label: "Z_Y", value: ohms(r.equivalentWye))
-            ResultRow(label: "Z_line", value: ohms(r.line))
+            ResultRow(label: "Load impedance, wye", value: ohms(r.equivalentWye))
+            ResultRow(label: "Line impedance", value: ohms(r.line))
             Text(r.reading)
                 .font(Theme.TypeRole.help)
                 .foregroundStyle(Theme.foreground)
@@ -225,8 +225,8 @@ private struct ThreePhaseConnectionDiagram: View {
     private var summary: String {
         var parts = [
             "\(topology.title) connection. Source \(topology.sourceIsWye ? "wye" : "delta"), load \(topology.loadIsWye ? "wye" : "delta").",
-            topology.sourceIsWye ? "Source V_LL = √3 Vφ and I_L = Iφ." : "Source V_LL = Vφ and I_L = √3 Iφ.",
-            topology.loadIsWye ? "Load V_LL = √3 Vφ and I_L = Iφ." : "Load V_LL = Vφ and I_L = √3 Iφ.",
+            topology.sourceIsWye ? "Source line voltage is √3 × phase voltage, and the currents match." : "Source the voltages match, and line current is √3 × phase current.",
+            topology.loadIsWye ? "Load line voltage is √3 × phase voltage, and the currents match." : "Load the voltages match, and line current is √3 × phase current.",
         ]
         if let result {
             parts.append("Load line \(Format.volts(result.loadLineVolts)), line current \(Format.amps(result.lineCurrent)).")
@@ -261,8 +261,8 @@ private struct ThreePhaseConnectionDiagram: View {
     private func sideLine(source: Bool) -> String {
         let wye = source ? topology.sourceIsWye : topology.loadIsWye
         let name = source ? "Source" : "Load"
-        let ratioV = wye ? "V_LL = √3 Vφ" : "V_LL = Vφ"
-        let ratioI = wye ? "I_L = Iφ" : "I_L = √3 Iφ"
+        let ratioV = wye ? "V line = √3 × V phase" : "V line = V phase"
+        let ratioI = wye ? "I line = I phase" : "I line = √3 × I phase"
         guard let result else { return "\(name). \(ratioV). \(ratioI)." }
         let volts = source ? result.sourceLineVolts : result.loadLineVolts
         let phase = source ? result.sourcePhaseVolts : result.loadPhaseVolts
@@ -321,7 +321,7 @@ private struct ThreePhaseConnectionDiagram: View {
             let end = CGPoint(x: xe, y: y)
             arrow(context, start, end, Theme.energized, head: index == 1)
         }
-        let label = result.map { "I_L  \(Format.amps($0.lineCurrent))" } ?? "I_L"
+        let label = result.map { "Line  \(Format.amps($0.lineCurrent))" } ?? "Line"
         context.draw(
             Text(label).font(.caption2.weight(.semibold)).foregroundColor(Theme.energized),
             at: CGPoint(x: (xs + xe) / 2, y: top + height * 0.34 - 12)
@@ -365,7 +365,7 @@ private struct ThreePhaseArrowDiagram: View {
     private var summary: String {
         var line = "Line and phase arrows for \(topology.title)."
         if let result {
-            line += " Load Vφ \(Format.volts(result.loadPhaseVolts)), V_LL \(Format.volts(result.loadLineVolts)), Iφ \(Format.amps(result.loadPhaseCurrent)), I_L \(Format.amps(result.lineCurrent))."
+            line += " Load phase voltage \(Format.volts(result.loadPhaseVolts)), line voltage \(Format.volts(result.loadLineVolts)), phase current \(Format.amps(result.loadPhaseCurrent)), line current \(Format.amps(result.lineCurrent))."
         } else if topology.loadIsWye {
             line += " Wye voltage line leads phase by 30° and is √3 times longer. Currents match."
         } else {
@@ -445,7 +445,8 @@ private struct ThreePhaseArrowDiagram: View {
     ) {
         context.draw(
             Text(title).font(.caption2).foregroundColor(Theme.muted),
-            at: CGPoint(x: rect.minX + 36, y: rect.minY + 10)
+            at: CGPoint(x: rect.minX + 4, y: rect.minY + 10),
+            anchor: .leading
         )
         let left = CGRect(x: rect.minX, y: rect.minY + 8, width: rect.width * 0.5, height: rect.height - 8)
         let right = CGRect(x: rect.midX, y: rect.minY + 8, width: rect.width * 0.5, height: rect.height - 8)
@@ -460,7 +461,7 @@ private struct ThreePhaseArrowDiagram: View {
             line: vLine,
             lead: wye ? 30 : 0,
             phaseName: phaseVolts.map { "Vφ \(Format.number($0, digits: 0))" } ?? "Vφ",
-            lineName: lineVolts.map { "V_LL \(Format.number($0, digits: 0))" } ?? (wye ? "V_LL √3" : "V_LL"),
+            lineName: lineVolts.map { "V line \(Format.number($0, digits: 0))" } ?? (wye ? "V line √3" : "V line"),
             phaseColor: Theme.energized.opacity(0.85),
             lineColor: Theme.energized
         )
@@ -471,7 +472,7 @@ private struct ThreePhaseArrowDiagram: View {
             line: iLine,
             lead: wye ? 0 : -30,
             phaseName: phaseAmps.map { "Iφ \(Format.number($0, digits: 1))" } ?? "Iφ",
-            lineName: lineAmps.map { "I_L \(Format.number($0, digits: 1))" } ?? (wye ? "I_L" : "I_L √3"),
+            lineName: lineAmps.map { "I line \(Format.number($0, digits: 1))" } ?? (wye ? "I line" : "I line √3"),
             phaseColor: Theme.accent.opacity(0.85),
             lineColor: Theme.accent
         )

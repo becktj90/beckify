@@ -155,7 +155,7 @@ struct LabMathView: View {
 
 /// Left-to-right row that wraps before a child would overflow. Used for the
 /// top-level transfer line so a long H(s) stays inside the card at Dynamic Type.
-private struct MathFlow: Layout {
+struct MathFlow: Layout {
     var spacing: CGFloat
     var lineSpacing: CGFloat
 

@@ -6,7 +6,14 @@ import Foundation
 public enum ToolLayoutPolicy {
     /// Result rows put the label above the value at accessibility sizes so a long number is never
     /// squeezed beside its label and truncated mid-value.
-    public static func stacksLabelAndValue(accessibilitySize: Bool) -> Bool {
+    /// A sentence goes there at every size: beside its label it wraps into a ragged narrow column.
+    public static func stacksLabelAndValue(accessibilitySize: Bool, value: String = "") -> Bool {
+        accessibilitySize || value.count > 64
+    }
+
+    /// The tool's icon sits above its name at accessibility sizes. Beside it, the name has room for
+    /// about six letters a line on a compact phone and breaks inside words.
+    public static func stacksHeaderIcon(accessibilitySize: Bool) -> Bool {
         accessibilitySize
     }
 

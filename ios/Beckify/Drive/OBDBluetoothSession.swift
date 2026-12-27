@@ -360,8 +360,8 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
             linkDetail = "Turn Bluetooth on to scan for an adapter."
             carPlayLink = "Bluetooth off"
         case .unsupported:
-            linkTitle = "No Bluetooth LE"
-            linkDetail = "This device cannot open a BLE adapter session."
+            linkTitle = "Adapters not supported"
+            linkDetail = "This device can’t connect to a Bluetooth adapter. Speed and distance still come from GPS."
             carPlayLink = "No adapter"
         default:
             linkTitle = "Waiting for Bluetooth"

@@ -592,15 +592,15 @@ struct NoiseSNRView: View {
                 toolID: .noiseSNR,
                 symbolic: "vn = √(4kTRB)    in,shot = √(2qIB)    vn,tot = √(Σ v²)    SNR = 20 log10(Vsig / vn,tot)",
                 substituted: substituted,
-                meaning: "Johnson noise is the resistor. Shot is optional diode/bias current. Amplifier e_n and i_n are datasheet densities, assumed white across B. NF here is just 10 log10(v_tot² / v_thermal²)."
+                meaning: "Johnson noise is the resistor. Shot is optional diode/bias current. Amplifier eₙ and iₙ are datasheet densities, assumed white across B. NF here is just 10 log10(v_tot² / v_thermal²)."
             )
 
             MenuField(title: "Bandwidth meaning", selection: $bwKind, options: BandwidthKind.allCases) { $0.rawValue }
             NumberField(title: "Source resistance", unit: "Ω", text: $resistance, fieldID: "r", onSubmit: calculate)
             NumberField(title: "Temperature", unit: "K", text: $temperature, fieldID: "t", onSubmit: calculate)
             NumberField(title: bwKind == .brickWall ? "Noise bandwidth" : "3 dB bandwidth", unit: "Hz", text: $bandwidth, fieldID: "b", onSubmit: calculate)
-            NumberField(title: "Amp e_n", unit: "nV/√Hz", text: $enNV, fieldID: "en", onSubmit: calculate)
-            NumberField(title: "Amp i_n", unit: "pA/√Hz", text: $inPA, fieldID: "in", onSubmit: calculate)
+            NumberField(title: "Amplifier voltage noise eₙ", unit: "nV/√Hz", text: $enNV, fieldID: "en", onSubmit: calculate)
+            NumberField(title: "Amplifier current noise iₙ", unit: "pA/√Hz", text: $inPA, fieldID: "in", onSubmit: calculate)
             Toggle("Include shot noise", isOn: $includeShot)
                 .tint(Theme.accent)
                 .frame(minHeight: Theme.touchTarget)
@@ -634,8 +634,8 @@ struct NoiseSNRView: View {
                 ResultCard(copyText: sticky) {
                     ResultRow(label: "Noise BW", value: Format.frequency(r.noiseBandwidthHz))
                     ResultRow(label: "Johnson vn", value: AnalogFormat.rms(r.johnsonVrms))
-                    ResultRow(label: "Amp e_n · √B", value: AnalogFormat.rms(r.ampVoltageVrms))
-                    ResultRow(label: "Amp i_n R · √B", value: AnalogFormat.rms(r.ampCurrentVrms))
+                    ResultRow(label: "From amplifier voltage noise", value: AnalogFormat.rms(r.ampVoltageVrms))
+                    ResultRow(label: "From amplifier current noise", value: AnalogFormat.rms(r.ampCurrentVrms))
                     if r.shotIrms > 0 {
                         ResultRow(label: "Shot in", value: "\(Format.number(r.shotIrms * 1e12, digits: 3)) pArms")
                         ResultRow(label: "Shot through R", value: AnalogFormat.rms(r.shotVrms))
@@ -766,7 +766,7 @@ struct LinearRegulatorView: View {
                 toolID: .linearRegulator,
                 symbolic: "Vout = Vref(1 + R2/R1) + Iadj·R2    Pd = (Vin − Vout)·I    Tj = Ta + Pd·θJA",
                 substituted: substituted,
-                meaning: "An LM317-style adjustable regulator (or a generic LDO with the same divider math). Headroom below the dropout you typed will not regulate. Junction above ~125 °C is an AoE-style silicon warning, not the part’s datasheet limit."
+                meaning: "An LM317-style adjustable regulator (or a generic LDO with the same divider math). Headroom below the dropout you typed will not regulate. Junction above ~125 °C is too hot for most silicon parts. Check the part’s own limit."
             )
 
             MenuField(title: "Solve", selection: $mode, options: Mode.allCases) { $0.rawValue }
@@ -829,7 +829,7 @@ struct LinearRegulatorView: View {
                         ResultRow(label: "Headroom", value: "Below dropout — will not regulate", tone: Theme.bad)
                     }
                     if r.junctionHigh {
-                        ResultRow(label: "Thermal", value: "Tj ≥ 125 °C (AoE-style silicon warning)", tone: Theme.bad)
+                        ResultRow(label: "Thermal", value: "Tj ≥ 125 °C, too hot for most silicon parts", tone: Theme.bad)
                     }
                 }
                 .opacity(session.isStale ? 0.72 : 1)
@@ -1099,7 +1099,7 @@ struct ADCDACView: View {
             NumberField(title: "Bits n", unit: "", text: $bits, fieldID: "bits", onSubmit: calculate)
             NumberField(title: "Full-scale span", unit: "V", text: $fullScale, helpText: "Unipolar span 0…FS. Sibling to Signal Scaling — this tool does not map 4–20 mA.", fieldID: "fs", onSubmit: calculate)
             NumberField(title: "Sample rate Fs", unit: "Hz", text: $sampleRate, fieldID: "fsamp", onSubmit: calculate)
-            NumberField(title: "DAC code (optional)", unit: "", text: $dacCode, optional: true, helpText: "0 … 2ⁿ−1. V = code · LSB.", fieldID: "code", onSubmit: calculate)
+            NumberField(title: "DAC code", unit: "", text: $dacCode, optional: true, helpText: "0 … 2ⁿ−1. V = code · LSB.", fieldID: "code", onSubmit: calculate)
 
             CalculatorActionBar(
                 onCalculate: calculate,

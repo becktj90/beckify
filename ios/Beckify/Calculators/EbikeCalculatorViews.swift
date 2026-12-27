@@ -53,10 +53,6 @@ struct EbikeTorqueRPMView: View {
                 substituted: substituted,
                 meaning: "Same shaft identity as an industrial motor. Solve torque at a known RPM, or RPM at a known torque. Horsepower here is mechanical 746 W — not a controller rating."
             )
-            TryExampleButton(title: "2 kW hub at 3200 RPM") {
-                applyExample()
-                session.prepareForNewInputs()
-            }
 
             MenuField(title: "Solve for", selection: $solve, options: Solve.allCases) { $0.rawValue }
             MenuField(title: "Power unit", selection: $unit, options: PowerUnit.allCases) { $0.rawValue }
@@ -211,10 +207,6 @@ struct EbikeSprocketView: View {
                 substituted: substituted,
                 meaning: "Reduction multiplies torque and divides RPM. Efficiency is a planning derate on output torque only — chain wear, alignment, and wheel slip are not in this number. Wheel speed uses circumference from diameter."
             )
-            TryExampleButton(title: "14T / 56T, 26 in wheel") {
-                applyExample()
-                session.prepareForNewInputs()
-            }
 
             MenuField(title: "Mode", selection: $mode, options: Mode.allCases) { $0.rawValue }
             NumberField(title: "Motor RPM", unit: "rpm", text: $motorRPM, fieldID: "motorRPM", onSubmit: calculate)
@@ -456,10 +448,6 @@ struct EbikeRangeView: View {
                 meaning: "Implied speed is range divided by runtime at the stated average power — algebraically P_avg / (Wh/mi). It is not a GPS speed.",
                 referenceTool: .batteryBank
             )
-            TryExampleButton(title: "52 V 20 Ah, 28 Wh/mi, 700 W") {
-                applyExample()
-                session.prepareForNewInputs()
-            }
 
             NumberField(title: "Battery voltage", unit: "V", text: $volts, fieldID: "volts", onSubmit: calculate)
             NumberField(title: "Battery capacity", unit: "Ah", text: $ampHours, fieldID: "ampHours", onSubmit: calculate)
@@ -609,10 +597,6 @@ struct EbikePackDesignerView: View {
                 meaning: "Series adds voltage; parallel adds amp-hours and current share. Charge ceiling is S × 4.2 V for typical Li-ion — confirm the cell chemistry. This is not the Battery Bank runtime tool.",
                 referenceTool: .batteryBank
             )
-            TryExampleButton(title: mode == .plan ? "36 V, 20 A, 18650" : "52 V · 14S10P 18650") {
-                applyExample()
-                session.prepareForNewInputs()
-            }
 
             MenuField(title: "Mode", selection: $mode, options: Mode.allCases) { $0.rawValue }
 
@@ -693,10 +677,12 @@ struct EbikePackDesignerView: View {
                         ResultRow(label: "Per-cell current / C-rate", value: "\(Format.amps(r.perCellAmps))  ·  \(Format.number(r.cRate, digits: 2)) C", tone: r.loadOk ? Theme.good : Theme.bad)
                         ResultRow(label: "Pack capacity / energy", value: "\(Format.number(r.capacityAmpHours, digits: 1)) Ah  /  \(Format.number(r.energyWattHours, digits: 0)) Wh")
                         ResultRow(label: "Pack capability (cell limit)", value: Format.amps(r.packCapabilityAmps))
-                        if r.columnPitchMM > 0 {
-                            ResultRow(label: "String layout", value: "\(r.cellsPerRow) × \(r.rows)  ·  \(pattern.rawValue.lowercased()) \(Format.number(r.columnPitchMM, digits: 1)) × \(Format.number(r.rowPitchMM, digits: 1)) mm")
+                        // Rows and pitch describe the enclosure fit check. Without an enclosure they
+                        // are one long line of cells, which is not the pack drawn below.
+                        if r.columnPitchMM > 0, r.geometryImpossible || r.spaceLimited || r.enclosureHeadroomCells != nil {
+                            ResultRow(label: "Layout that fits", value: "\(r.cellsPerRow) × \(r.rows)  ·  \(pattern.rawValue.lowercased()) \(Format.number(r.columnPitchMM, digits: 1)) × \(Format.number(r.rowPitchMM, digits: 1)) mm")
                             let lengthNote = r.cellLengthMM.map { "; cell length \(Format.number($0, digits: 1)) mm" } ?? ""
-                            ResultRow(label: "Layout envelope", value: "≈ \(Format.number(r.envelopeWidthMM, digits: 0)) × \(Format.number(r.envelopeHeightMM, digits: 0)) mm\(lengthNote)")
+                            ResultRow(label: "Size of that layout", value: "≈ \(Format.number(r.envelopeWidthMM, digits: 0)) × \(Format.number(r.envelopeHeightMM, digits: 0)) mm\(lengthNote)")
                         }
                         if r.geometryImpossible {
                             ResultRow(label: "Enclosure check", value: "Too small for \(r.series) series string(s) at this diameter.", tone: Theme.bad)
@@ -895,10 +881,6 @@ struct NickelStripView: View {
                 meaning: "Cross-section times a planning current density. 5 A/mm² continuous and 10 A/mm² short-pulse are the website defaults — not a listed ampacity. Confirm the strip alloy.",
                 referenceTool: .eBikePackDesigner
             )
-            TryExampleButton(title: "8 × 0.15 mm at 5 / 10 A/mm²") {
-                applyExample()
-                session.prepareForNewInputs()
-            }
 
             ThumbButtonRow {
                 ForEach(NickelStrip.commonSizes) { size in

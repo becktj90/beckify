@@ -7,13 +7,15 @@ struct TapChangerView: View {
     @EnvironmentObject private var jobs: JobStore
     @StoredInput(.tapChanger, "measured", default: "456") private var measured
     @StoredInput(.tapChanger, "currentTap", default: "0") private var currentTap
+    @StoredInput(.tapChanger, "ratedPrimary", default: "23000") private var ratedPrimary
+    @StoredInput(.tapChanger, "ratedSecondary", default: "480") private var ratedSecondary
     @StoredInput(.tapChanger, "jobName", default: "Tap changer") private var jobName
     @State private var session = ExplicitCalculationState<TapChangerResult>()
     @State private var successTick = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let tapChoices = TapChanger.defaultTapPercents
-    private var inputFingerprint: String { "\(measured)|\(currentTap)" }
+    private var inputFingerprint: String { "\(measured)|\(currentTap)|\(ratedPrimary)|\(ratedSecondary)" }
 
     /// Snap a persisted tap string onto a tagged menu Double and rewrite storage as `%g`
     /// so values like `"0.0"` never leave the Picker in an unmatched selection state.
@@ -42,10 +44,12 @@ struct TapChangerView: View {
                 toolID: .tapChanger,
                 symbolic: "V_sec = V_pri / (N × (1 + tap/100))",
                 substituted: substituted,
-                meaning: "Default model is a 23 kV / 480 V DETC. Measured secondary and the present tap imply primary voltage; each tap is ranked by how close its expected secondary is to 480 V. Design aid — confirm nameplate taps.",
+                meaning: "The nameplate voltages set the turns ratio. Measured secondary and the present tap imply the primary voltage; each tap is ranked by how close it brings the secondary to its rating. Taps are ±2.5% and ±5%. Confirm them on the nameplate, and de-energize before moving an off-load tap.",
                 citation: "Transformer nameplate DETC / off-load tap schedule."
             )
 
+            NumberField(title: "Rated primary", unit: "V", text: $ratedPrimary, fieldID: "ratedPrimary", onSubmit: calculate)
+            NumberField(title: "Rated secondary", unit: "V", text: $ratedSecondary, fieldID: "ratedSecondary", onSubmit: calculate)
             NumberField(title: "Measured secondary", unit: "V", text: $measured, fieldID: "measured", onSubmit: calculate)
             MenuField(
                 title: "Current tap",
@@ -63,16 +67,16 @@ struct TapChangerView: View {
             CalculatorActionBar(
                 onCalculate: calculate,
                 onReset: {
-                    measured = ""
+                    measured = ""; ratedPrimary = ""; ratedSecondary = ""
                     currentTap = String(format: "%g", 0.0)
                     session.reset()
                 },
                 onExample: {
-                    measured = "456"
+                    measured = "456"; ratedPrimary = "23000"; ratedSecondary = "480"
                     currentTap = String(format: "%g", 0.0)
                     session.prepareForNewInputs()
                 },
-                exampleTitle: "456 V on 0% tap → recommend −5%"
+                exampleTitle: "23 kV / 480 V reading 456 V"
             )
 
             if let error = session.lastValidationError ?? session.error {
@@ -97,7 +101,7 @@ struct TapChangerView: View {
                     ForEach(r.positions, id: \.tapPercent) { row in
                         ResultRow(
                             label: row.label + (row.isCurrent ? " · current" : "") + (row.isRecommended ? " · best" : ""),
-                            value: "\(Format.volts(row.expectedSecondaryVolts))  (err \(Format.volts(row.errorVolts)))",
+                            value: "\(Format.volts(row.expectedSecondaryVolts))  (\(Format.volts(row.errorVolts)) off)",
                             tone: row.isRecommended ? Theme.good : Theme.foreground
                         )
                     }
@@ -108,7 +112,7 @@ struct TapChangerView: View {
                     jobs.save(SavedJob(
                         name: jobName,
                         toolID: .tapChanger,
-                        inputs: ["Vsec": measured, "tap": currentTap],
+                        inputs: ["Vsec": measured, "tap": currentTap, "rated": "\(ratedPrimary) / \(ratedSecondary) V"],
                         outputs: [
                             "recTap": r.positions.first(where: \.isRecommended)?.label ?? "",
                             "Vpri": Format.volts(r.impliedPrimaryVolts),
@@ -127,7 +131,9 @@ struct TapChangerView: View {
         session.calculate {
             try TapChanger.solve(
                 measuredSecondaryVolts: measured.parsedDouble ?? .nan,
-                currentTapPercent: menuTapPercent
+                currentTapPercent: menuTapPercent,
+                nominalPrimaryVolts: ratedPrimary.parsedDouble ?? .nan,
+                nominalSecondaryVolts: ratedSecondary.parsedDouble ?? .nan
             )
         }
         if session.displayedResult != nil, !session.isStale, !reduceMotion { successTick += 1 }
@@ -211,7 +217,7 @@ struct HarmonicsTHDView: View {
                     ResultRow(label: "Status", value: r.status, tone: Theme.muted)
                     ResultRow(label: "Harmonic RMS", value: Format.amps(r.harmonicRMS))
                     if let order = r.dominantOrder {
-                        ResultRow(label: "Dominant", value: "\(order)th · \(Format.amps(r.dominantAmps))", tone: Theme.copper)
+                        ResultRow(label: "Dominant", value: "\(EnglishOrdinal.text(order)) · \(Format.amps(r.dominantAmps))", tone: Theme.copper)
                     }
                     ResultRow(label: "Mitigation hint", value: r.mitigationHint, tone: Theme.muted)
                 }
@@ -402,7 +408,7 @@ struct UPSSizingView: View {
 
 struct MotorNameplateView: View {
     @EnvironmentObject private var jobs: JobStore
-    @StoredInput(.motorNameplate, "fla", default: "27") private var fla
+    @StoredInput(.motorNameplate, "fla", default: "12.5") private var fla
     @StoredInput(.motorNameplate, "tableFLC", default: "") private var tableFLC
     @StoredInput(.motorNameplate, "hp", default: "10") private var hp
     @StoredInput(.motorNameplate, "volts", default: "460") private var volts
@@ -461,11 +467,11 @@ struct MotorNameplateView: View {
                     session.reset()
                 },
                 onExample: {
-                    fla = "27"; tableFLC = ""; hp = "10"; volts = "460"; sf = "1.15"; rise = ""
+                    fla = "12.5"; tableFLC = ""; hp = "10"; volts = "460"; sf = "1.15"; rise = ""
                     code = "G"; phases = "3"; motorType = "sc-bde"; device = "inv"
                     session.prepareForNewInputs()
                 },
-                exampleTitle: "10 HP, 460 V, 27 A, SF 1.15, code G"
+                exampleTitle: "10 HP, 460 V, 12.5 A, SF 1.15, code G"
             )
 
             if let error = session.lastValidationError ?? session.error {
@@ -487,6 +493,12 @@ struct MotorNameplateView: View {
                 ResultCard(copyText: copyText) {
                     ResultRow(label: "Sizing table FLC", value: Format.amps(r.tableFullLoadAmps))
                     Text(r.sizingCurrentBasis).font(Theme.TypeRole.help).foregroundStyle(Theme.muted)
+                    if let note = r.nameplateNote {
+                        Label(note, systemImage: "exclamationmark.triangle.fill")
+                            .font(Theme.TypeRole.help)
+                            .foregroundStyle(Theme.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     ResultRow(label: "Overload max", value: "\(Format.number(r.overload.amps, digits: 1)) A (\(Format.number(r.overload.percent, digits: 0))%)", emphasis: true, tone: Theme.good)
                     ResultRow(label: "OL article", value: "\(r.overload.article) — \(r.overload.reason)", tone: Theme.muted)
                     ResultRow(label: "OL next higher", value: "\(Format.number(r.overloadNext.amps, digits: 1)) A (\(Format.number(r.overloadNext.percent, digits: 0))%)")
@@ -502,7 +514,7 @@ struct MotorNameplateView: View {
                             .foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    ResultRow(label: "Conductor ≥", value: "\(Format.amps(r.conductorRequiredAmps))" + (r.suggestedConductorSize.map { " → \($0) AWG/kcmil" } ?? ""))
+                    ResultRow(label: "Conductor ≥", value: "\(Format.amps(r.conductorRequiredAmps))" + (r.suggestedConductorSize.map { " → \(NECTables.wireLabel($0))" } ?? ""))
                 }
                 .opacity(session.isStale ? 0.72 : 1)
                 if let device = r.scpd.nextStandardAmps {
@@ -1050,7 +1062,7 @@ struct NECCircuitView: View {
                 citation: "NEC 210.19 / 215.2 continuous, Table 310.16, 310.15(B)(1), 310.15(C)(1), 110.14(C)(1). VD uses field K near 75 °C, not Ch.9 Table 9. Design aid."
             )
 
-            NumberField(title: "FLA (optional)", unit: "A", text: $fla, optional: true, fieldID: "fla", onSubmit: calculate)
+            NumberField(title: "FLA", unit: "A", text: $fla, optional: true, fieldID: "fla", onSubmit: calculate)
             NumberField(title: "Load", unit: "kW", text: $kw, optional: true, fieldID: "kw", onSubmit: calculate)
             NumberField(title: "Voltage", unit: "V", text: $volts, fieldID: "volts", onSubmit: calculate)
             MenuField(title: "Phases", selection: $phases, options: ["1", "3"]) { $0 == "1" ? "1-phase" : "3-phase" }
@@ -1246,7 +1258,7 @@ struct LoadWorksheetView: View {
                     lightVA = "12000"; receptVA = "5000"; contVA = "3000"; motorVA = "8000"; largestMotorVA = "5000"
                     session.prepareForNewInputs()
                 },
-                exampleTitle: "12 kVA lighting + receptacles + continuous + motor"
+                exampleTitle: "Small office with a motor"
             )
 
             if let error = session.lastValidationError ?? session.error {

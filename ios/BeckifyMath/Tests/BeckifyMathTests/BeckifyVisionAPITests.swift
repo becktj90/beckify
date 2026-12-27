@@ -91,14 +91,16 @@ final class BeckifyVisionAPITests: XCTestCase {
         XCTAssertTrue(BeckifyVisionAPI.formatVisionError(status: 429, message: nil, retryAfter: 12, task: .nameplate).contains("12 s"))
         XCTAssertTrue(BeckifyVisionAPI.formatVisionError(status: 429, message: nil, retryAfter: 12, task: .nameplate).contains("nameplate"))
         XCTAssertTrue(BeckifyVisionAPI.formatVisionError(status: 504, message: nil, task: .panel).localizedCaseInsensitiveContains("timed out"))
-        XCTAssertTrue(BeckifyVisionAPI.formatVisionError(status: 404, message: nil, task: .panel).contains("/api/analyze-panel"))
+        let missing = BeckifyVisionAPI.formatVisionError(status: 404, message: nil, task: .panel)
+        XCTAssertTrue(missing.contains("type the values in"), missing)
+        XCTAssertFalse(missing.contains("/api/"), missing)
         XCTAssertTrue(
             BeckifyVisionAPI.formatVisionError(
                 status: 405,
                 message: nil,
                 endpoint: "https://beckify.com/api/analyze-nameplate",
                 task: .nameplate
-            ).contains("GitHub Pages")
+            ).contains("cannot read photos")
         )
         XCTAssertFalse(BeckifyVisionAPI.hostIsGitHubPages("https://api.beckify.com/api/analyze-nameplate"))
         XCTAssertTrue(BeckifyVisionAPI.hostIsGitHubPages("https://www.beckify.com/"))
@@ -106,7 +108,7 @@ final class BeckifyVisionAPITests: XCTestCase {
         XCTAssertFalse(BeckifyVisionAPI.hostIsGitHubPages(nil))
         XCTAssertTrue(BeckifyVisionAPI.formatVisionError(status: 429, message: nil, retryAfter: 90, task: .panel).contains("2 min"))
         XCTAssertTrue(BeckifyVisionAPI.formatVisionError(status: 413, message: nil, task: .panel).contains("8 MB"))
-        XCTAssertFalse(BeckifyVisionAPI.formatVisionError(status: 405, message: nil, task: .panel).contains("GitHub Pages"))
+        XCTAssertFalse(BeckifyVisionAPI.formatVisionError(status: 405, message: nil, task: .panel).contains("cannot read photos"))
         XCTAssertEqual(
             BeckifyVisionAPI.formatVisionError(status: 502, message: "The vision provider could not analyze this image.", task: .panel),
             "The vision provider could not analyze this image."

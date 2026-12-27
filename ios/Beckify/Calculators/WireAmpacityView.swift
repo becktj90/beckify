@@ -351,7 +351,7 @@ struct WireAmpacityView: View {
     private func citationList(_ citations: [CodeCitation]) -> some View {
         ResultCard(title: "Code references") {
             ForEach(Array(citations.enumerated()), id: \.offset) { _, cite in
-                ResultRow(label: cite.articleOrTable, value: cite.edition.displayName, tone: Theme.muted)
+                ResultRow(label: cite.articleOrTable, value: cite.originLabel, tone: Theme.muted)
             }
         }
     }

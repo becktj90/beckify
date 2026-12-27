@@ -22,7 +22,7 @@ struct NumberField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(title.uppercased())
+                Text(FieldLabel.caps(title))
                     .font(Theme.TypeRole.fieldLabel)
                     .tracking(0.6)
                     .foregroundStyle(Theme.muted)
@@ -115,7 +115,7 @@ struct TextInputField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(title.uppercased())
+                Text(FieldLabel.caps(title))
                     .font(Theme.TypeRole.fieldLabel)
                     .tracking(0.6)
                     .foregroundStyle(Theme.muted)
@@ -174,7 +174,7 @@ struct ResultRow: View {
         // At accessibility sizes the label sits above the value so neither is squeezed or
         // truncated mid-number on a compact phone (#491). Both always wrap.
         Group {
-            if ToolLayoutPolicy.stacksLabelAndValue(accessibilitySize: dynamicTypeSize.isAccessibilitySize) {
+            if ToolLayoutPolicy.stacksLabelAndValue(accessibilitySize: dynamicTypeSize.isAccessibilitySize, value: value) {
                 VStack(alignment: .leading, spacing: 2) {
                     labelText
                     valueText
@@ -219,7 +219,7 @@ struct ResultCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(title.uppercased())
+                Text(FieldLabel.caps(title))
                     .font(.caption.weight(.semibold))
                     .tracking(0.8)
                     .foregroundStyle(Theme.muted)

@@ -103,24 +103,9 @@ struct MotorFLAView: View {
             }
 
             ResultCard(title: threePhase ? "NEC Table 430.250" : "NEC Table 430.248") {
-                ForEach(table, id: \.horsepower) { row in
-                    HStack {
-                        Text("\(row.horsepower) HP")
-                            .font(.caption.weight(.semibold))
-                            .frame(minWidth: 64, alignment: .leading)
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 10) {
-                                ForEach(voltages, id: \.self) { v in
-                                    VStack(spacing: 2) {
-                                        Text("\(v) V").font(.caption2).foregroundStyle(Theme.muted)
-                                        Text(row.amps(at: v).map { Format.number($0, digits: 1) } ?? "—")
-                                            .font(.caption.monospacedDigit())
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    .padding(.vertical, 4)
+                ViewThatFits(in: .horizontal) {
+                    fullTable
+                    ScrollView(.horizontal) { fullTable }
                 }
             }
         }
@@ -152,6 +137,30 @@ struct MotorFLAView: View {
         hp = "10"
         systemVolts = ""
         session.reset()
+    }
+
+    /// One heading row, so every horsepower fits a compact phone without repeating the voltages.
+    private var fullTable: some View {
+        Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 8) {
+            GridRow {
+                Text("HP").gridColumnAlignment(.leading)
+                ForEach(voltages, id: \.self) { Text("\($0) V") }
+            }
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(Theme.muted)
+            ForEach(table, id: \.horsepower) { row in
+                GridRow {
+                    Text(row.horsepower).font(.caption.weight(.semibold))
+                    ForEach(voltages, id: \.self) { volts in
+                        Text(row.amps(at: volts).map { Format.number($0, digits: 1) } ?? "—")
+                            .font(.caption.monospacedDigit())
+                            .accessibilityLabel("\(row.horsepower) horsepower at \(volts) volts")
+                            .accessibilityValue(row.amps(at: volts).map { "\(Format.number($0, digits: 1)) amps" } ?? "not listed")
+                    }
+                }
+            }
+        }
+        .fixedSize()
     }
 
     private func plate(for result: LookupResult) -> TableFLAPlate? {

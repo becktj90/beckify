@@ -53,7 +53,10 @@ public enum PhasorSum {
 
         let sumReal = phasors.reduce(0) { $0 + $1.real }
         let sumImaginary = phasors.reduce(0) { $0 + $1.imaginary }
-        let magnitude = (sumReal * sumReal + sumImaginary * sumImaginary).squareRoot()
+        let total = phasors.reduce(0) { $0 + $1.magnitude }
+        let raw = (sumReal * sumReal + sumImaginary * sumImaginary).squareRoot()
+        // A balanced set cancels. What the cosines leave behind (1e-14) is rounding, not a vector.
+        let magnitude = raw > total * 1e-12 ? raw : 0
         let angle = magnitude > 0 ? atan2(sumImaginary, sumReal) * 180 / .pi : 0
 
         return PhasorSumResult(phasors: phasors, resultantMagnitude: magnitude, resultantAngleDegrees: angle)

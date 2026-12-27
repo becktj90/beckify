@@ -354,7 +354,8 @@ private struct FlexibleCableAmpacityChart: View {
                 AxisMarks { _ in
                     AxisGridLine().foregroundStyle(Theme.chartGrid)
                     AxisTick()
-                    AxisValueLabel()
+                    // More than eight sizes do not fit side by side on a compact phone.
+                    AxisValueLabel(orientation: points.count > 8 ? .verticalReversed : .horizontal)
                         .font(.caption.monospacedDigit())
                 }
             }

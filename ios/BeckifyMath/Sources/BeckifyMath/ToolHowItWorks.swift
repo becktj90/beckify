@@ -59,8 +59,8 @@ public enum ToolHowItWorksCatalog {
             summary: "Balanced Y–Y, Y–Δ, Δ–Y, and Δ–Δ line and phase values, plus P, Q, and S.",
             context: "Field → Power, beside Power. 480 V class defaults. Power still does the quick kVA check.",
             bullets: [
-                "Wye: V_LL = √3 × Vφ and I_L = Iφ. Delta: I_L = √3 × Iφ and V_LL = Vφ.",
-                "P = √3 × V_LL × I_L × cos θ. |S| = √3 × V_LL × I_L. S = P + jQ.",
+                "Wye: line voltage is √3 × phase voltage, and the currents match. Delta: line current is √3 × phase current, and the voltages match.",
+                "With line values, P = √3 × V × I × cos θ and |S| = √3 × V × I. S = P + jQ.",
                 "A delta load is solved as Z ÷ 3 on one phase. Balanced neutral current is zero.",
                 "Line ohms are one conductor. The magnetizing branch and a motor model are not included.",
             ]
@@ -246,7 +246,7 @@ public enum ToolHowItWorksCatalog {
                 "iOS does not expose RSRP, RSRQ, SINR, RSSI, or dBm to third-party apps. Nothing here is invented.",
                 "Gauges are generation (from RAT) and TCP RTT milliseconds — not signal bars.",
                 "Online / Captive is the same HTTP hotspot-detect probe as Wi-Fi Path — captive vs online, not RSRP.",
-                "CTCarrier is deprecated as of iOS 16 with no public replacement; empty subscriber fields stay blank.",
+                "iOS no longer shares the carrier name with apps, so those fields can stay blank.",
             ]
         ),
         "bluetoothScan": ToolHowItWorks(
@@ -284,7 +284,7 @@ public enum ToolHowItWorksCatalog {
             context: "Compare a listening spot or a rig on this phone. Not a lab mic and not a certificate.",
             bullets: [
                 "Phone speaker demos plus mic are not a calibrated measurement mic. Relative shape and trends only. No invented dB SPL.",
-                "Pick Music, Movies, or Gaming for future score targets. Notes are intent only — scoring is not in this build.",
+                "Pick Music, Movies, or Gaming to change the listening tip. The measurements stay the same.",
                 "Capture a quiet-room baseline first. Signal above background is not SNR. Route or gain changes invalidate it.",
                 "Plots stay live from the DSP worker. Start test locks ~8 s; A/B needs matching stimulus and route.",
             ]
@@ -365,9 +365,9 @@ public enum ToolHowItWorksCatalog {
             context: "Why the phone is slow, hot, or almost full — not a charger tester or pack health %.",
             bullets: [
                 "Not Apple Battery Health (Maximum Capacity). Third-party apps cannot read that.",
-                "utsname.machine is Apple’s internal code — iPhone18,1 is iPhone 17 Pro, not “iPhone 18”. Unmapped ids stay raw.",
-                "Thermal is Apple’s throttle band, not a thermometer. Storage is FileManager volume capacity.",
-                "Simulator often reports batteryLevel −1. Unavailable rows stay blank rather than inventing a value.",
+                "Apple’s internal model code differs from the name: iPhone18,1 is iPhone 17 Pro. Models the app does not know show the code.",
+                "Thermal is Apple’s throttle band, not a thermometer. Storage can differ a little from Settings, which rounds.",
+                "A reading the phone does not share stays blank. Nothing is invented.",
             ]
         ),
         "receptacleSelector": ToolHowItWorks(
@@ -381,10 +381,10 @@ public enum ToolHowItWorksCatalog {
             ]
         ),
         "reactance": ToolHowItWorks(
-            summary: "X_L, X_C, series Z and angle, or LC resonance with Q and bandwidth.",
+            summary: "XL, XC, series Z and angle, or LC resonance with Q and bandwidth.",
             context: "Bench AC and filter ballpark from R, L, C, and f.",
             bullets: [
-                "X_L = 2πfL, X_C = 1/(2πfC). Resonance f₀ = 1/(2π√(LC)).",
+                "XL = 2πfL, XC = 1/(2πfC). Resonance f₀ = 1/(2π√(LC)).",
                 "Ideal lumped parts. Not a measured impedance or a Smith chart.",
             ]
         ),
@@ -458,7 +458,7 @@ public enum ToolHowItWorksCatalog {
             summary: "Take a picture of a panel directory. Local OCR is the default; optional Analyze after an explicit tap. Confirm rows with Needs review / Conflict / Verified.",
             context: "Directory / Nameplate / Deadfront roles. Cloud Analyze uploads only if you tap it. Confirmed rows are not measured load — no capacity from trips alone.",
             bullets: [
-                "On-device flatten, contrast, and two Vision passes when the first read is weak. Analyze POSTs to /api/analyze-panel only if you tap it.",
+                "On-device flatten, contrast, and two Vision passes when the first read is weak. Analyze sends the photo to api.beckify.com only if you tap it.",
                 "Conflicts queue instead of silent first-wins. Inferred circuit numbers and incomplete coverage stay visible.",
                 "Trip-as-conservative-connected is a labeled scenario — not measured load and not available capacity from OCR.",
                 "Worksheet handoff previews merge or replace with provenance. Design aid — not a PE stamp or code-compliance claim.",
@@ -481,7 +481,7 @@ public enum ToolHowItWorksCatalog {
             ]
         ),
         "phasorDiagram": ToolHowItWorks(
-            summary: "Quick sum of 2–3 phasors. The balanced 3-phase set is one tap away.",
+            summary: "Adds 2 or 3 phasors. The balanced 3-phase set is one tap away.",
             context: "Same sum as Phasors & Impedance. Polar in, resultant out.",
             bullets: [
                 "Ideal phasors at one frequency. Not a measured oscilloscope capture.",
@@ -562,9 +562,9 @@ public enum ToolHowItWorksCatalog {
         ),
         "isLoopVerifier": ToolHowItWorks(
             summary: "Entity Concept check: barrier Voc/Isc/Ca/La against the field device and cable.",
-            context: "IS loop paperwork — the four inequalities, not the control drawing.",
+            context: "IS loop paperwork — the Entity inequalities, not the control drawing.",
             bullets: [
-                "Pass means the four Entity inequalities hold with the numbers you typed.",
+                "Pass means the Entity inequalities hold with the numbers you typed. Power is checked only when you enter the device’s Pi.",
                 "Not a substitute for the system control drawing or a qualified-person sign-off.",
             ]
         ),
@@ -605,7 +605,7 @@ public enum ToolHowItWorksCatalog {
             summary: "Take a picture of a plate; on-device Vision fills a shared schema. Optional Analyze, then you confirm.",
             context: "Seed FLA / Analyzer / Speed after you review. Analyze uploads only if you tap it.",
             bullets: [
-                "Heuristic extract first. Confirm marks reviewed. Analyze POSTs to /api/analyze-nameplate.",
+                "Heuristic extract first. Confirm marks reviewed. Analyze sends the photo to api.beckify.com only if you tap it.",
                 "MOCP and LRA are never used as FLA. Recognition can misread a stamped plate.",
             ]
         ),
@@ -707,7 +707,7 @@ public enum ToolHowItWorksCatalog {
             ]
         ),
         "noiseSNR": ToolHowItWorks(
-            summary: "Johnson and optional shot noise, amp e_n / i_n, total referred noise, SNR, and a rough NF.",
+            summary: "Johnson and optional shot noise, amplifier noise, total referred noise, SNR, and a rough NF.",
             context: "Spot / brick-wall input-referred estimate for a bench front end.",
             bullets: [
                 "√(4kTRB) plus the terms you enable. Bandwidth is a hard brick wall.",
@@ -835,7 +835,7 @@ public enum ToolHowItWorksCatalog {
                 "English → Spanish, Spanish → English, French → English, or Auto. Quick chips and Hey! stay. Mic stays local; Auto sends a short clip to api.beckify.com, then drops it.",
                 "Tito, Lupita, and Humberto speak Spanish. Mathieu and Steve speak Montréal French; the rest speak English. Speak plays their line, not the raw text.",
                 "The dock shows the other language. Cuban, Mexican, and Venezuelan Spanish included.",
-                "Speak posts that voice to /api/speak (eleven_v3). The sprite swaps idle and talk while audio plays, then stops. Apple voice if cloud TTS fails.",
+                "Speak sends the line to api.beckify.com for that person’s voice. The Apple voice takes over if that fails.",
             ]
         ),
         "controlStrategies": ToolHowItWorks(

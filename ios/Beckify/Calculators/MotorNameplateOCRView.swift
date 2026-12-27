@@ -359,7 +359,7 @@ struct MotorNameplateOCRView: View {
                 MotorSCPDDevice(rawValue: raw)?.label ?? raw
             }
             NumberField(
-                title: "Temp rise (optional)",
+                title: "Temp rise",
                 unit: "°C",
                 text: $necRise,
                 optional: true,

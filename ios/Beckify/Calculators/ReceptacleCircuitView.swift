@@ -81,7 +81,7 @@ struct ReceptacleCircuitView: View {
                     feed = ReceptacleFeedMethod.pigtail.rawValue
                     session.prepareForNewInputs()
                 },
-                exampleTitle: "20 A office run, 12 AWG Cu, 90 ft, 1,440 VA"
+                exampleTitle: "20 A office run, 90 ft"
             )
 
             if let error = session.lastValidationError ?? session.error {
