@@ -25,6 +25,9 @@ assert.ok(run('flexibleCable', { ambient: '-10' }).ok);
 /* solenoid */
 let r = run('solenoidDesign'); assert.ok(r.ok); assert.equal(cell(r, 'Center B'), '11.7 mT'); assert.equal(cell(r, 'Inductance'), '1.97 mH');
 r = run('solenoidDesign', { gap: '1', mur: '1' }); near(parseFloat(cell(r, 'Plunger force')), 500 * 500 * 4e-7 * Math.PI * Math.PI * 1e-4 / (2 * 1e-6), 0.01);
+/* The gap takes nearly all the ampere-turns, so an iron core does not multiply the pull by its permeability. */
+assert.equal(cell(run('solenoidDesign', { gap: '1', mur: '200' }), 'Plunger force'), cell(run('solenoidDesign', { gap: '1', mur: '1' }), 'Plunger force'));
+assert.match(run('solenoidDesign', { gap: '0.1', current: '5' }).r.warning, /real force is lower/);
 for (const bad of [{ len: '0' }, { rad: '' }, { turns: '0' }, { turns: '10.5' }, { current: '-1' }, { awg: '50' }, { awg: '-5' }, { gap: '-1' }, { len: '0.1' }, { mur: '0' }]) assert.ok(!run('solenoidDesign', bad).ok, JSON.stringify(bad));
 assert.ok(run('solenoidDesign', { turns: '1', len: '5' }).ok);
 assert.ok(run('solenoidDesign', { mur: '1000', current: '50' }).r.warning.includes('saturat'));

@@ -47,6 +47,7 @@
       const r = interp(W, MULTI.map((m) => [m[0], solid ? m[2] : m[1]])); allowable = r.area; ext = r.ext; p = pct(area, allowable);
       basis = 'Table 392.22(A) ' + (solid ? 'Column 2, solid bottom' : 'Column 1, ladder or ventilated trough');
       if (cover === 'solid' && type !== 'solid') notes.push('A solid cover on ladder or trough uses the solid-bottom column as a planning treatment. Confirm with the AHJ.');
+      if (contents !== 'single') notes.push('This area rule is for conductors smaller than 4/0 AWG. Cables with 4/0 AWG and larger conductors go in one layer, and their diameters may add up to ' + (solid ? '90 % of ' : '') + 'the inside width: ' + (solid ? '392.22(A)(3)(a)' : '392.22(A)(1)(a)') + '.');
       if (contents === 'single' && !openFam) notes.push('392.22(B) single-conductor fill is for open ladder or trough. This uses the multiconductor column as a stand-in.');
     }
     let status = 'pass'; const reasons = [], raise = (s, t) => { if (s !== 'pass') reasons.push(t); if (rank[s] > rank[status]) status = s; };
