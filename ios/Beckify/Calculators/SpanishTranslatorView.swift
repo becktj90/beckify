@@ -27,6 +27,10 @@ struct SpanishTranslatorView: View {
     @State private var customEndpoint = ""
     @State private var apiToken = ""
     @State private var showAdvanced = false
+    /// Whether words may go to the online translator. Asked once, before the first one does.
+    @AppStorage(CrewTalkOnlineConsent.storageKey) private var onlineRaw = CrewTalkOnlineConsent.notAsked.rawValue
+    @State private var asksOnline = false
+    @State private var afterOnlineAnswer: (() -> Void)?
     @State private var lastTestPhrase = ""
     @State private var lastAttentionPhrase = ""
     @FocusState private var composerFocused: Bool
@@ -146,6 +150,11 @@ struct SpanishTranslatorView: View {
         .sheet(item: $clipShare) { item in
             ActivityShareSheet(items: [item.url])
                 .presentationDetents([.medium, .large])
+        }
+        .crewTalkOnlineQuestion(isPresented: $asksOnline) {
+            let next = afterOnlineAnswer
+            afterOnlineAnswer = nil
+            next?()
         }
         .onChange(of: engine.translatedAudioURL) { _, _ in
             clipNotice = nil
@@ -457,7 +466,20 @@ struct SpanishTranslatorView: View {
 
     // MARK: - Layout
 
+    /// Runs `action` once the person has said whether words may leave the phone.
+    private func onceAnswered(_ action: @escaping () -> Void) {
+        guard CrewTalkOnlineConsent.parse(onlineRaw).needsQuestion else { return action() }
+        composerFocused = false
+        afterOnlineAnswer = action
+        asksOnline = true
+    }
+
     private func translate(_ phrase: String) {
+        guard !phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return startTranslation(phrase) }
+        onceAnswered { startTranslation(phrase) }
+    }
+
+    private func startTranslation(_ phrase: String) {
         helperSwitch.reset(crew: engine.crew)
         cancelClip(clearNotice: true)
         engine.applyVoiceMode(voiceMode, invalidateInFlight: false)
@@ -819,10 +841,12 @@ struct SpanishTranslatorView: View {
         } else if !typedTrimmed.isEmpty {
             submitTypedLine()
         } else {
-            engine.applyVoiceMode(voiceMode, invalidateInFlight: false)
-            syncAutoContext()
-            engine.setDirection(direction)
-            engine.startListening(customEndpoint: customEndpoint, token: apiToken)
+            onceAnswered {
+                engine.applyVoiceMode(voiceMode, invalidateInFlight: false)
+                syncAutoContext()
+                engine.setDirection(direction)
+                engine.startListening(customEndpoint: customEndpoint, token: apiToken)
+            }
         }
     }
 
@@ -1041,6 +1065,7 @@ struct SpanishTranslatorView: View {
 
     private var advancedCard: some View {
         ResultCard(title: "Advanced") {
+            CrewTalkOnlineToggle()
             Text(endpointHint)
                 .font(Theme.TypeRole.help)
                 .foregroundStyle(Theme.muted)
@@ -1073,11 +1098,14 @@ struct SpanishTranslatorView: View {
     }
 
     private var endpointHint: String {
+        if CrewTalkOnlineConsent.parse(onlineRaw) == .declined {
+            return CrewTalkOnlineConsent.switchHelp
+        }
         if SpanishTranslatorAPI.translateURL(customEndpoint: customEndpoint) != nil,
            BeckifyVisionAPI.httpsBase(customEndpoint) != nil {
             return "Lines go to the server you entered."
         }
-        return "Lines go to api.beckify.com. Apple Translation and the phone’s own voice take over if it is out of reach."
+        return "Lines go to api.beckify.com, then to OpenAI to translate and ElevenLabs to say out loud. Apple’s translation and the phone’s own voice take over if it is out of reach."
     }
 }
 
@@ -1646,6 +1674,11 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         engineLabel = "Beckify AI…"
         lastAPIError = nil
 
+        guard BeckifyAIClient.crewTalkConsent.allowsUpload else {
+            beginOnDeviceFallback(source: source, apiError: "", turn: generation, direction: snapshotDirection)
+            return
+        }
+
         translateTask = Task { [weak self] in
             guard let self else { return }
             do {
@@ -1708,7 +1741,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
                 pendingAutoOffline = nil
             }
             if let api = lastAPIError, !api.isEmpty {
-                errorMessage = "Beckify AI unavailable — used on-device Apple Translation. (\(api))"
+                errorMessage = "Online translation isn’t available, so this is Apple’s translation. (\(api))"
             } else {
                 errorMessage = nil
             }
@@ -2193,6 +2226,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         autoTranscribeTask = Task { [weak self] in
             guard let self else { return }
             do {
+                // Without permission this throws before anything is sent, and the phone writes the words out below.
                 let text = try await Self.postTranscribe(audioBase64: audioBase64, customEndpoint: endpoint, token: token)
                 try Task.checkCancellation()
                 guard turn == self.turnID, self.phase == .finishingTranscript else { return }
@@ -2216,7 +2250,9 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
                 let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 self.phase = .failed
                 self.statusLabel = SpanishTranslatorAPI.statusTranscribeFailed
-                self.errorMessage = message + SpanishTranslatorAPI.autoTranscribeRetryHint
+                self.errorMessage = BeckifyAIClient.crewTalkConsent.allowsUpload
+                    ? message + SpanishTranslatorAPI.autoTranscribeRetryHint
+                    : "This phone couldn’t make out the words." + SpanishTranslatorAPI.autoTranscribeRetryHint
             }
         }
     }
@@ -2489,7 +2525,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         voiceNote = SpanishTranslatorAPI.statusPreparingVoice
         startPreparingTicker(turn: turn)
 
-        guard preferNeural else {
+        guard preferNeural, BeckifyAIClient.crewTalkConsent.allowsUpload else {
             speakWithAppleFallback(trimmed, turn: turn, speakGen: generation, language: appleLanguage)
             return
         }
@@ -2533,7 +2569,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
                 }
                 let detail = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 if !detail.isEmpty {
-                    self.errorMessage = "Neural TTS unavailable — Apple voice. (\(detail))"
+                    self.errorMessage = "The online voice isn’t available, so this is the phone’s own voice. (\(detail))"
                 }
                 self.speakWithAppleFallback(trimmed, turn: turn, speakGen: generation, language: appleLanguage)
             }
@@ -2581,7 +2617,7 @@ final class SpanishTranslatorEngine: NSObject, ObservableObject {
         guard player.play() else {
             activePlayerID = nil
             audioPlayer = nil
-            throw VisionHTTPError(status: 0, message: "AVAudioPlayer failed to start.")
+            throw VisionHTTPError(status: 0, message: "The audio did not start.")
         }
         // Keep a real MP3 attachment independent of the player's lifetime.
         // A unique filename also prevents an open share sheet from reading a

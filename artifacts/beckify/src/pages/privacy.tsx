@@ -38,7 +38,7 @@ export default function PrivacyPage() {
         <SectionHeader
           title="Privacy Policy"
           level="h1"
-          subtitle="Beckify for iPhone and iPad. Photos upload only when you tap Analyze."
+          subtitle="Beckify for iPhone and iPad. Photos upload only when you tap Analyze, and Crew Talk asks first."
           icon={Shield}
         />
       </FadeIn>
@@ -49,7 +49,7 @@ export default function PrivacyPage() {
             <dt className="text-[var(--muted)]">Product</dt>
             <dd>Beckify (bundle ID <code className="font-mono text-[0.9em]">com.beckify.toolbox</code>)</dd>
             <dt className="text-[var(--muted)]">Platforms</dt>
-            <dd>iPhone and iPad</dd>
+            <dd>iPhone and iPad, with CarPlay</dd>
             <dt className="text-[var(--muted)]">Developer</dt>
             <dd>Trevor Beck</dd>
             <dt className="text-[var(--muted)]">Contact</dt>
@@ -65,7 +65,7 @@ export default function PrivacyPage() {
               </a>
             </dd>
             <dt className="text-[var(--muted)]">Last updated</dt>
-            <dd>12 October 2026</dd>
+            <dd>26 December 2026</dd>
           </dl>
 
           <p className="text-base leading-relaxed text-[var(--muted)]">
@@ -77,10 +77,11 @@ export default function PrivacyPage() {
           </p>
 
           <p className="text-base leading-relaxed">
-            Apple’s App Privacy nutrition label for this app includes <strong>Photos</strong> (App
-            Functionality) when you tap <strong>Analyze</strong> in Motor Nameplate OCR or Panel Directory.
-            That upload is user-initiated, not linked to an account, and not used for tracking. Sensor
-            readings and Saved Jobs stay on the device.
+            Apple’s App Privacy label for this app lists <strong>Photos</strong> (when you tap{" "}
+            <strong>Analyze</strong>), <strong>Other User Content</strong> and <strong>Audio Data</strong> (when
+            you allow online translation in Crew Talk), and <strong>Coarse Location</strong> (weather and air
+            quality in Drive). All are for App Functionality, not linked to an account, and
+            not used for tracking. Other sensor readings, car readings, and Saved Jobs stay on the device.
           </p>
 
           <section className="space-y-3">
@@ -96,8 +97,8 @@ export default function PrivacyPage() {
               <li>No ads, store checkout, or Amazon links</li>
               <li>The app does not wrap or load beckify.com in a web view</li>
               <li>
-                The app is a toolbox of field calculators, homework calculators, and sensors. It is not a
-                website project gallery.
+                The app is a toolbox of field calculators, homework calculators, and sensors, plus a Drive tab
+                for your car and a Map tab for directions. It is not a website project gallery.
               </li>
             </ul>
             <p className="text-base leading-relaxed">
@@ -116,7 +117,7 @@ export default function PrivacyPage() {
 
           <section className="space-y-3">
             <h2 className="font-display text-xl font-bold tracking-tight">
-              Sensors and permissions (on-device only)
+              Sensors and permissions
             </h2>
             <p className="text-base leading-relaxed">
               Permissions are requested only when the related tool is used, not at launch (except iOS may show
@@ -137,25 +138,27 @@ export default function PrivacyPage() {
                 <tbody>
                   <tr>
                     <td className="border-b border-[var(--border)] p-3 align-top">Microphone</td>
-                    <td className="border-b border-[var(--border)] p-3 align-top">Noise Meter</td>
+                    <td className="border-b border-[var(--border)] p-3 align-top">Noise Meter and other sound tools; Crew Talk</td>
                     <td className="border-b border-[var(--border)] p-3 align-top">
-                      Relative dBFS from live audio. Not recorded, not uploaded, not a calibrated SLM.
+                      Sound tools show relative levels from live audio. Not recorded, not uploaded, not a
+                      calibrated sound level meter. Crew Talk turns speech into text on your device, except in
+                      Auto-detect with online translation allowed (see Crew Talk below).
                     </td>
                   </tr>
                   <tr>
                     <td className="border-b border-[var(--border)] p-3 align-top">Bluetooth</td>
-                    <td className="border-b border-[var(--border)] p-3 align-top">BLE Scanner</td>
+                    <td className="border-b border-[var(--border)] p-3 align-top">Drive and Map tabs; BLE Scanner; Stillness Anomaly Watch</td>
                     <td className="border-b border-[var(--border)] p-3 align-top">
-                      Nearby BLE advertisements (name, identifier, RSSI, advertised service UUIDs). Not
-                      uploaded.
+                      Drive reads your car through the OBD-II adapter you choose. The other tools read nearby
+                      Bluetooth devices. Not uploaded.
                     </td>
                   </tr>
                   <tr>
                     <td className="border-b border-[var(--border)] p-3 align-top">Location (When In Use)</td>
-                    <td className="border-b border-[var(--border)] p-3 align-top">Position; Wi-Fi Path (SSID / 0…1 amplitude / optional GPS coverage sketch)</td>
+                    <td className="border-b border-[var(--border)] p-3 align-top">Drive and Map tabs; Position; Ground Speed; Wi-Fi Path; Solar Design Wizard</td>
                     <td className="border-b border-[var(--border)] p-3 align-top">
-                      Coordinates, current SSID, Apple <code className="font-mono text-[0.9em]">signalStrength</code>{" "}
-                      0…1, on-device heatmap samples. Not used at launch. Not uploaded.
+                      Speed, coordinates, the current Wi-Fi network, and an on-device coverage sketch. Not used
+                      at launch. The toolbox tools do not upload it. Drive and Map send it as described below.
                     </td>
                   </tr>
                   <tr>
@@ -176,10 +179,10 @@ export default function PrivacyPage() {
                   </tr>
                   <tr>
                     <td className="p-3 align-top">Motion &amp; Fitness</td>
-                    <td className="p-3 align-top">Barometer</td>
+                    <td className="p-3 align-top">Barometer; Bubble Level and other motion tools; the Drive barometer card</td>
                     <td className="p-3 align-top">
-                      Barometric pressure and relative altitude from the phone barometer. Requested only when
-                      you open the Barometer tool. Not uploaded. Devices without a barometer show unavailable
+                      Pressure, relative altitude, tilt, heading, and acceleration. Requested only when you open
+                      one of these. Not uploaded. Devices without a barometer show unavailable
                       instead of crashing.
                     </td>
                   </tr>
@@ -187,9 +190,7 @@ export default function PrivacyPage() {
               </table>
             </div>
             <p className="text-base leading-relaxed">
-              Barometer uses the Motion &amp; Fitness permission string. Level, magnetometer, and g-force use
-              on-device motion and do not prompt for that permission. Battery and thermal state are local
-              diagnostics.
+              Battery and thermal state are local diagnostics.
             </p>
             <p className="text-base leading-relaxed">
               iOS does <strong>not</strong> give third-party apps Wi-Fi RSSI in dBm. The Wi-Fi Path tool leads
@@ -213,7 +214,47 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="font-display text-xl font-bold tracking-tight">Beckify Drive (vehicle dashboard)</h2>
+            <h2 className="font-display text-xl font-bold tracking-tight">Crew Talk (translation)</h2>
+            <p className="text-base leading-relaxed">
+              Crew Talk <strong>asks before</strong> anything leaves your phone. If you tap <strong>Allow</strong>,
+              the words you translate go to <code className="font-mono text-[0.9em]">https://api.beckify.com</code>,
+              which passes them to <strong>OpenAI</strong> to translate and <strong>ElevenLabs</strong> to say out
+              loud. In Auto-detect, a short recording of your voice goes to OpenAI to be written out. Beckify does
+              not keep the words or the recording. OpenAI and ElevenLabs handle them under their own terms.
+            </p>
+            <p className="text-base leading-relaxed">
+              If you tap <strong>Don’t Allow</strong>, Crew Talk uses Apple’s translation and the phone’s own voice
+              and sends nothing to Beckify, OpenAI, or ElevenLabs. You can change this at any time in Settings.
+              With two phones linked in Conversation, the text you say or type passes through Beckify’s server to
+              the other phone and is not saved. If you enter your own translation server in Advanced, lines go
+              there instead.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="font-display text-xl font-bold tracking-tight">Drive and Map tabs</h2>
+            <p className="text-base leading-relaxed">
+              Drive shows readings from the Bluetooth OBD-II adapter you choose and from the phone’s own sensors.
+              Car readings, trouble codes, trip summaries, and settings stay on the device. Trip summaries hold no
+              places or routes. There is no account.
+            </p>
+            <p className="text-base leading-relaxed">
+              With Location allowed, Drive sends your position, rounded to about 1 km, to{" "}
+              <a className="text-[var(--accent)] underline-offset-4 hover:underline" href="https://open-meteo.com/en/terms">
+                Open-Meteo
+              </a>{" "}
+              for air quality on every car and for weather on the Bolt EV and Bolt EUV. In poor air it also asks
+              the US National Weather Service about smoke alerts. No car readings or identifiers are sent. You can
+              turn off Air suggestions in Drive settings.
+            </p>
+            <p className="text-base leading-relaxed">
+              Map searches, your starting point, and routes go to Apple Maps, not to Beckify. Searches, places, and
+              routes are forgotten when Beckify closes.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="font-display text-xl font-bold tracking-tight">Beckify Drive (standalone app)</h2>
             <p className="text-base leading-relaxed">
               The standalone <strong>Beckify Drive</strong> app (bundle ID{" "}
               <code className="font-mono text-[0.9em]">com.beckify.drive</code>) is a separate App Store
@@ -268,7 +309,8 @@ export default function PrivacyPage() {
           <section className="space-y-3">
             <h2 className="font-display text-xl font-bold tracking-tight">Children’s privacy</h2>
             <p className="text-base leading-relaxed">
-              The app is rated 4+ and does not collect data from anyone, including children.
+              Crew Talk includes optional Jobsite language, and Clean mode removes profanity, so the App Store
+              sets the age rating. The app does not knowingly collect data from children.
             </p>
           </section>
 

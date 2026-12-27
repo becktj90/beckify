@@ -60,4 +60,10 @@ ok(
     /Anthropic/.test(privacyPage),
 );
 
+ok("page and policy describe the released app, not a branch", ![privacyMd, privacyPage].some((text) => /this branch|drive-merge-108/i.test(text)));
+ok("Crew Talk names who gets the words and that it asks first", [privacyMd, privacyPage].every((text) => /Crew Talk/.test(text) && /OpenAI/.test(text) && /ElevenLabs/.test(text) && /asks before/.test(text)));
+ok("Drive names every service its location reaches", [privacyMd, privacyPage].every((text) => /Open-Meteo/.test(text) && /National Weather Service/.test(text) && /Apple Maps|Apple MapKit/.test(text) && /about 1 km/.test(text)));
+ok("page does not say location never leaves the phone", !/heatmap samples\. Not used at launch\. Not uploaded/.test(privacyPage));
+ok("page and policy carry the same date", (privacyMd.match(/Last updated:\*\* (\d+ \w+ \d{4})/) || [])[1] === (privacyPage.match(/<dd>(\d+ \w+ \d{4})<\/dd>/) || [])[1]);
+
 process.exitCode = failures ? 1 : 0;

@@ -115,6 +115,11 @@ final class CrewTalkConversationModel: ObservableObject {
 
     // MARK: Setup
 
+    /// Online translation was not allowed, so a conversation cannot start.
+    func needsOnline() {
+        errorMessage = CrewTalkOnlineConsent.conversationNeededMessage
+    }
+
     /// Start a one-phone conversation with the seats as picked on the setup screen.
     func startLocal() {
         resetConversation()

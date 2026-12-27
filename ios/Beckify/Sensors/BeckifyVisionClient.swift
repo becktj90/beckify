@@ -9,9 +9,20 @@ struct VisionHTTPError: LocalizedError {
     var errorDescription: String? { message }
 }
 
-/// Small shared HTTPS POST helper for Beckify API text routes (translate / speak);
+/// Small shared HTTPS POST helper for Crew Talk (translate / speak / transcribe / rooms);
 /// the OCR photo client below stays separate until a later consolidation.
+/// Every request first checks that the person allowed online translation.
 enum BeckifyAIClient {
+    static var crewTalkConsent: CrewTalkOnlineConsent {
+        CrewTalkOnlineConsent.parse(UserDefaults.standard.string(forKey: CrewTalkOnlineConsent.storageKey))
+    }
+
+    private static func requireCrewTalkPermission() throws {
+        guard crewTalkConsent.allowsUpload else {
+            throw VisionHTTPError(status: 0, message: CrewTalkOnlineConsent.neededMessage)
+        }
+    }
+
     /// POST `application/json` and return the decoded object on 2xx.
     /// Throws `VisionHTTPError` with HTTP status (0 = transport) on failure.
     static func postJSON(
@@ -37,6 +48,7 @@ enum BeckifyAIClient {
         bearerToken: String = "",
         timeout: TimeInterval = 30
     ) async throws -> (data: Data, contentType: String, model: String?, voice: String?) {
+        try requireCrewTalkPermission()
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -82,6 +94,7 @@ enum BeckifyAIClient {
         bearerToken: String,
         timeout: TimeInterval
     ) async throws -> [String: Any] {
+        try requireCrewTalkPermission()
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
