@@ -222,6 +222,17 @@ public enum NECTables: Sendable {
         standardOCPD.last { Double($0) <= amps }
     }
 
+    /// Common control-circuit fuse ratings (Class CC and midget) under the smallest breakers.
+    /// 240.6(A) lists 1, 3, 6 and 10 A and allows the ratings between them.
+    public static let smallFuseRatings: [Double] = [
+        0.25, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9, 10, 12,
+    ]
+
+    /// The largest fuse or breaker that does not pass a hard limit, small control fuses included.
+    public static func largestDevice(atOrBelow amps: Double) -> Double? {
+        amps < 15 ? smallFuseRatings.last { $0 <= amps } : largestStandardOCPD(atOrBelow: amps).map(Double.init)
+    }
+
     /// Standard kVA ratings. Single-phase and three-phase units come in different sizes:
     /// 25, 37.5, 50, 100 and 167 kVA are single-phase only, 30, 45, 112.5, 150 and 225 three-phase only.
     public static func standardTransformerKVA(threePhase: Bool) -> [Double] {

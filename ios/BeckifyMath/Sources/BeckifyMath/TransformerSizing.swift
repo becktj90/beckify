@@ -4,10 +4,12 @@ public struct TransformerOCPD: Equatable, Sendable {
     public var percent: Int
     public var note: String
     public var ceilingAmps: Double
-    public var deviceAmps: Int?
+    public var deviceAmps: Double?
     public var roundsUp: Bool
 
-    public init(percent: Int, note: String, ceilingAmps: Double, deviceAmps: Int?, roundsUp: Bool) {
+    public var deviceText: String? { deviceAmps.map(FormatTrace.amps) }
+
+    public init(percent: Int, note: String, ceilingAmps: Double, deviceAmps: Double?, roundsUp: Bool) {
         self.percent = percent
         self.note = note
         self.ceilingAmps = ceilingAmps
@@ -111,16 +113,16 @@ public enum TransformerSizing {
         let p1 = primaryOnlyLimit(ip)
         let p1Ceiling = ip * Double(p1.percent) / 100
         let p1Device = p1.roundsUp
-            ? NECTables.nextStandardOCPD(p1Ceiling)
-            : NECTables.largestStandardOCPD(atOrBelow: p1Ceiling)
+            ? NECTables.nextStandardOCPD(p1Ceiling).map(Double.init)
+            : NECTables.largestDevice(atOrBelow: p1Ceiling)
 
         let p2Ceiling = ip * 2.5
-        let p2Device = NECTables.largestStandardOCPD(atOrBelow: p2Ceiling)
+        let p2Device = NECTables.largestDevice(atOrBelow: p2Ceiling)
         let s2 = secondaryLimit(`is`)
         let s2Ceiling = `is` * Double(s2.percent) / 100
         let s2Device = s2.roundsUp
-            ? NECTables.nextStandardOCPD(s2Ceiling)
-            : NECTables.largestStandardOCPD(atOrBelow: s2Ceiling)
+            ? NECTables.nextStandardOCPD(s2Ceiling).map(Double.init)
+            : NECTables.largestDevice(atOrBelow: s2Ceiling)
 
         return TransformerSizingResult(
             loadKVA: loadKVA,

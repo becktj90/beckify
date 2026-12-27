@@ -176,6 +176,127 @@ final class FirstLookTests: XCTestCase {
         XCTAssertFalse(one.isEmpty)
     }
 
+    // MARK: Control transformer fuses
+
+    /// NEC 450.3(B): 167% and the 500% control-circuit allowance (430.72(C)(4)) are hard limits. Only the
+    /// 125% band may go to the next standard size. A 10 A fuse on a 2 A primary is not protection.
+    func testControlTransformerFusesStayUnderTheirLimit() throws {
+        for (va, volts) in [(50.0, 480.0), (150, 480), (500, 480), (750, 480), (1000, 480), (1000, 240), (2000, 480), (4000, 480)] {
+            let plan = try PanelControlTransformer.plan(va: va, primaryVolts: volts, secondaryVolts: 120)
+            let device = try XCTUnwrap(plan.primaryDeviceAmps, "\(va) VA at \(volts) V")
+            XCTAssertLessThanOrEqual(device, plan.primaryCeilingAmps, "\(va) VA at \(volts) V")
+            XCTAssertGreaterThanOrEqual(device, plan.primaryFLA, "it has to carry full load: \(va) VA at \(volts) V")
+            if plan.secondaryFLA < 9 {
+                XCTAssertLessThanOrEqual(try XCTUnwrap(plan.secondaryDeviceAmps), plan.secondaryFLA * 1.67 + 1e-9)
+            }
+            XCTAssertGreaterThanOrEqual(try XCTUnwrap(plan.secondaryDeviceAmps), plan.secondaryFLA, "\(va) VA")
+        }
+        XCTAssertEqual(try PanelControlTransformer.plan(va: 500, primaryVolts: 480, secondaryVolts: 120).primaryDeviceAmps, 5)
+        XCTAssertEqual(try PanelControlTransformer.plan(va: 1000, primaryVolts: 480, secondaryVolts: 120).primaryDeviceAmps, 3)
+        // 5 kVA at 480 V is 10.4 A: 125% is 13.0 A and the next standard size, 15 A, is allowed.
+        XCTAssertEqual(try PanelControlTransformer.plan(va: 5000, primaryVolts: 480, secondaryVolts: 120).primaryDeviceAmps, 15)
+    }
+
+    /// The bands start at 2 A and at 9 A, and round transformers land exactly on them.
+    func testControlTransformerBandEdges() throws {
+        XCTAssertEqual(try PanelControlTransformer.plan(va: 480, primaryVolts: 240, secondaryVolts: 120).primaryPercent, 167)
+        XCTAssertEqual(try PanelControlTransformer.plan(va: 1080, primaryVolts: 120, secondaryVolts: 24).primaryPercent, 125)
+    }
+
+    /// A 1 kVA, 480 V unit is a stock item with a 3 A fuse, not “No standard rating fits”.
+    func testSmallTransformerHasAFuse() throws {
+        let small = try TransformerSizing.size(system: .singlePhase, load: .kVA(1), primaryVolts: 480, secondaryVolts: 120, continuous: false)
+        XCTAssertEqual(small.primaryOnly.deviceAmps, 3)
+        XCTAssertEqual(small.primaryWithSecondary.deviceAmps, 5)
+        XCTAssertEqual(small.secondaryProtection.deviceAmps, 12)
+        let large = try TransformerSizing.size(system: .threePhase, load: .kVA(75), primaryVolts: 480, secondaryVolts: 208, continuous: false)
+        XCTAssertEqual(large.primaryOnly.deviceAmps, 125)
+        XCTAssertEqual(large.primaryWithSecondary.deviceAmps, 225)
+    }
+
+    /// An electron in 1 V/m feels 1.6e-19 N, which moves it a great deal.
+    func testATinyForceIsNotNoForce() throws {
+        let still = FieldVector(x: 0, y: 0, z: 0)
+        let electron = try EMFields.lorentz(charge: -1.602e-19, electric: FieldVector(x: 1, y: 0, z: 0), velocity: still, magnetic: still)
+        XCTAssertFalse(electron.note.contains("about zero"), electron.note)
+        // A velocity selector: E and v × B cancel, which really is no force.
+        let selector = try EMFields.lorentz(charge: -1.602e-19, electric: FieldVector(x: 0, y: 1000, z: 0),
+                                            velocity: FieldVector(x: 1e5, y: 0, z: 0), magnetic: FieldVector(x: 0, y: 0, z: 0.01))
+        XCTAssertTrue(selector.note.contains("about zero"), selector.note)
+    }
+
+    // MARK: Big feeders in cable tray
+
+    private func tray(type: CableLadderTrayType = .ladder, _ cables: [CableLadderCableInput]) throws -> CableLadderResult {
+        try CableLadder.calculate(CableLadderInput(trayType: type, contents: .multiconductorMixed, widthInches: 12, depthInches: 4, cables: cables))
+    }
+
+    /// NEC 392.22(A)(1)(a): multiconductor cables 4/0 and larger go in one layer, and their diameters
+    /// may add up to the tray width. Three 3-inch feeders in a 12-inch tray are legal. By area they looked 51% over.
+    func testLargeMulticonductorCablesAreJudgedByWidth() throws {
+        let feeder = CableLadderCableInput.Sizing.overallDiameter(inches: 3, weightLbPerKft: nil)
+        let legal = try tray([CableLadderCableInput(count: 3, sizing: feeder, conductors4OughtOrLarger: true)])
+        XCTAssertNotEqual(legal.status, .fail, "\(legal.reasons)")
+        XCTAssertEqual(legal.codePercent, 75, accuracy: 1e-9)
+        XCTAssertTrue(legal.basis.contains("392.22(A)(1)(a)"), legal.basis)
+        XCTAssertEqual(try tray([CableLadderCableInput(count: 5, sizing: feeder, conductors4OughtOrLarger: true)]).status, .fail)
+        // Solid bottom: 90% of the width, 392.22(A)(3)(a).
+        let solid = try tray(type: .solidBottom, [CableLadderCableInput(count: 3, sizing: feeder, conductors4OughtOrLarger: true)])
+        XCTAssertEqual(solid.codePercent, 9 / 10.8 * 100, accuracy: 1e-9)
+    }
+
+    /// 392.22(A)(1)(c): the small ones get Table 392.22(A) Column 2, 14 − 1.2 Sd in a 12-inch tray.
+    func testMixedLargeAndSmallMulticonductorCables() throws {
+        let mixed = try tray([
+            CableLadderCableInput(count: 2, sizing: .overallDiameter(inches: 3, weightLbPerKft: nil), conductors4OughtOrLarger: true),
+            CableLadderCableInput(count: 4, sizing: .overallDiameter(inches: 1, weightLbPerKft: nil)),
+        ])
+        XCTAssertEqual(try XCTUnwrap(mixed.allowableArea), 14 - 1.2 * 6, accuracy: 1e-9)
+        XCTAssertEqual(mixed.codePercent, max(4 * .pi / 4 / 6.8, 0.5) * 100, accuracy: 1e-6)
+        XCTAssertTrue(mixed.basis.contains("392.22(A)(1)(c)"), mixed.basis)
+        // Nothing changes for cables under 4/0, and the note says where the other rule is.
+        let small = try tray([CableLadderCableInput(count: 4, sizing: .overallDiameter(inches: 1, weightLbPerKft: nil))])
+        XCTAssertEqual(small.codePercent, .pi / 14 * 100, accuracy: 1e-9)
+        XCTAssertTrue(small.notes.contains { $0.contains("4/0") }, "\(small.notes)")
+    }
+
+    // MARK: Receptacle faces
+
+    private func pins(_ code: String) throws -> [FacePin] {
+        try XCTUnwrap(ReceptacleSelector.allConfigs.first { $0.code == code }, code).face.pins
+    }
+
+    /// Someone holds the phone up to the wall. Drawn with the ground down, as most are installed.
+    func testStraightBladeFacesMatchTheReceptacle() throws {
+        // 6-50R: two vertical slots. It was drawn, and captioned, as a 6-15R.
+        XCTAssertEqual(try pins("6-50R").filter { $0.kind != .ground }.map(\.shape), [.slotVertical, .slotVertical])
+        XCTAssertEqual(try pins("6-30R").filter { $0.kind != .ground }.map(\.shape), [.slotHorizontal, .slotHorizontal])
+        // The 30 A neutrals are L-shaped so a 50 A plug cannot go in.
+        XCTAssertEqual(try pins("5-30R").first { $0.kind == .neutral }?.shape, .slotL)
+        XCTAssertEqual(try pins("5-50R").first { $0.kind == .neutral }?.shape, .slotVertical)
+        XCTAssertEqual(try pins("14-30R").first { $0.kind == .neutral }?.shape, .slotL)
+        XCTAssertEqual(try pins("14-50R").first { $0.kind == .neutral }?.shape, .slotVertical)
+        for code in ["14-20R", "14-30R", "14-50R", "14-60R"] {
+            let face = try pins(code)
+            let hots = face.filter { $0.kind == .line1 || $0.kind == .line2 }
+            XCTAssertEqual(hots.map(\.shape), [.slotVertical, .slotVertical], code)
+            let neutral = try XCTUnwrap(face.first { $0.kind == .neutral })
+            let ground = try XCTUnwrap(face.first { $0.kind == .ground })
+            XCTAssertEqual(neutral.x, 0, accuracy: 0.01, "\(code): the neutral is straight across from the ground")
+            XCTAssertGreaterThan(neutral.y, 0, code)
+            XCTAssertLessThan(ground.y, 0, code)
+        }
+        XCTAssertEqual(try pins("15-60R").filter { $0.shape == .slotVertical }.count, 1)
+        XCTAssertEqual(try pins("15-60R").filter { $0.shape == .slotHorizontal }.count, 2)
+    }
+
+    /// The words under the drawing, which VoiceOver reads, name the device on screen.
+    func testEveryStraightBladeCaptionNamesItsOwnDevice() {
+        for config in ReceptacleSelector.allConfigs where config.family == .nemaStraight {
+            XCTAssertTrue(config.face.caption.contains(config.code), "\(config.code): \(config.face.caption)")
+        }
+    }
+
     // MARK: Words only a programmer would know
 
     func testScreensDoNotNameAppleCode() throws {

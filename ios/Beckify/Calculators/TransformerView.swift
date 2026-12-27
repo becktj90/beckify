@@ -133,7 +133,7 @@ struct TransformerView: View {
                     EquipmentGroundingCard(
                         title: "Primary EGC",
                         recommendation: EquipmentGrounding.recommend(
-                            amps: Double(primary),
+                            amps: primary,
                             material: .copper,
                             context: EquipmentGroundingContext.from(system: system == .dc ? .threePhase : system),
                             ampsAreOCPDRating: true,
@@ -146,7 +146,7 @@ struct TransformerView: View {
                     EquipmentGroundingCard(
                         title: "Secondary EGC",
                         recommendation: EquipmentGrounding.recommend(
-                            amps: Double(secondary),
+                            amps: secondary,
                             material: .copper,
                             context: EquipmentGroundingContext.from(system: system == .dc ? .threePhase : system),
                             ampsAreOCPDRating: true,
@@ -201,7 +201,7 @@ struct TransformerView: View {
     }
 
     private func device(_ o: TransformerOCPD) -> String {
-        o.deviceAmps.map { "\($0) A" } ?? "No standard rating fits"
+        o.deviceText ?? "No standard rating fits"
     }
 
     private func calculate() {

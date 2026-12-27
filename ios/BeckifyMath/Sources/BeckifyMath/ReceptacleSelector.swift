@@ -218,6 +218,8 @@ public enum PinShape: String, Codable, Sendable, Hashable {
     case slotVertical
     case slotHorizontal
     case slotT
+    /// The 30 A neutral, so a 50 A plug cannot go in.
+    case slotL
     case slotSlantedLeft
     case slotSlantedRight
     case uGround
@@ -231,7 +233,7 @@ public enum PinShape: String, Codable, Sendable, Hashable {
     /// Flat blade opening. Round pins, the U-ground, and rim earth clips are not blades.
     var isFlatBlade: Bool {
         switch self {
-        case .slotVertical, .slotHorizontal, .slotT, .slotSlantedLeft, .slotSlantedRight, .slotRect:
+        case .slotVertical, .slotHorizontal, .slotT, .slotL, .slotSlantedLeft, .slotSlantedRight, .slotRect:
             return true
         case .uGround, .round, .roundLarge, .earthClip:
             return false
@@ -750,29 +752,68 @@ enum ReceptacleFaces {
         )
     }
 
-    static func nema14() -> FaceDiagram {
+    /// 5-30R and 5-50R. The 30 A neutral is L-shaped so the two do not mate.
+    static func nema5Large(amps: Int) -> FaceDiagram {
         FaceDiagram(
             kind: .nemaStraight,
             pins: [
-                FacePin(kind: .line1, label: "X", x: -0.38, y: 0.28, shape: .slotHorizontal),
-                FacePin(kind: .line2, label: "Y", x: 0.38, y: 0.28, shape: .slotHorizontal),
-                FacePin(kind: .neutral, label: "W", x: 0.28, y: -0.18, shape: .slotVertical),
-                FacePin(kind: .ground, label: "G", x: -0.12, y: -0.42, shape: .uGround),
+                FacePin(kind: .neutral, label: "W", x: -0.42, y: 0.18, shape: amps == 30 ? .slotL : .slotVertical),
+                FacePin(kind: .line1, label: "X", x: 0.42, y: 0.18, shape: .slotVertical),
+                FacePin(kind: .ground, label: "G", x: 0, y: -0.42, shape: .uGround),
             ],
-            caption: "NEMA 14-series socket view — X/Y hots, W neutral, G. Schematic, not a listing drawing."
+            caption: "NEMA 5-\(amps)R socket view — \(amps == 30 ? "L-shaped" : "straight") W (N) left, X (hot) right, G down. Schematic, not a listing drawing."
         )
     }
 
-    static func nema15() -> FaceDiagram {
-        FaceDiagram(
+    /// 6-30R has two horizontal slots. 6-50R has two vertical ones.
+    static func nema6Large(amps: Int) -> FaceDiagram {
+        let slot: PinShape = amps == 30 ? .slotHorizontal : .slotVertical
+        return FaceDiagram(
             kind: .nemaStraight,
             pins: [
-                FacePin(kind: .line1, label: "X", x: -0.38, y: 0.22, shape: .slotHorizontal),
-                FacePin(kind: .line2, label: "Y", x: 0.38, y: 0.22, shape: .slotHorizontal),
-                FacePin(kind: .line3, label: "Z", x: 0.0, y: 0.42, shape: .slotVertical),
+                FacePin(kind: .line1, label: "X", x: -0.42, y: 0.2, shape: slot),
+                FacePin(kind: .line2, label: "Y", x: 0.42, y: 0.2, shape: slot),
                 FacePin(kind: .ground, label: "G", x: 0, y: -0.42, shape: .uGround),
             ],
-            caption: "NEMA 15-series 3Ø socket view — X/Y/Z, G, no N. Schematic, not a listing drawing."
+            caption: "NEMA 6-\(amps)R socket view — two \(amps == 30 ? "horizontal" : "vertical") hots, no N, G down. Schematic, not a listing drawing."
+        )
+    }
+
+    /// Hots on the sides, neutral straight across from the ground. The neutral’s shape tells the ratings apart.
+    static func nema14(amps: Int) -> FaceDiagram {
+        let hot: PinShape = amps == 15 ? .slotHorizontal : .slotVertical
+        let neutral: PinShape
+        let words: String
+        switch amps {
+        case 30: (neutral, words) = (.slotL, "L-shaped")
+        case 50: (neutral, words) = (.slotVertical, "straight vertical")
+        default: (neutral, words) = (.slotHorizontal, "horizontal")
+        }
+        return FaceDiagram(
+            kind: .nemaStraight,
+            pins: [
+                FacePin(kind: .line1, label: "X", x: -0.58, y: 0.05, shape: hot),
+                FacePin(kind: .line2, label: "Y", x: 0.58, y: 0.05, shape: hot),
+                FacePin(kind: .neutral, label: "W", x: 0, y: 0.52, shape: neutral),
+                FacePin(kind: .ground, label: "G", x: 0, y: -0.55, shape: .uGround),
+            ],
+            caption: "NEMA 14-\(amps)R socket view — X/Y hots on the sides, \(words) W (N) opposite G. Often mounted with G up. Schematic, not a listing drawing."
+        )
+    }
+
+    /// Three hots around the ground. Which side slot stands up is what keys the ratings.
+    static func nema15(amps: Int) -> FaceDiagram {
+        let left: PinShape = amps == 50 ? .slotVertical : .slotHorizontal
+        let right: PinShape = amps == 30 || amps == 50 ? .slotHorizontal : .slotVertical
+        return FaceDiagram(
+            kind: .nemaStraight,
+            pins: [
+                FacePin(kind: .line1, label: "X", x: -0.55, y: 0.05, shape: left),
+                FacePin(kind: .line2, label: "Y", x: 0.55, y: 0.05, shape: right),
+                FacePin(kind: .line3, label: "Z", x: 0, y: 0.52, shape: .slotHorizontal),
+                FacePin(kind: .ground, label: "G", x: 0, y: -0.55, shape: .uGround),
+            ],
+            caption: "NEMA 15-\(amps)R 3Ø socket view — three hots, G, no N. For phase rotation, read X, Y, and Z on the terminals, not here. Schematic, not a listing drawing."
         )
     }
 
@@ -1059,8 +1100,8 @@ extension ReceptacleSelector {
                 CatalogPartNumber(maker: "Leviton", partNumber: "5362-IG", note: "isolated ground", sourceURL: levitonLock),
             ]
         )
-        add5(30, face: ReceptacleFaces.nema5_15(), catalog: [])
-        add5(50, face: ReceptacleFaces.nema5_15(), catalog: [])
+        add5(30, face: ReceptacleFaces.nema5Large(amps: 30), catalog: [])
+        add5(50, face: ReceptacleFaces.nema5Large(amps: 50), catalog: [])
 
         func add6(_ amps: Double, face: FaceDiagram, catalog: [CatalogPartNumber]) {
             rows.append(nema(
@@ -1079,8 +1120,8 @@ extension ReceptacleSelector {
                 CatalogPartNumber(maker: "Hubbell", partNumber: "HBL5462", note: "duplex", sourceURL: hubbell5462),
             ]
         )
-        add6(30, face: ReceptacleFaces.nema6_15(), catalog: [])
-        add6(50, face: ReceptacleFaces.nema6_15(), catalog: [])
+        add6(30, face: ReceptacleFaces.nema6Large(amps: 30), catalog: [])
+        add6(50, face: ReceptacleFaces.nema6Large(amps: 50), catalog: [])
 
         for a in [15.0, 20, 30, 50, 60] {
             var parts: [CatalogPartNumber] = []
@@ -1092,7 +1133,7 @@ extension ReceptacleSelector {
                 family: .nemaStraight,
                 lo: 220, hi: 250, label: "125/250 V",
                 phase: .singlePhase3Wire, poles: 3, wires: 4, hasN: true,
-                amps: a, face: ReceptacleFaces.nema14(), catalog: parts, gfci: false
+                amps: a, face: ReceptacleFaces.nema14(amps: int(a)), catalog: parts, gfci: false
             ))
         }
         for a in [15.0, 20, 30, 50, 60] {
@@ -1101,7 +1142,7 @@ extension ReceptacleSelector {
                 family: .nemaStraight,
                 lo: 208, hi: 250, label: "250 V 3Ø",
                 phase: .threePhase, poles: 3, wires: 4, hasN: false,
-                amps: a, face: ReceptacleFaces.nema15(), catalog: [], gfci: false
+                amps: a, face: ReceptacleFaces.nema15(amps: int(a)), catalog: [], gfci: false
             ))
         }
         return rows
