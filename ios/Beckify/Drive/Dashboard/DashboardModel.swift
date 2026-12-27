@@ -384,7 +384,8 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
     var batteryReport: BatteryReport? {
         BatteryReport(
             log: capacityLog,
-            vehicle: session == nil ? profile.title : VehicleSelectionStore.shared.selection?.displayName ?? profile.title,
+            // The car being driven: the list can still hold another one.
+            vehicle: carName ?? profile.title,
             // Published, not typed: a typed size may already allow for wear.
             publishedKWh: vehicleDefaults?.usableKWh ?? DrivePlanning.defaults(for: profile)?.usableKWh,
             nominalVolts: (spec ?? .bolt).nominalPackVolts
