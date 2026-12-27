@@ -542,6 +542,16 @@
         }
       }
     },
+    "For better street names, download an Enhanced or Premium English voice, such as Evan or Nathan: in iOS Settings, open Accessibility, then Read & Speak (Spoken Content before iOS 26), then Voices. Beckify uses it automatically.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para oír mejor los nombres de las calles, descarga una voz en inglés mejorada o prémium, como Evan o Nathan: en Ajustes de iOS, abre Accesibilidad, luego Leer y hablar (Contenido leído antes de iOS 26) y luego Voces. Beckify la usa automáticamente."
+          }
+        }
+      }
+    },
     "Frequency / LC": {
       "localizations": {
         "es": {

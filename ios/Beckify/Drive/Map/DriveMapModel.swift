@@ -613,6 +613,10 @@ final class DriveMapModel: ObservableObject {
         model.fixtureRouteLines = [MapRouteLine(id: 0, polyline: MKPolyline(coordinates: &coordinates, count: coordinates.count), isSelected: true)]
         model.fixtureDestination = coordinates.last
         model.destinationName = "Melbourne Beach"
+        if UserDefaults.standard.bool(forKey: "BeckifyStreetNameTest") {
+            Task { await model.voice.renderStreetNameTest() }
+            return model
+        }
         if UserDefaults.standard.bool(forKey: "BeckifyDriveVoiceScript") {
             model.runVoiceScript(start: start)
             return model
