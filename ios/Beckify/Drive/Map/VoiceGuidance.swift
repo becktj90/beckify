@@ -28,6 +28,10 @@ enum NavVoiceLibrary {
 final class SystemGuidanceVoice {
     static let shared = SystemGuidanceVoice()
 
+    /// Only American English gets a chosen voice. Elsewhere iOS picks one
+    /// with the driver's own accent, so advice to download these would mislead.
+    static var isUsed: Bool { Locale.preferredLanguages.first?.hasPrefix("en-US") == true }
+
     private var chosen: NavSystemVoice??
     private var observer: NSObjectProtocol?
 
@@ -195,7 +199,7 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
         // abbreviations are for English.
         let language = Locale.preferredLanguages.first ?? ""
         let utterance = AVSpeechUtterance(string: language.hasPrefix("en") ? SpokenRoad.text(text) : text)
-        if language.hasPrefix("en-US"), let voice = SystemGuidanceVoice.shared.voice { utterance.voice = voice }
+        if SystemGuidanceVoice.isUsed, let voice = SystemGuidanceVoice.shared.voice { utterance.voice = voice }
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
         return utterance
     }

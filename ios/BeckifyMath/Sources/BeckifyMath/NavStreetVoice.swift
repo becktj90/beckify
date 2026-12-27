@@ -74,10 +74,13 @@ public enum SpokenRoad {
         let next = endsClause || index + 1 >= words.count ? nil : words[index + 1]
         /// Another word of the same name follows, not its end or "toward".
         let nameGoesOn = next.map { $0.first?.isUppercase == true && directions[$0] == nil } ?? false
-        let nameHasBegun = index > 0 && !["onto", "on", "toward", "towards", "to", "at"].contains(words[index - 1].lowercased())
+        let leads = ["onto", "on", "toward", "towards", "to", "at"]
+        let nameHasBegun = index > 0 && !leads.contains(words[index - 1].lowercased())
+        /// The word before this one is the first of the name.
+        let isSecondWord = index == 1 || (index > 1 && leads.contains(words[index - 2].lowercased()))
         if let direction = directions[word] {
             // "Avenue E" and "E St" are lettered streets.
-            if nameHasBegun, ["avenue", "ave", "street", "st"].contains(words[index - 1].lowercased()), index == 1 { return nil }
+            if nameHasBegun, ["avenue", "ave", "street", "st"].contains(words[index - 1].lowercased()), isSecondWord { return nil }
             if let next, !nameHasBegun, kinds[next] != nil, index + 2 >= words.count || !(words[index + 2].first?.isUppercase ?? false) { return nil }
             return direction
         }

@@ -51,6 +51,10 @@ final class NavStreetVoiceTests: XCTestCase {
             "42nd St N": "42nd Street North",
             "Turn left onto S Patrick Dr": "Turn left onto South Patrick Drive",
             "Main St, then keep right": "Main Street, then keep right",
+            "Turn right onto Avenue E": "Turn right onto Avenue E",
+            "Turn right onto Ave E toward Main St": "Turn right onto Avenue E toward Main Street",
+            "Turn left onto E St": "Turn left onto E Street",
+            "Turn left onto 42nd St N": "Turn left onto 42nd Street North",
         ] {
             XCTAssertEqual(SpokenRoad.text(written), spoken, written)
         }
