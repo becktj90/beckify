@@ -311,6 +311,8 @@ extension NavGeometry {
 
 /// What a spoken prompt is for, which decides how it treats the one being read.
 public enum NavVoicePriority: Int, Equatable, Sendable {
+    /// The co-driver passing the time. Any prompt cuts it off.
+    case chatter
     /// "In 500 feet, …"
     case advance
     /// Departure and arrival.
@@ -323,7 +325,8 @@ public enum NavVoicePriority: Int, Equatable, Sendable {
     /// a newer advance notice replaces an older one, but an advance notice
     /// must never cut off the turn the driver is making.
     public func interrupts(_ speaking: NavVoicePriority) -> Bool {
-        self == .urgent || (self == .advance && speaking == .advance)
+        guard self != .chatter else { return false }
+        return self == .urgent || speaking == .chatter || (self == .advance && speaking == .advance)
     }
 }
 
@@ -430,6 +433,28 @@ public struct NavigationEngine: Equatable, Sendable {
     public var distanceToNextManeuverMeters: Double? {
         guard let next = nextStepIndex, stepStarts.indices.contains(next) else { return nil }
         return max(0, stepStarts[next] - distanceAlongMeters)
+    }
+
+    /// How far until `update` next has something to say, so nothing else is
+    /// started that would run into it. Nil once arrived.
+    public var distanceToNextPromptMeters: Double? {
+        guard phase != .arrived else { return nil }
+        let arrival = max(0, distanceRemainingMeters - Self.arrivalRadiusMeters)
+        guard let next = nextStepIndex, let distance = distanceToNextManeuverMeters else { return arrival }
+        if next > lastManeuverNow {
+            let band = Self.announceBandsMeters.last { $0 < distance && !announced.contains("\(next)-\($0)") }
+            return min(arrival, max(0, distance - (band ?? Self.maneuverLeadMeters)))
+        }
+        // This turn has been called, so the one after it is next.
+        guard stepStarts.indices.contains(next + 1) else { return arrival }
+        let leg = stepStarts[next + 1] - stepStarts[next]
+        return min(arrival, distance + max(0, leg - (Self.announceBandsMeters.last ?? 0)))
+    }
+
+    /// Coming up to a turn, or still in it.
+    public var isNearManeuver: Bool {
+        if let distance = distanceToNextManeuverMeters, distance <= 150 { return true }
+        return currentStepIndex > 0 && distanceAlongMeters - stepStarts[currentStepIndex] < 60
     }
 
     /// All steps with the distance remaining to each maneuver point, for the

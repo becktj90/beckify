@@ -710,6 +710,15 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
         )
     }
 
+    /// A reading from the car now, or nil once it is stale.
+    func liveReading(_ reading: OBDReading) -> Double? { liveValue(reading) }
+
+    /// Power out of the pack now, kW. Below zero is charging it.
+    var livePackKW: Double? {
+        guard layout == .ev, let spec = profile.spec, let amps = liveValue(.hvCurrentAmps) else { return nil }
+        return DriveEstimates.packPowerKW(amps: amps, volts: spec.nominalPackVolts)
+    }
+
     private func liveValue(_ reading: OBDReading) -> Double? {
         let current = value(reading)
         return current.freshness == .live ? current.value : nil

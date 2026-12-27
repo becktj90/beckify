@@ -90,6 +90,8 @@ final class DriveMapModel: ObservableObject {
     private var rerouteTask: Task<Void, Never>?
     private var rerouteRetryAt: Date?
     private let voice = VoiceGuidance()
+    /// Keeps the driver company between directions, for one guided trip.
+    private var coDriver: CoDriverSession?
 
     /// Display units, mirrored from the dashboard preferences by the view
     /// so spoken distances match the banner.
@@ -176,6 +178,9 @@ final class DriveMapModel: ObservableObject {
             rerouteRetryAt = nil
             startReroute()
         }
+        if phase == .guiding, voiceEnabled, let dashboard {
+            coDriver?.tick(engine: activeEngine, isRerouting: isRerouting, check: tripCheck, dashboard: dashboard, units: units)
+        }
     }
 
     // MARK: Guidance
@@ -186,6 +191,7 @@ final class DriveMapModel: ObservableObject {
         let insight = routeInsights.first { $0.id == route.id }
         guidingForEfficiency = insight.map { $0.isMostEfficient && !$0.isFastest } ?? false
         engine = NavigationEngine(route: route.plan)
+        coDriver = CoDriverSession(voice: voice)
         phase = .guiding
         followsUser = true
         announceDeparture()
@@ -198,6 +204,7 @@ final class DriveMapModel: ObservableObject {
 
     func endGuidance() {
         engine = nil
+        coDriver = nil
         guidedRoute = nil
         isRerouting = false
         rerouteRetryAt = nil
@@ -229,11 +236,15 @@ final class DriveMapModel: ObservableObject {
             let instruction = plan.steps[stepIndex].instructions
             speak(instruction, priority: .urgent, as: .maneuver(instruction: instruction, distance: nil))
         case .offRoute:
-            speak("Re-routing", priority: .urgent, as: .offRoute)
+            coDriver?.rerouted(from: engine)
+            speak("Re-routing", priority: .urgent, as: (coDriver?.reroutes ?? 0) > 2 ? .offRouteAgain : .offRoute)
             startReroute()
         case .arrived:
             speak(destinationName.map { "You've arrived at \($0)." } ?? "You've arrived.", priority: .notice,
-                  as: .arrival(instruction: plan.steps.last?.instructions))
+                  as: .arrival(
+                    instruction: plan.steps.last?.instructions,
+                    signOff: coDriver?.signOff(destination: destinationName, score: dashboard?.insights.skill.rideScore) ?? "arrival"
+                  ))
         }
     }
 
@@ -274,6 +285,7 @@ final class DriveMapModel: ObservableObject {
 
     private func speak(_ text: String, priority: NavVoicePriority, as announcement: NavAnnouncement) {
         guard voiceEnabled else { return }
+        coDriver?.promptSpoken()
         voice.speak(text, priority: priority, as: announcement)
     }
 

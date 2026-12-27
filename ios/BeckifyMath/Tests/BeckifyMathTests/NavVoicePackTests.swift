@@ -109,6 +109,33 @@ final class NavVoicePackTests: XCTestCase {
         XCTAssertEqual(said(.arrival(instruction: nil), noLines), ["you-have-arrived"])
     }
 
+    func testArrivalTakesASignOffThatFitsTheTrip() throws {
+        var pack = try ray()
+        pack.lines["arrival"] = [.init(file: "there", text: "There you are.")]
+        pack.lines["arrivalHome"] = [.init(file: "home-1", text: "Home."), .init(file: "home-2", text: "Home safe.")]
+        let home = NavAnnouncement.arrival(instruction: nil, signOff: "arrivalHome")
+        XCTAssertEqual(said(home, pack), ["you-have-arrived", "home-1"])
+        XCTAssertEqual(said(home, pack, variation: 1), ["you-have-arrived", "home-2"])
+        XCTAssertEqual(NavVoicePlanner.lineKey(for: home, pack: pack), "arrivalHome")
+        // A pack without that line still signs off.
+        pack.lines["arrivalHome"] = nil
+        XCTAssertEqual(said(home, pack), ["you-have-arrived", "there"])
+        XCTAssertEqual(NavVoicePlanner.lineKey(for: home, pack: pack), "arrival")
+    }
+
+    func testRepeatedReroutesHaveTheirOwnLines() throws {
+        var pack = try ray()
+        pack.lines["offRoute"] = [.init(file: "missed", text: "Missed it.")]
+        pack.lines["offRouteAgain"] = nil
+        XCTAssertEqual(said(.offRouteAgain, pack), ["missed"], "falls back to the usual line")
+        pack.lines["offRouteAgain"] = [.init(file: "again", text: "Again!")]
+        XCTAssertEqual(said(.offRouteAgain, pack), ["again"])
+        XCTAssertEqual(NavVoicePlanner.lineKey(for: .offRouteAgain, pack: pack), "offRouteAgain")
+        XCTAssertEqual(NavVoicePlanner.lineKey(for: .departure(instruction: nil), pack: pack), "departure")
+        XCTAssertEqual(NavVoicePlanner.lineKey(for: .air(.outdoorAir, tunnelAhead: false), pack: pack), "airBad")
+        XCTAssertNil(NavVoicePlanner.lineKey(for: .maneuver(instruction: "Turn left", distance: nil), pack: pack))
+    }
+
     func testFramingLinesRotateAndArrivalNamesTheSide() throws {
         let pack = try ray()
         let departure = NavAnnouncement.departure(instruction: nil)

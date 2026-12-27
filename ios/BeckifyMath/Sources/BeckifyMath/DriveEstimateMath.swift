@@ -488,14 +488,27 @@ public struct OpenMeteoCurrent: Equatable, Sendable, Codable {
     public var fetchedAt: Date
     public var latitude: Double
     public var longitude: Double
+    /// Rain or snow in the last quarter hour, millimeters. Nil when not reported.
+    public var precipitationMm: Double?
 
-    public init(temperatureC: Double, windSpeedMps: Double, windFromDegrees: Double, fetchedAt: Date, latitude: Double, longitude: Double) {
+    public init(
+        temperatureC: Double, windSpeedMps: Double, windFromDegrees: Double, fetchedAt: Date,
+        latitude: Double, longitude: Double, precipitationMm: Double? = nil
+    ) {
         self.temperatureC = temperatureC
         self.windSpeedMps = windSpeedMps
         self.windFromDegrees = windFromDegrees
         self.fetchedAt = fetchedAt
         self.latitude = latitude
         self.longitude = longitude
+        self.precipitationMm = precipitationMm
+    }
+
+    /// Rain moves on, so an older reading says nothing about now. Near
+    /// freezing it may be snow.
+    public func isRaining(now: Date) -> Bool {
+        let age = now.timeIntervalSince(fetchedAt)
+        return age >= 0 && age <= 30 * 60 && temperatureC > 2 && (precipitationMm ?? 0) >= 0.1
     }
 
     public static func roundedCoordinate(_ value: Double) -> Double {
@@ -508,7 +521,7 @@ public struct OpenMeteoCurrent: Equatable, Sendable, Codable {
         components?.queryItems = [
             URLQueryItem(name: "latitude", value: String(format: "%.2f", roundedCoordinate(latitude))),
             URLQueryItem(name: "longitude", value: String(format: "%.2f", roundedCoordinate(longitude))),
-            URLQueryItem(name: "current", value: "temperature_2m,wind_speed_10m,wind_direction_10m"),
+            URLQueryItem(name: "current", value: "temperature_2m,wind_speed_10m,wind_direction_10m,precipitation"),
             URLQueryItem(name: "wind_speed_unit", value: "ms"),
         ]
         return components?.url
@@ -519,6 +532,7 @@ public struct OpenMeteoCurrent: Equatable, Sendable, Codable {
             let temperature_2m: Double
             let wind_speed_10m: Double
             let wind_direction_10m: Double
+            let precipitation: Double?
         }
         let latitude: Double
         let longitude: Double
@@ -537,7 +551,8 @@ public struct OpenMeteoCurrent: Equatable, Sendable, Codable {
             windFromDegrees: current.wind_direction_10m,
             fetchedAt: fetchedAt,
             latitude: response.latitude,
-            longitude: response.longitude
+            longitude: response.longitude,
+            precipitationMm: current.precipitation
         )
     }
 
