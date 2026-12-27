@@ -584,6 +584,16 @@ extension ReceptacleSelector {
             if abs(volts - 240) <= 2 && !config.hasNeutral { score += 6 }
         }
 
+        // NEC 406.9(A) and (B): weather-resistant 15 and 20 A receptacles are the usual damp and wet answer.
+        let weatherResistantNEMA = query.electricalCode == .nec && config.family == .nemaStraight
+            && config.amps <= 20 && config.voltsHigh <= 250 && config.phase != .threePhase
+        if weatherResistantNEMA, query.environment == .damp || query.environment == .wetOutdoor {
+            reasons.append("Sold as a weather-resistant (WR) receptacle for this location (NEC 406.9)")
+        }
+        if config.code == "TT-30R" {
+            caveats.append("RV sites: 120 V only. It looks like a dryer receptacle, and wiring it for 240 V destroys the RV’s appliances.")
+        }
+
         switch query.environment {
         case .indoorDry:
             if config.family == .nemaStraight { score += 16 }
@@ -591,6 +601,7 @@ extension ReceptacleSelector {
             if config.family == .internationalHousehold { score += 18 }
         case .damp:
             if config.family == .iec60309 || config.family == .switchedDisconnect { score += 10 }
+            if weatherResistantNEMA { score += 24 }
             if config.family == .internationalHousehold {
                 score -= 6
                 caveats.append("Damp location: household faces need a listed enclosure / IP rating. This app does not pick a weatherproof box.")
@@ -599,7 +610,10 @@ extension ReceptacleSelector {
         case .wetOutdoor:
             if config.family == .iec60309 { score += 22 }
             if config.family == .switchedDisconnect { score += 20 }
-            if config.family == .nemaStraight || config.family == .nemaLocking || config.family == .internationalHousehold {
+            if weatherResistantNEMA {
+                score += 36
+                caveats.append("Use a weather-resistant (WR) device in a cover that stays weatherproof with the plug in.")
+            } else if config.family == .nemaStraight || config.family == .nemaLocking || config.family == .internationalHousehold {
                 score -= 8
                 caveats.append("NEMA / household faces outdoors need a listed weatherproof cover — not selected here.")
             }
@@ -752,6 +766,19 @@ enum ReceptacleFaces {
         )
     }
 
+    /// The 120 V RV-site receptacle: slanted slots and a round ground.
+    static func tt30() -> FaceDiagram {
+        FaceDiagram(
+            kind: .nemaStraight,
+            pins: [
+                FacePin(kind: .neutral, label: "W", x: -0.42, y: 0.2, shape: .slotSlantedLeft),
+                FacePin(kind: .line1, label: "X", x: 0.42, y: 0.2, shape: .slotSlantedRight),
+                FacePin(kind: .ground, label: "G", x: 0, y: -0.42, shape: .roundLarge),
+            ],
+            caption: "NEMA TT-30R socket view — slanted W (N) left and X (hot) right, round G down. Schematic, not a listing drawing."
+        )
+    }
+
     /// 5-30R and 5-50R. The 30 A neutral is L-shaped so the two do not mate.
     static func nema5Large(amps: Int) -> FaceDiagram {
         FaceDiagram(
@@ -817,7 +844,7 @@ enum ReceptacleFaces {
         )
     }
 
-    static func locking(wires: Int, hasNeutral: Bool, hasThirdHot: Bool) -> FaceDiagram {
+    static func locking(code: String = "locking", wires: Int, hasNeutral: Bool, hasThirdHot: Bool) -> FaceDiagram {
         var pins: [FacePin] = []
         // Clockwise from ground at 6 o’clock. Labels only — not a WD-6 tracing.
         let ground = FacePin(kind: .ground, label: "G", clockAngle: 180, x: 0, y: -0.55, shape: .roundLarge)
@@ -846,11 +873,11 @@ enum ReceptacleFaces {
             kind: .nemaLocking,
             pins: pins,
             keywayAtSix: false,
-            caption: "NEMA locking socket view — round contacts, G keyed. Schematic, not a listing drawing."
+            caption: "NEMA \(code) socket view — the contacts are curved blades, drawn here as dots. Read the letters on the terminals. Schematic, not a listing drawing."
         )
     }
 
-    static func iec(poles: IEC60309.PoleSet, hour: Int) -> FaceDiagram {
+    static func iec(poles: IEC60309.PoleSet, hour: Int, hasNeutral: Bool = true) -> FaceDiagram {
         let earthAngle = Double(hour) * 30.0
         func xy(_ angle: Double) -> (Double, Double) {
             let rad = (angle - 90) * .pi / 180
@@ -863,7 +890,7 @@ enum ReceptacleFaces {
         let others: [(ContactKind, String)]
         switch poles {
         case .twoPlusE:
-            others = [(.line1, "L"), (.neutral, "N")]
+            others = hasNeutral ? [(.line1, "L"), (.neutral, "N")] : [(.line1, "L1"), (.line2, "L2")]
         case .threePlusE:
             others = [(.line1, "L1"), (.line2, "L2"), (.line3, "L3")]
         case .threePlusNE:
@@ -899,11 +926,12 @@ enum ReceptacleFaces {
         if hots >= 1 {
             pins.append(FacePin(kind: .line1, label: "L1", x: -0.48, y: 0.2, shape: .round))
         }
-        if hots >= 2 {
-            pins.append(FacePin(kind: .line2, label: "L2", x: 0.48, y: 0.2, shape: .round))
-        }
+        // Clockwise from the ground, the same order as IEC 60309-2.
         if hots >= 3 {
-            pins.append(FacePin(kind: .line3, label: "L3", x: 0, y: 0.52, shape: .round))
+            pins.append(FacePin(kind: .line2, label: "L2", x: 0, y: 0.52, shape: .round))
+            pins.append(FacePin(kind: .line3, label: "L3", x: 0.48, y: 0.2, shape: .round))
+        } else if hots == 2 {
+            pins.append(FacePin(kind: .line2, label: "L2", x: 0.48, y: 0.2, shape: .round))
         }
         if hasNeutral {
             pins.append(FacePin(kind: .neutral, label: "N", x: 0.42, y: -0.22, shape: .round))
@@ -922,7 +950,7 @@ enum ReceptacleFaces {
                 FacePin(kind: .line1, label: "L", x: 0.28, y: 0.05, shape: .round),
                 FacePin(kind: .neutral, label: "N", x: -0.28, y: 0.05, shape: .round),
             ],
-            caption: "Type C / CEE 7/16 Europlug — two round pins, no earth. Schematic, not manufacturer artwork. Typical 2.5 A."
+            caption: "Type C / CEE 7/16 Europlug — two round pins, no earth. Not polarized: either hole can be live. Schematic, not manufacturer artwork. Typical 2.5 A."
         )
     }
 
@@ -935,7 +963,7 @@ enum ReceptacleFaces {
                 FacePin(kind: .ground, label: "E", x: 0, y: 0.78, shape: .earthClip),
                 FacePin(kind: .ground, label: "E", x: 0, y: -0.78, shape: .earthClip),
             ],
-            caption: "Type F Schuko (CEE 7/3) socket view — L/N round, earth clips at the rim. Schematic, not a listing drawing."
+            caption: "Type F Schuko (CEE 7/3) socket view — two round contacts, earth clips at the rim. Not polarized: either hole can be live. Schematic, not a listing drawing."
         )
     }
 
@@ -947,7 +975,7 @@ enum ReceptacleFaces {
                 FacePin(kind: .neutral, label: "N", x: -0.32, y: 0.08, shape: .round),
                 FacePin(kind: .ground, label: "E", x: 0, y: -0.48, shape: .roundLarge),
             ],
-            caption: "Type E (CEE 7/5) socket view — earth pin projects from the socket. Schematic, not a listing drawing."
+            caption: "Type E (CEE 7/5) socket view — earth pin projects from the socket. The live side differs by country. Test which hole is live. Schematic, not a listing drawing."
         )
     }
 
@@ -967,11 +995,11 @@ enum ReceptacleFaces {
         FaceDiagram(
             kind: .household,
             pins: [
-                FacePin(kind: .ground, label: "E", x: 0, y: 0.42, shape: .slotVertical),
-                FacePin(kind: .line1, label: "L", x: -0.32, y: -0.28, shape: .slotSlantedLeft),
-                FacePin(kind: .neutral, label: "N", x: 0.32, y: -0.28, shape: .slotSlantedRight),
+                FacePin(kind: .line1, label: "A", x: -0.32, y: 0.28, shape: .slotSlantedLeft),
+                FacePin(kind: .neutral, label: "N", x: 0.32, y: 0.28, shape: .slotSlantedRight),
+                FacePin(kind: .ground, label: "E", x: 0, y: -0.42, shape: .slotVertical),
             ],
-            caption: "AS/NZS 3112 Type I socket view — earth up, L/N slanted. Schematic, not a listing drawing."
+            caption: "AS/NZS 3112 Type I socket view — earth down, active (live) upper left, neutral upper right. Clockwise: E, A, N. Schematic, not a listing drawing."
         )
     }
 
@@ -983,7 +1011,7 @@ enum ReceptacleFaces {
                 FacePin(kind: .neutral, label: "N", x: -0.30, y: 0.12, shape: .round),
                 FacePin(kind: .ground, label: "E", x: 0, y: -0.42, shape: .round),
             ],
-            caption: "SEV 1011 Type J (Switzerland) socket view — three round contacts, earth offset. Schematic, not a listing drawing."
+            caption: "SEV 1011 Type J (Switzerland) socket view — three round contacts, earth offset. Test which hole is live. Schematic, not a listing drawing."
         )
     }
 
@@ -991,11 +1019,11 @@ enum ReceptacleFaces {
         FaceDiagram(
             kind: .household,
             pins: [
-                FacePin(kind: .line1, label: "L", x: 0.30, y: 0.10, shape: .round),
-                FacePin(kind: .neutral, label: "N", x: -0.30, y: 0.10, shape: .round),
+                FacePin(kind: .line1, label: "L", x: -0.30, y: 0.10, shape: .round),
+                FacePin(kind: .neutral, label: "N", x: 0.30, y: 0.10, shape: .round),
                 FacePin(kind: .ground, label: "E", x: 0, y: -0.48, shape: .roundLarge),
             ],
-            caption: "Type K (Denmark DS 60884-2-D1) socket view — half-round earth at the bottom. Schematic, not a listing drawing."
+            caption: "Type K (Denmark DS 60884-2-D1) socket view — half-round earth at the bottom. Test which hole is live. Schematic, not a listing drawing."
         )
     }
 
@@ -1007,7 +1035,7 @@ enum ReceptacleFaces {
                 FacePin(kind: .ground, label: "E", x: 0, y: 0, shape: .round),
                 FacePin(kind: .neutral, label: "N", x: 0.38, y: 0, shape: .round),
             ],
-            caption: "CEI 23-50 Type L socket view — three in a line, earth center. Schematic, not a listing drawing."
+            caption: "CEI 23-50 Type L socket view — three in a line, earth center. Not polarized: either hole can be live. Schematic, not a listing drawing."
         )
     }
 
@@ -1016,10 +1044,10 @@ enum ReceptacleFaces {
             kind: .household,
             pins: [
                 FacePin(kind: .ground, label: "E", x: 0, y: 0.42, shape: .roundLarge),
-                FacePin(kind: .line1, label: "L", x: -0.38, y: -0.28, shape: .round),
-                FacePin(kind: .neutral, label: "N", x: 0.38, y: -0.28, shape: .round),
+                FacePin(kind: .neutral, label: "N", x: -0.38, y: -0.28, shape: .round),
+                FacePin(kind: .line1, label: "L", x: 0.38, y: -0.28, shape: .round),
             ],
-            caption: "BS 546 Type M socket view — large round pins, earth up. Schematic, not a listing drawing."
+            caption: "BS 546 Type M socket view — large round pins, earth up, N left, L right. Schematic, not a listing drawing."
         )
     }
 }
@@ -1103,6 +1131,14 @@ extension ReceptacleSelector {
         add5(30, face: ReceptacleFaces.nema5Large(amps: 30), catalog: [])
         add5(50, face: ReceptacleFaces.nema5Large(amps: 50), catalog: [])
 
+        rows.append(nema(
+            code: "TT-30R",
+            family: .nemaStraight,
+            lo: 110, hi: 125, label: "125 V",
+            phase: .singlePhase2Wire, poles: 2, wires: 3, hasN: true,
+            amps: 30, face: ReceptacleFaces.tt30(), catalog: [], gfci: true
+        ))
+
         func add6(_ amps: Double, face: FaceDiagram, catalog: [CatalogPartNumber]) {
             rows.append(nema(
                 code: "6-\(int(amps))R",
@@ -1166,7 +1202,7 @@ extension ReceptacleSelector {
                     lo: lo, hi: hi, label: label,
                     phase: phase, poles: poles, wires: wires, hasN: hasN,
                     amps: a,
-                    face: ReceptacleFaces.locking(wires: wires, hasNeutral: hasN, hasThirdHot: thirdHot),
+                    face: ReceptacleFaces.locking(code: "L\(series)-\(int(a))R", wires: wires, hasNeutral: hasN, hasThirdHot: thirdHot),
                     catalog: pns[a] ?? [],
                     ig: ig[a] ?? [],
                     gfci: series == "5"
@@ -1323,7 +1359,7 @@ extension ReceptacleSelector {
                     iecPolesLabel: face.poles.rawValue,
                     iecColor: face.color,
                     frequencyHz: face.freq,
-                    face: ReceptacleFaces.iec(poles: face.poles, hour: face.hour),
+                    face: ReceptacleFaces.iec(poles: face.poles, hour: face.hour, hasNeutral: face.hasN),
                     catalog: iecParts(poles: face.poles, amps: a, hour: face.hour),
                     isolatedGroundCatalog: [],
                     gfciApplies: face.lo <= 130

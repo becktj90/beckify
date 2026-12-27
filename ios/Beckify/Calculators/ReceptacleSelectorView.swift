@@ -601,9 +601,10 @@ struct ReceptacleFaceView: View {
             context.fill(Path(roundedRect: v, cornerRadius: 3), with: .color(color))
             context.fill(Path(roundedRect: foot, cornerRadius: 3), with: .color(color))
         case .slotSlantedLeft, .slotSlantedRight:
-            let slant: CGFloat = pin.shape == .slotSlantedLeft ? 0.45 : -0.45
+            // The two lean together at the top.
+            let lean: CGFloat = pin.shape == .slotSlantedLeft ? .pi / 6 : -.pi / 6
             var slot = Path(roundedRect: CGRect(x: -6, y: -18, width: 12, height: 36), cornerRadius: 3)
-            slot = slot.applying(CGAffineTransform(a: 1, b: slant, c: 0, d: 1, tx: px, ty: py))
+            slot = slot.applying(CGAffineTransform(translationX: px, y: py).rotated(by: lean))
             context.fill(slot, with: .color(color))
         case .slotRect:
             let rect = CGRect(x: px - 7, y: py - 16, width: 14, height: 32)

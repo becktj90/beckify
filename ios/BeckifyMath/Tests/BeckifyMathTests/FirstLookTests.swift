@@ -297,6 +297,72 @@ final class FirstLookTests: XCTestCase {
         }
     }
 
+    /// NEC 406.9: a 15 or 20 A receptacle in a damp or wet place is a weather-resistant NEMA one with a cover.
+    /// The tool answered a kitchen or a patio with an industrial pin-and-sleeve connector.
+    func testDampAndWetPlacesGetAWeatherResistantReceptacle() throws {
+        for place in [ReceptacleEnvironment.damp, .wetOutdoor] {
+            let patio = try ReceptacleSelector.select(ReceptacleQuery(volts: 120, phase: .singlePhase2Wire, amps: 20, environment: place))
+            XCTAssertEqual(patio[0].config.code, "5-20R", "\(place)")
+            XCTAssertTrue(patio[0].reasons.contains { $0.contains("406.9") }, "\(patio[0].reasons)")
+            XCTAssertTrue(patio[0].caveats.contains { $0.contains("GFCI") })
+            // Above 20 A nothing changes.
+            let large = try ReceptacleSelector.select(ReceptacleQuery(volts: 480, phase: .threePhase, amps: 60, environment: place))
+            XCTAssertNotEqual(large[0].config.family, .nemaStraight)
+        }
+    }
+
+    func testTheRVReceptacleIsListed() throws {
+        let rv = try ReceptacleSelector.select(ReceptacleQuery(volts: 120, phase: .singlePhase2Wire, amps: 30, family: .straight))
+        let tt = try XCTUnwrap(rv.first { $0.config.code == "TT-30R" })
+        XCTAssertEqual(tt.config.amps, 30)
+        XCTAssertTrue(tt.config.hasNeutral)
+        XCTAssertTrue(tt.caveats.contains { $0.contains("120 V only") }, "\(tt.caveats)")
+    }
+
+    /// Contact names clockwise from the earth, looking at the front.
+    private func clockwise(_ face: FaceDiagram) throws -> [ContactKind] {
+        func angle(_ pin: FacePin) -> Double { atan2(pin.x, pin.y) }
+        let earth = try XCTUnwrap(face.pins.first { $0.kind == .ground })
+        let others = face.pins.filter { $0.kind != .ground }
+        return others.sorted {
+            let first = (angle($0) - angle(earth) + 4 * .pi).truncatingRemainder(dividingBy: 2 * .pi)
+            let second = (angle($1) - angle(earth) + 4 * .pi).truncatingRemainder(dividingBy: 2 * .pi)
+            return first < second
+        }.map(\.kind)
+    }
+
+    /// AS/NZS 3112 and 3000: earth, active, neutral clockwise from the front. BS 1363 and BS 546 are the same.
+    /// The Australian and the big round-pin outlets had live and neutral swapped.
+    func testLiveIsOnTheRightSideOfPolarizedOutlets() throws {
+        XCTAssertEqual(try clockwise(ReceptacleFaces.householdTypeI()), [.line1, .neutral])
+        XCTAssertEqual(try clockwise(ReceptacleFaces.householdBS1363()), [.line1, .neutral])
+        XCTAssertEqual(try clockwise(ReceptacleFaces.householdTypeM()), [.line1, .neutral])
+        // IEC 60309-2, and the same order for the larger pin-and-sleeve drawing.
+        XCTAssertEqual(try clockwise(ReceptacleFaces.iec(poles: .threePlusNE, hour: 6)), [.line1, .line2, .line3, .neutral])
+        XCTAssertEqual(try clockwise(ReceptacleFaces.pinSleeve(hasNeutral: true, hots: 3, caption: "")), [.line1, .line2, .line3, .neutral])
+        XCTAssertEqual(try clockwise(ReceptacleFaces.pinSleeve(hasNeutral: false, hots: 3, caption: "")), [.line1, .line2, .line3])
+    }
+
+    /// An outlet with no fixed live side must not look as if it has one.
+    func testUnpolarizedOutletsSaySo() {
+        for face in [ReceptacleFaces.householdTypeC(), ReceptacleFaces.householdSchuko(), ReceptacleFaces.householdTypeL()] {
+            XCTAssertTrue(face.caption.contains("either hole can be live"), face.caption)
+        }
+        for face in [ReceptacleFaces.householdTypeE(), ReceptacleFaces.householdTypeJ(), ReceptacleFaces.householdTypeK()] {
+            XCTAssertTrue(face.caption.contains("Test which hole is live"), face.caption)
+        }
+    }
+
+    /// 480 V between two hots has no neutral, and twist-lock contacts are curved blades, not round pins.
+    func testIndustrialFacesNameWhatIsThere() throws {
+        let twoHots = try XCTUnwrap(ReceptacleSelector.allConfigs.first { $0.code == "IEC 60309 2P+E 30A 7h" })
+        XCTAssertFalse(twoHots.face.pins.contains { $0.kind == .neutral })
+        for config in ReceptacleSelector.allConfigs where config.family == .nemaLocking {
+            XCTAssertTrue(config.face.caption.contains(config.code), config.face.caption)
+            XCTAssertTrue(config.face.caption.contains("curved"), config.face.caption)
+        }
+    }
+
     // MARK: Words only a programmer would know
 
     func testScreensDoNotNameAppleCode() throws {
