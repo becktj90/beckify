@@ -623,10 +623,20 @@ struct ReceptacleFaceView: View {
             context.fill(Path(ellipseIn: CGRect(x: px - 12, y: py - 12, width: 24, height: 24)), with: .color(color.opacity(0.9)))
             context.stroke(Path(ellipseIn: CGRect(x: px - 12, y: py - 12, width: 24, height: 24)), with: .color(color), lineWidth: 2)
         }
+        // The drawing has a fixed size, so its letters do too. The key under it follows the text size.
         let label = Text(pin.label)
-            .font(.caption2.weight(.bold))
+            .font(.system(size: 12, weight: .bold))
             .foregroundColor(Theme.foreground)
-        context.draw(label, at: CGPoint(x: px, y: py + 22))
+        context.draw(label, at: CGPoint(x: px, y: py + labelDrop(pin.shape)))
+    }
+
+    /// Clear of the contact it names.
+    private func labelDrop(_ shape: PinShape) -> CGFloat {
+        switch shape {
+        case .slotVertical, .slotT, .slotL, .slotSlantedLeft, .slotSlantedRight, .slotRect: return 28
+        case .slotHorizontal, .earthClip: return 16
+        case .uGround, .round, .roundLarge: return 22
+        }
     }
 
     static func color(for kind: ContactKind) -> Color {

@@ -397,44 +397,59 @@ struct DiagramCard<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    private var titleLabel: some View {
+        Text(FieldLabel.caps(title))
+            .font(Theme.TypeRole.sectionLabel)
+            .tracking(0.8)
+            .foregroundStyle(Theme.muted)
+    }
+
+    @ViewBuilder
+    private var headerButtons: some View {
+        Button {
+            fullscreen = true
+        } label: {
+            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                .font(.body.weight(.semibold))
+                .frame(minWidth: Theme.touchTarget, minHeight: Theme.touchTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .tint(Theme.accent)
+        .accessibilityLabel("View \(title) full screen")
+        .accessibilityHint("Opens a large diagram. The Done button closes it.")
+        .accessibilityIdentifier("diagramFullscreenButton")
+        Button {
+            exportAndShare()
+        } label: {
+            if ToolLayoutPolicy.showsIconOnlyShare(accessibilitySize: dynamicTypeSize.isAccessibilitySize) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.body.weight(.semibold))
+            } else {
+                Label("Share", systemImage: "square.and.arrow.up")
+                    .font(.caption.weight(.semibold))
+                    .labelStyle(.titleAndIcon)
+            }
+        }
+        .buttonStyle(.bordered)
+        .tint(Theme.accent)
+        .accessibilityLabel("Share or save plot image")
+        .accessibilityHint("Opens the system share sheet so you can save or send a PNG of this plot.")
+        .accessibilityIdentifier("diagramShareButton")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(FieldLabel.caps(title))
-                    .font(Theme.TypeRole.sectionLabel)
-                    .tracking(0.8)
-                    .foregroundStyle(Theme.muted)
-                Spacer(minLength: 8)
-                Button {
-                    fullscreen = true
-                } label: {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        .font(.body.weight(.semibold))
-                        .frame(minWidth: Theme.touchTarget, minHeight: Theme.touchTarget)
-                        .contentShape(Rectangle())
+            // At the largest sizes the two buttons leave the title a few letters wide, so it gets its own line.
+            if dynamicTypeSize.isAccessibilitySize {
+                titleLabel
+                HStack(spacing: 8) { headerButtons }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    titleLabel
+                    Spacer(minLength: 8)
+                    headerButtons
                 }
-                .buttonStyle(.borderless)
-                .tint(Theme.accent)
-                .accessibilityLabel("View \(title) full screen")
-                .accessibilityHint("Opens a large diagram. The Done button closes it.")
-                .accessibilityIdentifier("diagramFullscreenButton")
-                Button {
-                    exportAndShare()
-                } label: {
-                    if ToolLayoutPolicy.showsIconOnlyShare(accessibilitySize: dynamicTypeSize.isAccessibilitySize) {
-                        Image(systemName: "square.and.arrow.up")
-                            .font(.body.weight(.semibold))
-                    } else {
-                        Label("Share", systemImage: "square.and.arrow.up")
-                            .font(.caption.weight(.semibold))
-                            .labelStyle(.titleAndIcon)
-                    }
-                }
-                .buttonStyle(.bordered)
-                .tint(Theme.accent)
-                .accessibilityLabel("Share or save plot image")
-                .accessibilityHint("Opens the system share sheet so you can save or send a PNG of this plot.")
-                .accessibilityIdentifier("diagramShareButton")
             }
 
             // The drawing keeps its size, so labels past this point would print over each other.

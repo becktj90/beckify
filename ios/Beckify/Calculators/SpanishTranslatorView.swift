@@ -910,8 +910,9 @@ struct SpanishTranslatorView: View {
                 NavigationLink {
                     CrewTalkConversationView()
                 } label: {
+                    // A fixed size, so it stays inside its circle at the largest text sizes.
                     Image(systemName: "person.2.wave.2.fill")
-                        .font(.headline.weight(.semibold))
+                        .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(Theme.accent)
                         .frame(width: Theme.touchTarget, height: Theme.touchTarget)
                         .background(Circle().fill(Theme.accent.opacity(0.16)))
