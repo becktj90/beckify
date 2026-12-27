@@ -43,6 +43,7 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
 
     @Published private(set) var troubleCheck = TroubleCheck.notAsked
     private var storedCodes: [String]?
+    private var troubleBus = TroubleCodes.Bus.unknown
 
     /// Set up and polling, so a question would reach the car.
     var canCheckTroubleCodes: Bool { writeCharacteristic != nil && !live.isEmpty && troubleCheck != .asking }
@@ -53,6 +54,7 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
         guard canCheckTroubleCodes else { return }
         troubleCheck = .asking
         storedCodes = nil
+        troubleBus = .unknown
         queue += OBDCommandPlan.troubleCodeQueries(profile: profile)
         live = []
         pump()
@@ -60,7 +62,11 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
 
     private func noteTroubleCodes(command: String, reply: String?) {
         guard troubleCheck == .asking else { return }
-        let codes = reply.flatMap { TroubleCodes.decode(reply: $0, request: command) }
+        if command == "ATDPN" {
+            troubleBus = reply.map(TroubleCodes.Bus.init(adapterReply:)) ?? .unknown
+            return
+        }
+        let codes = reply.flatMap { TroubleCodes.decode(reply: $0, request: command, bus: troubleBus) }
         if command == "03" { storedCodes = codes }
         if command == "07" { troubleCheck = .answered(stored: storedCodes, pending: codes) }
     }

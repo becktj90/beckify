@@ -218,7 +218,7 @@ public enum OBDCommandPlan {
     /// Stored codes, then pending ones. The Bolt cycle leaves the header on one
     /// computer; other cars keep the adapter's own, which may not be CAN's.
     public static func troubleCodeQueries(profile: VehicleProfile) -> [String] {
-        (profile.usesBoltPIDs ? ["ATSH 7DF"] : []) + ["03", "07"]
+        ["ATDPN"] + (profile.usesBoltPIDs ? ["ATSH 7DF"] : []) + ["03", "07"]
     }
 
     private static func mode01PID(_ command: String) -> UInt8? {
@@ -301,6 +301,8 @@ public enum OBDDecode {
         let lines = reply.uppercased().split(whereSeparator: \.isNewline).map { $0.filter { !$0.isWhitespace } }
         if let expected, lines.contains(where: { $0.contains(expected) }) { return false }
         return lines.contains { line in
+            // A long answer comes in numbered pieces; the first names its request.
+            let line = line.hasPrefix("0:") ? String(line.dropFirst(2)) : line
             guard line.allSatisfy(\.isHexDigit) else { return false }
             if codeAnswers.values.contains(where: { line.hasPrefix($0) && $0 != isCodes }), line.count >= 4 { return true }
             return (line.hasPrefix("41") && line.count >= 6) || (line.hasPrefix("62") && line.count >= 8)

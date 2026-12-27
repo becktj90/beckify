@@ -53,7 +53,7 @@ struct DriveAdapterSheet: View {
         #if DEBUG
         // `-BeckifyDriveTroubleSample 43020302 0128` shows a reply without a car.
         if let sample = UserDefaults.standard.string(forKey: "BeckifyDriveTroubleSample") {
-            return .answered(stored: TroubleCodes.decode(reply: sample, request: "03"), pending: [])
+            return .answered(stored: TroubleCodes.decode(reply: sample, request: "03", bus: .can), pending: [])
         }
         #endif
         return session.troubleCheck

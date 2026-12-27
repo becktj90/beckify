@@ -5,9 +5,31 @@ import Foundation
 public enum TroubleCodes {
     // MARK: Reading
 
+    /// How the car talks, which decides how it lays out its codes.
+    public enum Bus: Equatable, Sendable {
+        /// Sends a count, then that many codes.
+        case can
+        /// Sends three codes at a time, padded with zeros.
+        case older
+        case unknown
+
+        /// From the adapter's answer to `ATDPN`: a protocol number, after an
+        /// "A" when the adapter chose it. Protocols 1 to 5 predate CAN.
+        public init(adapterReply: String) {
+            var text = adapterReply.uppercased().filter { !$0.isWhitespace }
+            if text.count == 2, text.hasPrefix("A") { text.removeFirst() }
+            guard text.count == 1, let number = Int(text, radix: 16) else { self = .unknown; return }
+            switch number {
+            case 1...5: self = .older
+            case 6...12: self = .can
+            default: self = .unknown
+            }
+        }
+    }
+
     /// The codes in a reply to `03` (stored) or `07` (pending). Nil when the
     /// car did not answer clearly, which is not the same as having none.
-    public static func decode(reply: String, request: String) -> [String]? {
+    public static func decode(reply: String, request: String, bus: Bus) -> [String]? {
         guard !OBDDecode.isFault(reply), let service = UInt8(request, radix: 16) else { return nil }
         let lines = reply.uppercased().split(whereSeparator: \.isNewline)
             .map { $0.filter { !$0.isWhitespace } }.filter { !$0.isEmpty }
@@ -22,14 +44,15 @@ public enum TroubleCodes {
         var codes: [String] = []
         for answer in answers {
             var pairs = answer
-            // CAN cars send a count first, which makes the length odd. Older
-            // ones send three codes at a time, padded with zeros.
-            if answer.count % 2 == 1 {
-                let count = Int(answer[0])
-                guard answer.count > count * 2 else { return nil }
+            if bus == .older {
+                guard answer.count == 6 else { return nil }
+            } else {
+                // A count makes a whole answer's length odd. An even one is
+                // cut short, or from an older car nobody identified: reading
+                // it either way could invent codes.
+                guard let count = answer.first.map(Int.init), answer.count > count * 2,
+                      bus == .can || answer.count % 2 == 1 else { return nil }
                 pairs = Array(answer[1..<(1 + count * 2)])
-            } else if answer.count != 6 {
-                return nil
             }
             for index in stride(from: 0, to: pairs.count, by: 2) where pairs[index] != 0 || pairs[index + 1] != 0 {
                 let code = name(pairs[index], pairs[index + 1])
