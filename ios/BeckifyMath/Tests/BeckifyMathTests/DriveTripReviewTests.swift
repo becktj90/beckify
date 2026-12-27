@@ -106,4 +106,14 @@ final class DriveTripReviewTests: XCTestCase {
         }
         XCTAssertEqual(journal.entries.last?.start, start)
     }
+
+    func testASavedTripKeepsItsDriverScoreAndOldTripsStillOpen() throws {
+        let old = #"[{"name":"Work","start":1000,"elapsed":600,"kilometers":8,"moving":500,"stopped":100,"stops":2,"longestStop":60,"peakKph":80}]"#
+        var trip = try XCTUnwrap(DriveTripJournal(data: Data(old.utf8)).entries.first)
+        XCTAssertNil(trip.driverScore)
+        trip.driverScore = 96
+        var journal = DriveTripJournal()
+        journal.save(trip)
+        XCTAssertEqual(DriveTripJournal(data: try journal.encoded()).entries.first?.driverScore, 96)
+    }
 }

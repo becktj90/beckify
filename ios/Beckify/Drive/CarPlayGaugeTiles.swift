@@ -469,7 +469,7 @@ struct CarPlayTilesPreview: View {
             whPerMile: 290, packTempC: 29, ambientC: 9, hvCurrentAmps: 115, torqueNm: 271,
             tripKm: 23.4, maxSpeedKph: 112, avgSpeedKph: 54, regenKWh: 0.8, netKWh: 3.3,
             regenScore: 0.62, motorTempC: 41,
-            driveSkillScore: 93, driveSkillTier: "Chauffeur", harshBrakes: 1, harshAccels: 0, hardCorners: 0,
+            driveSkillScore: 93, driveSkillTier: "Smooth operator", harshBrakes: 1, harshAccels: 0, hardCorners: 0,
             gpsSpeedKph: 95.2, gradePercent: 2.4, altitudeMeters: 241, headingDegrees: 312,
             gForce: 0.08, peakG: 0.31, pressureKPa: 99.4, phoneBattery: 0.82,
             weatherTempC: 8, windSpeedMps: 4.2, headwindMps: 2.1,
@@ -478,7 +478,7 @@ struct CarPlayTilesPreview: View {
         ("REGEN · Live · Bolt EUV", DriveCarPlayTileInputs(
             layout: .ev, socPercent: 12, powerKW: -24, peakPowerKW: 42, flow: .regen,
             speedKph: 52, speedSource: "OBD", whPerMile: 260, packTempC: 48,
-            driveSkillScore: 31, driveSkillTier: "Rough", harshBrakes: 6, harshAccels: 3, hardCorners: 4,
+            driveSkillScore: 31, driveSkillTier: "Getaway driver", harshBrakes: 6, harshAccels: 3, hardCorners: 4,
             gpsSpeedKph: 51, gradePercent: -3.1, gForce: 0.28, peakG: 0.52
         )),
         ("Live · Generic OBD", DriveCarPlayTileInputs(

@@ -65,7 +65,7 @@ iOS does **not** give third-party apps cellular RSRP, RSRQ, SINR, RSSI, or dBm. 
 
 ## Drive tab (this branch)
 
-Drive saves a trip summary only when you choose **Save and start new trip**. Up to 50 summaries stay in the app’s local preferences, subject to device backup. Each contains an optional name, start time, duration, distance, moving and stopped times, stop count, longest stop and peak speed. Summaries contain no coordinates, route traces or adapter identifiers. Drive groups repeat trips by the name you entered. Open a saved trip and choose **Delete saved trip** to remove it.
+Drive saves a trip summary only when you choose **Save and start new trip**. Up to 50 summaries stay in the app’s local preferences, subject to device backup. Each contains an optional name, start time, duration, distance, moving and stopped times, stop count, longest stop, peak speed and a 0 to 100 driver score (how smooth the drive was). Summaries contain no coordinates, route traces or adapter identifiers. Drive groups repeat trips by the name you entered. Open a saved trip and choose **Delete saved trip** to remove it.
 
 With an adapter connected, Drive also learns how much each car uses compared with its published figure, to tune route estimates. For each car it keeps three numbers in local preferences: expected use, actual use and the published figure. They hold no places, times or trips, are not uploaded, and can be cleared in the dashboard settings.
 
