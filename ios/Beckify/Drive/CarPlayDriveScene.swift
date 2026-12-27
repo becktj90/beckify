@@ -82,6 +82,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var mapPublishedAt: Date?
     private var mapChanges: AnyCancellable?
     private var listening: Task<Void, Never>?
+    /// Held here: the recognizer only keeps a weak hold on it.
+    private let listener = PlaceListener()
     /// Opens Apple Maps on the car's screen rather than the phone's.
     private weak var scene: CPTemplateApplicationScene?
     /// Per-tile detail screen (iOS 26 card row) and which tile it opened on.
@@ -587,7 +589,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         guard (try? await interfaceController.presentTemplate(screen, animated: true)) == true else { return }
         let map = DriveMapModel.shared
         map.isListening = true
-        let heard = try? await PlaceListener().listen()
+        let heard = try? await listener.listen()
         map.isListening = false
         // Cancel, or the car going away, has already closed the screen.
         guard !Task.isCancelled else { return }

@@ -41,10 +41,16 @@ final class PlaceListener {
     private var heard = ""
     private var heardAt: Date?
     private var ended = false
+    private var turn = 0
 
     /// What was said, or "" for silence.
     func listen() async throws -> String {
         guard let recognizer = SFSpeechRecognizer(), recognizer.isAvailable else { throw Failure.unavailable }
+        heard = ""
+        heardAt = nil
+        ended = false
+        turn += 1
+        let thisTurn = turn
         defer { stop() }
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .default, options: [.duckOthers])
@@ -69,7 +75,8 @@ final class PlaceListener {
             let text = result?.bestTranscription.formattedString
             let isLast = error != nil || result?.isFinal == true
             Task { @MainActor in
-                guard let self else { return }
+                // A cancelled turn can still deliver its last words.
+                guard let self, self.turn == thisTurn else { return }
                 if let text, !text.isEmpty, text != self.heard {
                     self.heard = text
                     self.heardAt = Date()
@@ -91,6 +98,7 @@ final class PlaceListener {
         audio.stop()
         audio.inputNode.removeTap(onBus: 0)
         request?.endAudio()
+        turn += 1
         task?.cancel()
         task = nil
         request = nil
