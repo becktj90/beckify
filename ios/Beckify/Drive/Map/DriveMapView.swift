@@ -284,8 +284,9 @@ private struct DriveMapContent: View {
                             Text(routeDetail(route))
                                 .font(.caption)
                                 .foregroundStyle(DriveTheme.muted)
-                            if let use = insight?.useText {
-                                Text(use)
+                            if let insight, let use = insight.useText(units: preferences.units) {
+                                Text([use, preferences.costText(insight, units: preferences.units)]
+                                    .compactMap { $0 }.joined(separator: " · "))
                                     .font(.caption.weight(.medium))
                                     .foregroundStyle(DriveTheme.accent)
                                     .monospacedDigit()

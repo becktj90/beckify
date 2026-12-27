@@ -83,9 +83,6 @@ public enum RouteEfficiency {
         /// Nil without a reading of the battery or fuel level.
         public let check: TripCheck.Result?
 
-        public var useText: String? {
-            amount.map { String(format: unit == "gal" ? "%.2f %@ est." : "%.1f %@ est.", $0, unit) }
-        }
     }
 
     /// With no amounts to show, routes this close are a tie.

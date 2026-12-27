@@ -15,18 +15,22 @@ struct MapFixtureView: View {
             model: dashboard,
             preferences: preferences,
             mapModel: {
-                let map = DriveMapModel.guidanceFixture()
+                let map = UserDefaults.standard.bool(forKey: "BeckifyDriveMapRoutes")
+                    ? DriveMapModel.planningFixture() : DriveMapModel.guidanceFixture()
                 map.connect(to: dashboard)
                 return map
             }
         )
     }
 
+    /// `-BeckifyDriveMapRoutes YES` opens on the route list, and
+    /// `-BeckifyDriveMapCharge 12` sets the battery.
     private static func makeDashboard() -> DashboardModel {
-        DashboardFixtures.model(
+        let charge = UserDefaults.standard.double(forKey: "BeckifyDriveMapCharge")
+        return DashboardFixtures.model(
             profile: .boltEV,
             book: DashboardFixtures.book([
-                .speedKph: 96, .displayedSocPercent: 72, .packTempC: 28, .hvCurrentAmps: 84.5,
+                .speedKph: 96, .displayedSocPercent: charge > 0 ? charge : 72, .packTempC: 28, .hvCurrentAmps: 84.5,
                 .capacityAh: 165.4, .hybridRemainingLifeHDPercent: 92.4, .motorTempC: 56,
                 .moduleVolts: 14.0, .ambientC: 21,
             ]),
@@ -38,10 +42,12 @@ struct MapFixtureView: View {
         )
     }
 
-    /// `-beckify.drive.mapReadings charge,skill` shows chosen readings.
+    /// `-beckify.drive.mapReadings charge,skill` shows chosen readings, and
+    /// `-beckify.drive.price.kWh 0.16` a price.
     private var preferences: DashboardPreferences {
         let preferences = DashboardPreferences(preview: DashboardFixtures.usUnits)
         preferences.mapReadings = MapReadings(saved: UserDefaults.standard.string(forKey: "beckify.drive.mapReadings"))
+        preferences.electricityPrice = UserDefaults.standard.string(forKey: "beckify.drive.price.kWh") ?? ""
         return preferences
     }
 

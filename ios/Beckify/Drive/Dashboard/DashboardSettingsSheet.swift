@@ -42,6 +42,17 @@ struct DashboardSettingsSheet: View {
                     Text("Distance, altitude, and pressure follow the speed unit.")
                 }
 
+                Section {
+                    LabeledContent("Electricity, per kWh") { priceField($preferences.electricityPrice) }
+                    LabeledContent(preferences.units.speed == .mph ? "Fuel, per gallon" : "Fuel, per liter") {
+                        priceField($preferences.fuelPrice)
+                    }
+                } header: {
+                    Text("Trip cost")
+                } footer: {
+                    Text("Enter what you pay to see what each route costs. Charging losses and tolls are not included.")
+                }
+
                 Section("Appearance") {
                     Picker("Appearance", selection: $preferences.appearance) {
                         ForEach(DriveAppearance.allCases) { appearance in
@@ -119,5 +130,12 @@ struct DashboardSettingsSheet: View {
             get: { !preferences.layout.isHidden(card) },
             set: { preferences.layout.setHidden(card, !$0) }
         )
+    }
+
+    private func priceField(_ text: Binding<String>) -> some View {
+        TextField("Not set", text: text)
+            .keyboardType(.decimalPad)
+            .multilineTextAlignment(.trailing)
+            .monospacedDigit()
     }
 }
