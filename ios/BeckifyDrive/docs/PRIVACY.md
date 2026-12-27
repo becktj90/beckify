@@ -36,7 +36,7 @@ Stored on this device only (`UserDefaults`):
 - Planning pack kWh and Wh/mi, if you type them
 - The identifier of the last adapter, so the phone can reconnect
 - Dashboard preferences: units, appearance, and which cards show in what order
-- One battery-capacity reading per day (amp-hours and date) for the capacity trend chart
+- One battery-capacity reading per day (amp-hours and date) for the capacity trend chart and the battery report, which leaves the phone only if you share it
 - The latest GPS fix and timestamp for the weather fallback
 - The last weather reading described above
 

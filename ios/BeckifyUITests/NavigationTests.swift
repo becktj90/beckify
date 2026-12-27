@@ -205,6 +205,22 @@ final class DriveTripTests: XCTestCase {
         XCTAssertFalse(app.buttons["drive.saveTrip"].exists)
     }
 
+    func testBatteryReportOpensFromTheCapacityCard() {
+        openDrive("fullBolt")
+        let open = app.buttons["drive.batteryReport"]
+        for _ in 0..<14 {
+            if open.exists && open.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(open.isHittable)
+        capture("Capacity card")
+        open.tap()
+        XCTAssertTrue(app.navigationBars["Battery report"].waitForExistence(timeout: 5), "the report did not open")
+        // The sample's last reading: 163.24 Ah at 350 V is 57.1 of 65 kWh.
+        XCTAssertTrue(app.staticTexts["About 88% of its published size"].exists, "wrong or missing headline")
+        capture("Battery report")
+    }
+
     func testSaveAndReopenTrip() {
         openDrive("genericEV")
         app.buttons["drive.trips"].tap()
