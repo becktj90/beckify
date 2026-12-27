@@ -162,9 +162,10 @@ function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
 
+/** Null, blank and anything that is not a number stay null. Number(null) and Number("") are 0. */
 function toNullableNumber(value: unknown): number | null {
-  const n = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(n) ? n : null;
+  if (typeof value === "string" && value.trim() !== "") value = Number(value);
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 async function analyzeWithOpenAI(args: { image: string; mimeType: string; model: string; }): Promise<unknown> {
