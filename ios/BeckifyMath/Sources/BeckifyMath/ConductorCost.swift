@@ -193,6 +193,13 @@ public struct ConductorCostResult: Equatable, Sendable {
 /// Planning-allowance comparison of compliant sizes and parallel runs.
 /// Not a live quote, LME ticker, or bid.
 public enum ConductorCost {
+    /// One text for one set of saved prices, for telling whether the inputs changed.
+    public static func priceKey(savedJSON: String) -> String {
+        guard let data = savedJSON.data(using: .utf8),
+              let prices = try? JSONDecoder().decode([String: Double].self, from: data) else { return "" }
+        return prices.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
+    }
+
     /// Shared planning book, $/ft. Same numbers as the website toolbox.
     public static let planningPricePerFootCopper: [String: Double] = [
         "14": 0.12, "12": 0.18, "10": 0.28, "8": 0.52, "6": 0.80, "4": 1.25,

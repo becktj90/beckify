@@ -683,7 +683,8 @@ struct NickelStripDiagram: View {
         )
 
         // Current arrow along the strip.
-        let arrowY = strip.minY - 12
+        // Above the cells, so the green numbers are not on the blue wraps.
+        let arrowY = cy - radius - 8
         var arrow = Path()
         arrow.move(to: CGPoint(x: strip.minX + 6, y: arrowY))
         arrow.addLine(to: CGPoint(x: strip.maxX - 8, y: arrowY))

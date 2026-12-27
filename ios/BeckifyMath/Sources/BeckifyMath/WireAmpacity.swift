@@ -855,9 +855,18 @@ public struct DeratingStackReadout: Equatable, Sendable {
 /// Tiny formatting helpers inside BeckifyMath (UI Format lives in the app).
 enum FormatTrace {
     static func amps(_ value: Double) -> String {
-        if value >= 100 { return String(format: "%.0f A", value) }
-        if value >= 10 { return String(format: "%.1f A", value) }
-        return String(format: "%.2f A", value)
+        let digits = value >= 1000 ? 0 : value >= 10 ? 1 : 2
+        return "\(trimmed(value, digits: digits)) A"
+    }
+
+    /// Rounded the way people round (31.25 is 31.3), without a “.0” that adds nothing.
+    static func trimmed(_ value: Double, digits: Int) -> String {
+        let scale = pow(10, Double(digits))
+        var text = String(format: "%.\(digits)f", (value * scale).rounded() / scale)
+        guard text.contains(".") else { return text }
+        while text.hasSuffix("0") { text.removeLast() }
+        if text.hasSuffix(".") { text.removeLast() }
+        return text
     }
 
     static func number(_ value: Double, digits: Int) -> String {

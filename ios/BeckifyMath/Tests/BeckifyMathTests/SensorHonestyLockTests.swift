@@ -159,7 +159,7 @@ final class SensorHonestyLockTests: XCTestCase {
         XCTAssertLessThan(banner, gauge, "Wi-Fi honesty banner must sit above the gauge")
         XCTAssertTrue(wifi.contains(#"title: "No Wi‑Fi dBm on iOS""#))
         XCTAssertTrue(wifi.contains("App Store apps cannot read RSSI or dBm."))
-        XCTAssertTrue(wifi.contains("Percent and four bars use Apple’s 0…1 signalStrength. Not dBm."))
+        XCTAssertTrue(wifi.contains("Percent and four bars use Apple’s 0…1 strength. Not dBm."))
     }
 
     func testCellularPathShowsTheHonestyBannerAboveTheGauges() throws {

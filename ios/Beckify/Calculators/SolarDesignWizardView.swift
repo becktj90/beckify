@@ -54,7 +54,7 @@ final class SolarOrientationModel: NSObject, ObservableObject, CLLocationManager
                 self.headingDegrees = MagneticMath.headingDegrees(x: f.x, y: f.y)
             }
             self.hasMotion = self.tiltDegrees.isFinite
-            self.status = "CoreMotion — lay phone face-up on the module; top toward skyward edge"
+            self.status = "Lay the phone face-up on the module, with its top toward the skyward edge"
         }
     }
 

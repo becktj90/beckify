@@ -64,6 +64,7 @@ struct ToolScaffold<Content: View>: View {
     var showsKeyboardToolbar: Bool = true
     @ViewBuilder var content: Content
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var favorites: FavoritesStore
     @StateObject private var chrome = ToolChromeController()
     /// The info pop-up (how it works, formula, your numbers). Nothing of it takes room in the scroll.
@@ -174,6 +175,10 @@ struct ToolScaffold<Content: View>: View {
                 }
             }
         }
+        .buttonBorderShape(
+            ToolLayoutPolicy.usesSquareButtons(accessibilitySize: dynamicTypeSize.isAccessibilitySize)
+                ? .roundedRectangle(radius: Theme.Radius.control) : .automatic
+        )
         .environment(\.toolChrome, chrome)
         .environment(\.resultProvenance, codeNotice?.accessibilityLabel)
         .environment(\.resultCopyDisabled, isResultStale)

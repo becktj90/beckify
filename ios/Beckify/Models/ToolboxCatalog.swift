@@ -568,7 +568,7 @@ enum ToolboxCatalog {
             id: .bubbleLevel,
             kind: .sensor,
             title: "Bubble Level",
-            subtitle: "Pitch, roll, and plumb from CoreMotion gravity.",
+            subtitle: "Pitch, roll, and plumb from the phone’s motion sensor.",
             symbol: "level.fill",
             synonyms: ["level", "bubble", "inclinometer", "plumb", "conduit", "panel", "trig", "tilt"]
         ),
@@ -584,7 +584,7 @@ enum ToolboxCatalog {
             id: .barometer,
             kind: .sensor,
             title: "Barometer",
-            subtitle: "Pressure and relative altitude (CMAltimeter).",
+            subtitle: "Pressure and relative altitude from the phone’s barometer.",
             symbol: "barometer",
             synonyms: ["barometer", "altitude", "pressure", "kpa", "altimeter"]
         ),

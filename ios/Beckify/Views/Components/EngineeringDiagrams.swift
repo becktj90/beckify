@@ -1896,12 +1896,18 @@ struct EngineerLinePlot: View {
             range: series.map(\.color)
         )
         .chartXAxis {
-            AxisMarks(position: .bottom, values: .automatic(desiredCount: 5)) { _ in
+            AxisMarks(position: .bottom, values: .automatic(desiredCount: 5)) { mark in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                     .foregroundStyle(Theme.chartGrid)
                 AxisTick()
-                AxisValueLabel(format: floatingFormat)
-                    .font(.caption.monospacedDigit())
+                AxisValueLabel {
+                    // The last number has less room than the rest and was cut to “5…”.
+                    if let value = mark.as(Double.self) {
+                        Text(value.formatted(floatingFormat))
+                            .font(.caption.monospacedDigit())
+                            .fixedSize()
+                    }
+                }
             }
         }
         .chartYAxis {

@@ -718,7 +718,7 @@ struct CellularStatusView: View {
             } else if !model.defaultUsesCellular {
                 ToolEmptyState(
                     title: "Not on cellular",
-                    detail: "The default path is Wi-Fi or wired. Cellular Path only times RTT while usesCellular is true so the number is a cellular-path proxy, not a Wi-Fi measurement.",
+                    detail: "This phone is on Wi-Fi or a wired connection right now. Cellular Path measures connection time only while the phone is using cellular, so the number is never about Wi-Fi.",
                     systemImage: "antenna.radiowaves.left.and.right.slash"
                 )
             }
@@ -777,7 +777,7 @@ struct CellularStatusView: View {
                         ResultRow(label: "Poor", value: metric.poor)
                     }
                 }
-                Text("RAT STRINGS")
+                Text("RADIO TYPES")
                     .font(.caption2.weight(.semibold))
                     .tracking(0.6)
                     .foregroundStyle(Theme.muted)
@@ -847,7 +847,7 @@ struct CellularStatusView: View {
             parts.append("\(rtt) RTT")
         }
         if parts.isEmpty {
-            return model.defaultUsesCellular ? "Cellular path, no RAT yet" : nil
+            return model.defaultUsesCellular ? "On cellular, radio type not reported yet" : nil
         }
         return parts.joined(separator: "  ·  ")
     }
@@ -863,7 +863,7 @@ struct CellularStatusView: View {
         } else if !model.services.isEmpty {
             parts.append("Data service not identified")
         }
-        parts.append("usesCellular \(model.defaultUsesCellular ? "yes" : "no")")
+        parts.append(model.defaultUsesCellular ? "Using cellular" : "Not using cellular")
         if let rtt = rttMedianText {
             parts.append("Link quality (RTT) \(rtt) median to \(model.rttHost):\(model.rttPort)")
         }
@@ -959,7 +959,7 @@ struct CellularStatusView: View {
             toolID: .cellularStatus,
             notes: notes,
             inputs: [
-                "API": "Online / Captive HTTP + CTTelephonyNetworkInfo + NWPathMonitor + TCP RTT",
+                "method": "Online / Captive check, radio type, and connection time",
                 "rttTarget": rttTarget.rawValue,
                 "rttHost": customRTTHost,
             ],

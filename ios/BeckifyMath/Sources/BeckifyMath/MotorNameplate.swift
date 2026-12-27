@@ -51,8 +51,8 @@ public struct MotorSCPDResult: Equatable, Sendable {
     public var motorTypeLabel: String
     public var deviceLabel: String
 
-    /// One-decimal raw planning value, e.g. "112.0".
-    public var rawAmpsText: String { String(format: "%.1f", rawAmps) }
+    /// Raw planning value, e.g. "112" or "112.5".
+    public var rawAmpsText: String { FormatTrace.trimmed(rawAmps, digits: 1) }
 
     /// Standard device rating, or the raw maximum setting when there is none
     /// (instantaneous-trip, 430.52(C)(3)).
@@ -65,9 +65,11 @@ public struct MotorSCPDResult: Equatable, Sendable {
         nextStandardAmps == nil ? "SCPD maximum setting" : "SCPD"
     }
 
-    /// Result-row text: "35.0 A → 35 A", or "112.0 A maximum setting".
+    /// Result-row text: "31.3 A → 35 A", "35 A" when that is already a standard size, or "112 A maximum setting".
     public var resultRowText: String {
-        if let next = nextStandardAmps { return "\(rawAmpsText) A → \(next) A" }
+        if let next = nextStandardAmps {
+            return rawAmpsText == "\(next)" ? "\(next) A" : "\(rawAmpsText) A → \(next) A"
+        }
         return "\(rawAmpsText) A maximum setting"
     }
 }

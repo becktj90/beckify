@@ -48,7 +48,7 @@ struct SetupCheckView: View {
             toolID: .setupCheck,
             stickyAnswer: sticky,
             copyText: copyText,
-            disclaimer: .sensor(extra: RoomRigMath.honestLimit + " Audio is processed on this device, is not recorded, and is not uploaded. Noise Meter and Acoustic Imager share this tap.")
+            disclaimer: .sensor(extra: "Audio is processed on this device, is not recorded, and is not uploaded. Noise Meter and Acoustic Imager share this tap.")
         ) {
             ShowWorkCard(
                 toolID: .setupCheck,

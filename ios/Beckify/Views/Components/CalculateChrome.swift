@@ -395,6 +395,7 @@ struct DiagramCard<Content: View>: View {
     @State private var exportFailed = false
     @State private var fullscreen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
@@ -420,9 +421,14 @@ struct DiagramCard<Content: View>: View {
                 Button {
                     exportAndShare()
                 } label: {
-                    Label("Share", systemImage: "square.and.arrow.up")
-                        .font(.caption.weight(.semibold))
-                        .labelStyle(.titleAndIcon)
+                    if ToolLayoutPolicy.showsIconOnlyShare(accessibilitySize: dynamicTypeSize.isAccessibilitySize) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.body.weight(.semibold))
+                    } else {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                            .font(.caption.weight(.semibold))
+                            .labelStyle(.titleAndIcon)
+                    }
                 }
                 .buttonStyle(.bordered)
                 .tint(Theme.accent)
@@ -431,7 +437,10 @@ struct DiagramCard<Content: View>: View {
                 .accessibilityIdentifier("diagramShareButton")
             }
 
+            // The drawing keeps its size, so labels past this point would print over each other.
+            // Its words are also spoken, and full screen repeats them as text at the full size.
             diagramBody
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 160)
                 .padding(Theme.Space.sm)

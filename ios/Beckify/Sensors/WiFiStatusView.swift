@@ -187,7 +187,7 @@ final class WiFiPathModel: NSObject, ObservableObject, CLLocationManagerDelegate
 
     func requestNetworkInfo() {
         waitingForAuth = true
-        ssidMessage = "Location is required by iOS to read SSID / BSSID / signalStrength. Nothing is uploaded."
+        ssidMessage = "iOS needs Location to show the network name and strength. Nothing is uploaded."
         ensureLocationThen {
             self.fetchNetwork()
             self.startPolling()
@@ -390,11 +390,11 @@ final class WiFiPathModel: NSObject, ObservableObject, CLLocationManagerDelegate
                     let clamped = WiFiCoverageMath.clampStrength(raw)
                     self.signalStrength = clamped
                     if !raw.isFinite {
-                        self.ssidMessage = "SSID from NEHotspotNetwork.fetchCurrent. signalStrength was non-finite, so strength is shown as 0 on Apple’s 0…1 scale."
+                        self.ssidMessage = "Apple gave no usable strength, so it is shown as 0 on the 0…1 scale."
                     } else if clamped <= 0 {
-                        self.ssidMessage = "SSID from NEHotspotNetwork.fetchCurrent. signalStrength is \(Format.number(clamped, digits: 2)) on Apple’s 0…1 scale — often 0 even when Wi-Fi works."
+                        self.ssidMessage = "Apple reports a strength of \(Format.number(clamped, digits: 2)) on its 0…1 scale. It is often 0 even when Wi-Fi works."
                     } else {
-                        self.ssidMessage = "Apple NEHotspotNetwork.signalStrength (0…1), shown as percent and bars. Not a calibrated RF power reading."
+                        self.ssidMessage = "Apple’s own strength (0…1), shown as percent and bars. Not a calibrated RF power reading."
                     }
                 } else {
                     self.ssid = nil
@@ -422,7 +422,7 @@ struct WiFiStatusView: View {
             toolID: .wifiStatus,
             stickyAnswer: sticky,
             copyText: copyText,
-            disclaimer: .sensor(extra: "Online / Captive GETs Apple’s hotspot-detect page. Walk or tap to drop coverage samples. GPS indoor accuracy is often several meters. Apple may return 0.0 for signalStrength even when Wi-Fi works. Link quality is TCP RTT, not ICMP ping."),
+            disclaimer: .sensor(extra: "Online / Captive opens Apple’s hotspot test page. Walk or tap to add coverage samples. GPS indoor accuracy is often several meters. Apple may report a strength of 0 even when Wi-Fi works. Link quality is TCP RTT, not ICMP ping."),
             isResultStale: lookCheck.isStale(path: lookPath)
         ) {
             LookCheckCard(model: lookCheck) {
@@ -430,13 +430,13 @@ struct WiFiStatusView: View {
             }
             ShowWorkCard(
                 toolID: .wifiStatus,
-                symbolic: "look = HTTP GET captive.apple.com/hotspot-detect.html → Success?    A = NEHotspotNetwork.signalStrength ∈ [0, 1]    RTT = TCP connect time",
+                symbolic: "online = Apple’s hotspot page answers “Success”    A = Apple’s strength, 0 to 1    RTT = TCP connect time",
                 substituted: substituted,
                 meaning: "Online / Captive is captive vs online, not a speed test. Primary public RF unit is Apple’s 0…1 strength, shown as percent and bars. Complementary metric is TCP round-trip time. Neither is a calibrated RF power reading."
             )
             RFHonestyBanner(
                 title: "No Wi‑Fi dBm on iOS",
-                detail: "App Store apps cannot read RSSI or dBm. This gauge is Apple’s public 0…1 signalStrength as percent and bars, plus optional TCP RTT. Online / Captive is an HTTP connectivity verdict. It will not invent a reading."
+                detail: "App Store apps cannot read RSSI or dBm. This gauge is Apple’s public 0…1 strength as percent and bars, plus optional TCP RTT. Online / Captive says whether Apple’s test page answers. It will not invent a reading."
             )
             WiFiStrengthGauge(strength: model.signalStrength, onWiFi: model.usesWiFi)
             ResultCard(title: "Associated network", copyText: copyText) {
@@ -457,12 +457,12 @@ struct WiFiStatusView: View {
                     .frame(minHeight: Theme.touchTarget)
                     .padding(.top, 6)
                     .accessibilityLabel("Read SSID and Apple strength")
-                    .accessibilityHint("Uses location in this tool only. Shows Apple’s 0 to 1 signalStrength as percent and bars.")
+                    .accessibilityHint("Uses location in this tool only. Shows Apple’s 0 to 1 strength as percent and bars.")
             }
             if model.denied {
                 ToolEmptyState(
                     title: "Location is needed for SSID and strength",
-                    detail: "iOS will not hand a third-party app the current SSID or Apple’s 0…1 signalStrength without When In Use location. Strength stays blank — the tool will not invent a reading.",
+                    detail: "iOS will not hand a third-party app the current SSID or Apple’s 0…1 strength without Location. Strength stays blank — the tool will not invent a reading.",
                     systemImage: "wifi.slash",
                     showsSettings: true
                 )
@@ -751,7 +751,7 @@ struct WiFiStatusView: View {
             toolID: .wifiStatus,
             notes: notes,
             inputs: [
-                "API": "Online / Captive HTTP + NWPathMonitor + NEHotspotNetwork.signalStrength + TCP RTT",
+                "method": "Online / Captive check, Apple’s strength, and connection time",
                 "mode": surveyMode.rawValue,
                 "rttTarget": rttTarget.rawValue,
                 "rttHost": customRTTHost,
@@ -770,7 +770,7 @@ struct WiFiStrengthGauge: View {
         VStack(alignment: .trailing, spacing: 0) {
             PlotFullscreenControl(title: "Wi-Fi strength", plotName: "Wi-Fi strength gauge") {
                 dial
-                Text("Percent and four bars use Apple’s 0…1 signalStrength. Not dBm.")
+                Text("Percent and four bars use Apple’s 0…1 strength. Not dBm.")
                     .font(Theme.TypeRole.help)
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)

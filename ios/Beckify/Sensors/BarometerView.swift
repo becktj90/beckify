@@ -154,7 +154,7 @@ struct BarometerView: View {
         ) {
             ShowWorkCard(
                 toolID: .barometer,
-                symbolic: "CMAltimeter pressure (kPa) and relative altitude (m)",
+                symbolic: "Barometer pressure (kPa) and relative altitude (m)",
                 substituted: sticky,
                 meaning: "Relative altitude is from the start of this session, not sea-level elevation."
             )
@@ -203,7 +203,7 @@ struct BarometerView: View {
             name: jobName,
             toolID: .barometer,
             notes: notes,
-            inputs: ["sensor": "CMAltimeter"],
+            inputs: ["sensor": "Phone barometer"],
             outputs: [
                 "kPa": model.kPa.map { Format.number($0, digits: 3) } ?? "—",
                 "relative m": model.relativeMeters.map { Format.meters($0) } ?? "—",

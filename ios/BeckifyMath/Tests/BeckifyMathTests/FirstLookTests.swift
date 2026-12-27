@@ -139,4 +139,79 @@ final class FirstLookTests: XCTestCase {
         XCTAssertEqual(try loop(po: 0.4, pi: 0.5).powerOK, true)
         XCTAssertThrowsError(try loop(po: -1, pi: 0.5))
     }
+
+    // MARK: Largest text
+
+    /// A title with “optional” and “check” beside it breaks into single letters, and a pill button
+    /// around several lines of text turns into an egg.
+    func testLargestTextGivesTitlesAndButtonsRoom() {
+        XCTAssertTrue(ToolLayoutPolicy.stacksFieldTitle(accessibilitySize: true))
+        XCTAssertFalse(ToolLayoutPolicy.stacksFieldTitle(accessibilitySize: false))
+        XCTAssertTrue(ToolLayoutPolicy.usesSquareButtons(accessibilitySize: true))
+        XCTAssertFalse(ToolLayoutPolicy.usesSquareButtons(accessibilitySize: false))
+        XCTAssertTrue(ToolLayoutPolicy.showsIconOnlyShare(accessibilitySize: true))
+        XCTAssertFalse(ToolLayoutPolicy.showsIconOnlyShare(accessibilitySize: false))
+    }
+
+    // MARK: Numbers
+
+    func testAmpsDropAPointZero() {
+        XCTAssertEqual(FormatTrace.amps(60), "60 A")
+        XCTAssertEqual(FormatTrace.amps(35), "35 A")
+        XCTAssertEqual(FormatTrace.amps(8), "8 A")
+        XCTAssertEqual(FormatTrace.amps(31.25), "31.3 A")
+        XCTAssertEqual(FormatTrace.amps(4.8), "4.8 A")
+        XCTAssertEqual(FormatTrace.amps(112.5), "112.5 A")
+    }
+
+    /// The same prices must read as the same inputs, or the answer says “Calculate again” right
+    /// after Calculate. The saved text can list them in any order, and “{}” means none.
+    func testSavedPricesReadTheSameInAnyOrder() {
+        XCTAssertEqual(ConductorCost.priceKey(savedJSON: ""), "")
+        XCTAssertEqual(ConductorCost.priceKey(savedJSON: "{}"), "")
+        XCTAssertEqual(ConductorCost.priceKey(savedJSON: "not json"), "")
+        let one = ConductorCost.priceKey(savedJSON: #"{"4":410,"1/0":950.5}"#)
+        XCTAssertEqual(one, ConductorCost.priceKey(savedJSON: #"{"1/0":950.5,"4":410}"#))
+        XCTAssertNotEqual(one, ConductorCost.priceKey(savedJSON: #"{"1/0":950.5,"4":411}"#))
+        XCTAssertFalse(one.isEmpty)
+    }
+
+    // MARK: Words only a programmer would know
+
+    func testScreensDoNotNameAppleCode() throws {
+        let ios = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let words = [
+            "signalStrength", "CMAltimeter", "CoreMotion", "NEHotspotNetwork", "usesCellular", "CMMotion",
+            "CTCarrier", "CTTelephony", "NWPathMonitor", "UserDefaults", "AVAudio", "CoreBluetooth", "JSON contract",
+        ]
+        var found: [String] = []
+        for folder in ["Beckify", "BeckifyMath/Sources"] {
+            let files = FileManager.default.enumerator(at: ios.appendingPathComponent(folder), includingPropertiesForKeys: nil)
+            while let url = files?.nextObject() as? URL {
+                guard url.pathExtension == "swift" else { continue }
+                let code = SensorHonestyLockTests.strippingComments(try String(contentsOf: url, encoding: .utf8))
+                for (index, line) in code.components(separatedBy: "\n").enumerated() {
+                    for text in Self.sentences(in: line) {
+                        for word in words where text.contains(word) {
+                            found.append("\(url.lastPathComponent) line \(index + 1): \(word) in “\(text.prefix(80))”")
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(found, [], found.joined(separator: "\n"))
+    }
+
+    /// The quoted texts on a line that hold a space, which is what a person reads. Keys and
+    /// identifiers have none. `\(…)` parts are code and are left out.
+    private static func sentences(in line: String) -> [String] {
+        line.components(separatedBy: "\"").enumerated()
+            .filter { $0.offset % 2 == 1 }
+            .map { part in
+                part.element.replacingOccurrences(of: #"\\\([^)]*\)*"#, with: "", options: .regularExpression)
+            }
+            .filter { $0.contains(" ") || $0.hasPrefix("CM") }
+    }
 }

@@ -83,7 +83,7 @@ struct ConductorCostView: View {
             system.rawValue, voltage, load, loadUnit.rawValue, powerFactor,
             material.rawValue, construction.rawValue, insulation.rawValue, termination.rawValue,
             ambient, ccc, continuous ? "1" : "0", length, target, maxRuns,
-            dollarsPerKft, priceJSON, includeEGC ? "1" : "0", egcMaterial.rawValue,
+            dollarsPerKft, ConductorCost.priceKey(savedJSON: priceJSON), includeEGC ? "1" : "0", egcMaterial.rawValue,
             dollarsPerKwh, hours,
         ].joined(separator: "|")
     }

@@ -236,9 +236,11 @@ struct PartPinoutDiagram: View {
 
     private func numberBadge(_ context: GraphicsContext, _ number: Int, at point: CGPoint, tint: Color) {
         let rect = CGRect(x: point.x - 8, y: point.y - 8, width: 16, height: 16)
-        context.fill(Path(ellipseIn: rect), with: .color(tint.opacity(0.2)))
+        // Some badges sit on the black chip and some on the card, so the badge brings its own background.
+        context.fill(Path(ellipseIn: rect), with: .color(Color(white: 0.94)))
+        context.stroke(Path(ellipseIn: rect), with: .color(tint), lineWidth: 1.5)
         context.draw(
-            Text("\(number)").font(.system(size: 10, weight: .bold, design: .rounded)).foregroundColor(Theme.foreground),
+            Text("\(number)").font(.system(size: 10, weight: .bold, design: .rounded)).foregroundColor(Color(white: 0.1)),
             at: point,
             anchor: .center
         )

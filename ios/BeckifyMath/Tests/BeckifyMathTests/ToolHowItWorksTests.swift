@@ -61,7 +61,7 @@ final class ToolHowItWorksTests: XCTestCase {
         XCTAssertTrue(cellular?.summary.localizedCaseInsensitiveContains("Online / Captive") == true)
 
         let ble = ToolHowItWorksCatalog.copy(forToolID: "bluetoothScan")
-        XCTAssertTrue(ble?.summary.localizedCaseInsensitiveContains("CoreBluetooth") == true)
+        XCTAssertTrue(ble?.summary.localizedCaseInsensitiveContains("Bluetooth") == true)
         XCTAssertTrue(ble?.summary.localizedCaseInsensitiveContains("radar") == true)
         XCTAssertTrue(ble?.summary.localizedCaseInsensitiveContains("activity") == true)
         XCTAssertTrue(ble?.context.localizedCaseInsensitiveContains("estimate") == true)

@@ -2,6 +2,40 @@ import SwiftUI
 import UIKit
 import BeckifyMath
 
+/// A field’s name, with “optional” and “check” beside it, or under it at accessibility sizes.
+private struct FieldTitleRow: View {
+    let title: String
+    let optional: Bool
+    let lowConfidence: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var layout: AnyLayout {
+        ToolLayoutPolicy.stacksFieldTitle(accessibilitySize: dynamicTypeSize.isAccessibilitySize)
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout())
+    }
+
+    var body: some View {
+        layout {
+            Text(FieldLabel.caps(title))
+                .font(Theme.TypeRole.fieldLabel)
+                .tracking(0.6)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if optional {
+                Text("optional")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.muted.opacity(0.7))
+            }
+            if lowConfidence {
+                Text("check")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Theme.warn)
+            }
+        }
+    }
+}
+
 struct NumberField: View {
     let title: String
     let unit: String
@@ -21,22 +55,7 @@ struct NumberField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(FieldLabel.caps(title))
-                    .font(Theme.TypeRole.fieldLabel)
-                    .tracking(0.6)
-                    .foregroundStyle(Theme.muted)
-                if optional {
-                    Text("optional")
-                        .font(.caption2)
-                        .foregroundStyle(Theme.muted.opacity(0.7))
-                }
-                if lowConfidence {
-                    Text("check")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Theme.warn)
-                }
-            }
+            FieldTitleRow(title: title, optional: optional, lowConfidence: lowConfidence)
             HStack(alignment: .firstTextBaseline) {
                 TextField(placeholder, text: $text)
                     .keyboardType(keyboard)
@@ -114,22 +133,7 @@ struct TextInputField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(FieldLabel.caps(title))
-                    .font(Theme.TypeRole.fieldLabel)
-                    .tracking(0.6)
-                    .foregroundStyle(Theme.muted)
-                if optional {
-                    Text("optional")
-                        .font(.caption2)
-                        .foregroundStyle(Theme.muted.opacity(0.7))
-                }
-                if lowConfidence {
-                    Text("check")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Theme.warn)
-                }
-            }
+            FieldTitleRow(title: title, optional: optional, lowConfidence: lowConfidence)
             HStack(alignment: .firstTextBaseline) {
                 TextField(placeholder, text: $text)
                     .keyboardType(.default)

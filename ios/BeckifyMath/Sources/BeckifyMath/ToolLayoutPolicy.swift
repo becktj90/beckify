@@ -33,4 +33,21 @@ public enum ToolLayoutPolicy {
     public static func capsStickyAnswerHeight(accessibilitySize: Bool) -> Bool {
         accessibilitySize
     }
+
+    /// “optional” and “check” go under a field’s title at accessibility sizes. Beside it, all three
+    /// break into single letters on a compact phone.
+    public static func stacksFieldTitle(accessibilitySize: Bool) -> Bool {
+        accessibilitySize
+    }
+
+    /// Bordered buttons use the field corner radius at accessibility sizes. A pill around several
+    /// lines of text turns into an egg.
+    public static func usesSquareButtons(accessibilitySize: Bool) -> Bool {
+        accessibilitySize
+    }
+
+    /// Share on a diagram is its icon alone at accessibility sizes, so the diagram’s title keeps its room.
+    public static func showsIconOnlyShare(accessibilitySize: Bool) -> Bool {
+        accessibilitySize
+    }
 }
