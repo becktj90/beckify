@@ -120,7 +120,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         // Published values arrive before they are stored, so read them on the
         // next turn of the main queue.
         let map = DriveMapModel.shared
+        #if DEBUG
+        if DriveLaunchFixture.carPlayDemo { map.runCarPlayDemo() } else { map.connect(to: .shared) }
+        #else
         map.connect(to: .shared)
+        #endif
         mapChanges = map.$recents.map { _ in () }
             .merge(with: map.$destination.map { _ in () }, map.$routes.map { _ in () }, map.$isRouting.map { _ in () })
             .receive(on: DispatchQueue.main)
@@ -634,7 +638,38 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 })
             }
         }
-        return [CPListSection(items: Array(items.prefix(Int(CPListTemplate.maximumItemCount))))]
+        // Under the next turn, where they can be read without scrolling.
+        var templates: [CPListTemplateItem] = items
+        templates.insert(contentsOf: readingItems(screen.readings), at: min(1, items.count))
+        return [CPListSection(items: Array(templates.prefix(Int(CPListTemplate.maximumItemCount))))]
+    }
+
+    /// The driver's map readings as one row of small tiles. Before iOS 26,
+    /// CarPlay has no such tile, so they are a line of text.
+    private func readingItems(_ readings: [CarPlayGuidance.Reading]) -> [CPListTemplateItem] {
+        guard !readings.isEmpty else { return [] }
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            let tiles = readings.map { reading in
+                CPListImageRowItemCondensedElement(
+                    image: CarPlayTileRenderer.symbolImage(reading.symbol, size: CPListImageRowItemCondensedElement.maximumImageSize),
+                    imageShape: .roundedRectangle, title: reading.value, subtitle: reading.name, accessorySymbolName: nil
+                )
+            }
+            let row = CPListImageRowItem(text: nil, condensedElements: tiles, allowsMultipleLines: true)
+            let kinds = readings.map(\.kind)
+            row.listImageRowHandler = { [weak self] _, index, completion in
+                if kinds.indices.contains(index) { self?.showGauge(kinds[index]) }
+                completion()
+            }
+            return [row]
+        }
+        #endif
+        return [CPListItem(
+            text: readings.map(\.value).joined(separator: "  ·  "),
+            detailText: readings.map(\.name).joined(separator: "  ·  "),
+            image: UIImage(systemName: "gauge.with.dots.needle.67percent")
+        )]
     }
 
     // MARK: Car
@@ -869,7 +904,10 @@ enum CarPlayCopySource {
 
     /// Numbers behind the CarPlay gauge tiles, from the shared dashboard model.
     static func tileInputs() -> DriveCarPlayTileInputs {
-        tileInputs(from: DashboardModel.shared)
+        #if DEBUG
+        if DriveLaunchFixture.carPlayDemo { return MainActor.assumeIsolated { tileInputs(from: MapFixtureView.carPlayDemo) } }
+        #endif
+        return tileInputs(from: DashboardModel.shared)
     }
 
     /// Same inputs from a specific model — the phone dashboard builds its

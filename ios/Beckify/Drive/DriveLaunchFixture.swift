@@ -15,6 +15,12 @@ enum DriveLaunchFixture {
         UserDefaults.standard.bool(forKey: "BeckifyDriveCarPlayPreview")
     }
 
+    /// Drives the seeded route on the car's screen, from sample coordinates
+    /// instead of the phone's.
+    static var carPlayDemo: Bool {
+        UserDefaults.standard.bool(forKey: "BeckifyCarPlayDemo")
+    }
+
     static var mapPreview: Bool {
         UserDefaults.standard.bool(forKey: "BeckifyDriveMapPreview")
     }

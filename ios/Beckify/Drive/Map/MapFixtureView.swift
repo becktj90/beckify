@@ -23,6 +23,8 @@ struct MapFixtureView: View {
         )
     }
 
+    static let carPlayDemo = makeDashboard()
+
     /// `-BeckifyDriveMapRoutes YES` opens on the route list, and
     /// `-BeckifyDriveMapCharge 12` sets the battery.
     private static func makeDashboard() -> DashboardModel {
