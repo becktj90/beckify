@@ -34,6 +34,37 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
     /// Last raw reply per command, for the debug PID inspector. Not in release builds.
     @Published private(set) var rawReplies: [String: RawReply] = [:]
     #endif
+    enum TroubleCheck: Equatable {
+        case notAsked
+        case asking
+        /// Nil for a question the car didn't clearly answer.
+        case answered(stored: [String]?, pending: [String]?)
+    }
+
+    @Published private(set) var troubleCheck = TroubleCheck.notAsked
+    private var storedCodes: [String]?
+
+    /// Set up and polling, so a question would reach the car.
+    var canCheckTroubleCodes: Bool { writeCharacteristic != nil && !live.isEmpty && troubleCheck != .asking }
+
+    /// Asks between two readings. Starting the cycle over afterwards puts back
+    /// any header it had set.
+    func checkTroubleCodes() {
+        guard canCheckTroubleCodes else { return }
+        troubleCheck = .asking
+        storedCodes = nil
+        queue += OBDCommandPlan.troubleCodeQueries(profile: profile)
+        live = []
+        pump()
+    }
+
+    private func noteTroubleCodes(command: String, reply: String?) {
+        guard troubleCheck == .asking else { return }
+        let codes = reply.flatMap { TroubleCodes.decode(reply: $0, request: command) }
+        if command == "03" { storedCodes = codes }
+        if command == "07" { troubleCheck = .answered(stored: storedCodes, pending: codes) }
+    }
+
     /// False on a new install, while `profile` is only a stand-in.
     @Published private(set) var carIsChosen: Bool
     @Published var profile: VehicleProfile {
@@ -391,8 +422,9 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
     }
 
     private func timedOut() {
-        guard inflight != nil else { return }
+        guard let missed = inflight else { return }
         inflight = nil
+        noteTroubleCodes(command: missed, reply: nil)
         missedReplies += 1
         if missedReplies >= 4 {
             linkTitle = "No data"
@@ -420,6 +452,7 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
             rawReplies[key] = RawReply(reply: reply.trimmingCharacters(in: .whitespacesAndNewlines), at: Date())
         }
         #endif
+        noteTroubleCodes(command: command, reply: reply)
         switch OBDDecode.interpret(command: command, reply: reply) {
         case .adapter:
             missedReplies = 0
@@ -523,6 +556,7 @@ final class OBDBluetoothSession: NSObject, ObservableObject {
         queue = []
         live = []
         buffer = ""
+        troubleCheck = .notAsked
         pendingServices = 0
         writeCharacteristic = nil
         notifyCharacteristic = nil
