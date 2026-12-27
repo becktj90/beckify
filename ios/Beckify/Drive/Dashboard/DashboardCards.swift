@@ -111,7 +111,7 @@ struct DashboardCardView: View {
         case .precondition:
             PreconditionCard(pack: model.value(.packTempC), advice: model.preconditionAdvice, units: units)
         case .degradation:
-            DegradationCard(log: model.capacityLog)
+            DegradationCard(log: model.capacityLog, report: model.batteryReport)
         case .grade:
             GradeCard(
                 grade: model.insights.grade.gradePercent,
