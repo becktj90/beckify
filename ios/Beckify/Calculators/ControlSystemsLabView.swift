@@ -359,11 +359,11 @@ struct ControlSystemsLabView: View {
                     label: "Phase margin",
                     value: ControlSystems.formatFinite(result.margins.phaseMarginDeg, digits: 1, suffix: "°"),
                     emphasis: true,
-                    tone: Theme.good
+                    tone: result.closedLoopStable ? Theme.good : Theme.warn
                 )
                 ResultRow(
                     label: "Gain margin",
-                    value: ControlSystems.formatFinite(result.margins.gainMarginDb, digits: 1, suffix: " dB"),
+                    value: result.gainMarginText,
                     emphasis: true
                 )
                 ResultRow(label: "ωc (gain xing)", value: ControlSystems.formatFinite(result.margins.gainCrossover, digits: 2, suffix: " rad/s"))
@@ -499,7 +499,7 @@ struct ControlSystemsLabView: View {
     private func bodeCharts(_ result: ControlBodeResult) -> some View {
         DiagramCard(
             title: "Bode magnitude",
-            accessibilitySummary: "Open-loop magnitude in dB versus rad/s. Phase margin \(ControlSystems.formatFinite(result.margins.phaseMarginDeg, digits: 1, suffix: "°")), gain margin \(ControlSystems.formatFinite(result.margins.gainMarginDb, digits: 1, suffix: " dB")).",
+            accessibilitySummary: "Open-loop magnitude in dB versus rad/s. Phase margin \(ControlSystems.formatFinite(result.margins.phaseMarginDeg, digits: 1, suffix: "°")), gain margin \(result.gainMarginText).",
             exportName: "control-bode-mag"
         ) {
             EngineerLinePlot(
@@ -711,7 +711,7 @@ struct ControlSystemsLabView: View {
             plant = p
             outputs = [
                 "PM": ControlSystems.formatFinite(r.margins.phaseMarginDeg, digits: 1, suffix: "°"),
-                "GM": ControlSystems.formatFinite(r.margins.gainMarginDb, digits: 1, suffix: " dB"),
+                "GM": r.gainMarginText,
                 "ωc": ControlSystems.formatFinite(r.margins.gainCrossover, digits: 2, suffix: " rad/s"),
                 "ωb": ControlSystems.formatFinite(r.bandwidth, digits: 2, suffix: " rad/s"),
             ]
@@ -782,7 +782,7 @@ struct ControlSystemsLabView: View {
             }
             return "\(result.mode.displayName)  ·  unstable"
         case .bode(_, let result):
-            return "PM \(ControlSystems.formatFinite(result.margins.phaseMarginDeg, digits: 1, suffix: "°"))  ·  GM \(ControlSystems.formatFinite(result.margins.gainMarginDb, digits: 1, suffix: " dB"))  ·  ωc \(ControlSystems.formatFinite(result.margins.gainCrossover, digits: 2, suffix: " rad/s"))"
+            return "PM \(ControlSystems.formatFinite(result.margins.phaseMarginDeg, digits: 1, suffix: "°"))  ·  GM \(result.gainMarginText)  ·  ωc \(ControlSystems.formatFinite(result.margins.gainCrossover, digits: 2, suffix: " rad/s"))"
         case .lead(_, let result):
             return "Gc = \(result.display)"
         }
@@ -817,7 +817,7 @@ struct ControlSystemsLabView: View {
             }
             return "\(result.mode.displayName)  ·  unstable"
         case .bode(_, let result):
-            return "PM \(ControlSystems.formatFinite(result.margins.phaseMarginDeg, digits: 1, suffix: "°"))  ·  GM \(ControlSystems.formatFinite(result.margins.gainMarginDb, digits: 1, suffix: " dB"))  ·  ωc \(ControlSystems.formatFinite(result.margins.gainCrossover, digits: 2))"
+            return "PM \(ControlSystems.formatFinite(result.margins.phaseMarginDeg, digits: 1, suffix: "°"))  ·  GM \(result.gainMarginText)  ·  ωc \(ControlSystems.formatFinite(result.margins.gainCrossover, digits: 2))"
         case .lead(_, let result):
             return "Gc  ·  α \(Format.number(result.alpha, digits: 2))  ·  T \(Format.number(result.timeConstant, digits: 2)) s"
         }
