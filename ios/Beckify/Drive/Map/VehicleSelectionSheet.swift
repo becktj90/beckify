@@ -14,6 +14,8 @@ import SwiftUI
 struct VehicleSelectionSheet: View {
     @ObservedObject var dashboard: DashboardModel
     @ObservedObject var store: VehicleSelectionStore
+    /// The map is always dark. Drive follows the phone, and a black sheet over a light screen looks like another app.
+    var overMap = false
     @Environment(\.dismiss) private var dismiss
     @State private var showingCustomForm = false
 
@@ -81,7 +83,7 @@ struct VehicleSelectionSheet: View {
             }
         }
         .presentationDetents([.large])
-        .preferredColorScheme(.dark) // Part of the always-dark map surface.
+        .preferredColorScheme(overMap ? .dark : nil)
     }
 
     private func vehicleRow(_ vehicle: CatalogVehicle) -> some View {

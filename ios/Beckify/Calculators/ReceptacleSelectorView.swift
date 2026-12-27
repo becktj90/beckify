@@ -644,7 +644,7 @@ struct ReceptacleFaceView: View {
         case .line1: return Color(red: 0.96, green: 0.62, blue: 0.25)
         case .line2: return Color(red: 0.95, green: 0.42, blue: 0.42)
         case .line3: return Theme.accent
-        case .neutral: return Color(red: 0.82, green: 0.84, blue: 0.90)
+        case .neutral: return Color(red: 0.56, green: 0.58, blue: 0.62) // Gray, visible on light and dark.
         case .ground: return Theme.good
         }
     }
