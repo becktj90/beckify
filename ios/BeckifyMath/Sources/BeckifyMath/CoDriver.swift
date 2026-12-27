@@ -84,12 +84,21 @@ public struct CoDriver: Equatable, Sendable {
         static let holidays = ["nochebuena", "christmas", "newYear", "july4", "halloween", "thanksgiving"]
 
         /// Everything `remark` can ask a pack for.
-        public static let allKeys: [String] =
-            ["tight", "hardStop", "movingAgain", "longLight", "traffic", "almostThere", "halfway", "longWay", "twoHours", "hourIn",
-             "downhillCharging", "downhill", "uphill", "rough", "smooth", "highway", "rain", "hot", "cold", "windy", "weekend"]
-            + minutesLeft.map { "minutesLeft.\($0)" } + milesDone.map { "milesDone.\($0)" }
-            + charge.map { "charge.\($0)" } + fuel.map { "fuel.\($0)" }
-            + holidays + dayparts + ["story", "aside"]
+        /// Built in steps: as one expression it took older compilers too long to check.
+        public static let allKeys: [String] = {
+            var keys: [String] = [
+                "tight", "hardStop", "movingAgain", "longLight", "traffic", "almostThere", "halfway", "longWay", "twoHours", "hourIn",
+                "downhillCharging", "downhill", "uphill", "rough", "smooth", "highway", "rain", "hot", "cold", "windy", "weekend",
+            ]
+            for minutes in minutesLeft { keys.append("minutesLeft.\(minutes)") }
+            for miles in milesDone { keys.append("milesDone.\(miles)") }
+            for percent in charge { keys.append("charge.\(percent)") }
+            for percent in fuel { keys.append("fuel.\(percent)") }
+            keys += holidays
+            keys += dayparts
+            keys += ["story", "aside"]
+            return keys
+        }()
     }
 
     public struct Remark: Equatable, Sendable {
