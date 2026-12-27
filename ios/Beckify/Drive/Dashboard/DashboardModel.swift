@@ -380,6 +380,17 @@ final class DashboardModel: ObservableObject, OBDSessionObserving {
 
     /// Pack size: typed, else the selected vehicle's figure, else the
     /// profile's published figure (Bolt: 65 kWh).
+    /// Nil until the car has reported its capacity at least once.
+    var batteryReport: BatteryReport? {
+        BatteryReport(
+            log: capacityLog,
+            vehicle: session == nil ? profile.title : VehicleSelectionStore.shared.selection?.displayName ?? profile.title,
+            // Published, not typed: a typed size may already allow for wear.
+            publishedKWh: vehicleDefaults?.usableKWh ?? DrivePlanning.defaults(for: profile)?.usableKWh,
+            nominalVolts: (spec ?? .bolt).nominalPackVolts
+        )
+    }
+
     var effectivePackKWh: Double? {
         planning.usableKWh ?? vehicleDefaults?.usableKWh ?? DrivePlanning.defaults(for: profile)?.usableKWh
     }

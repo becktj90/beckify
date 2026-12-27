@@ -439,9 +439,46 @@ struct PreconditionCard: View {
     }
 }
 
+private struct BatteryReportSheet: View {
+    let report: BatteryReport
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(report.headline).font(.title2.weight(.semibold))
+                        Text(report.trendText).foregroundStyle(DriveTheme.muted)
+                    }
+                    .padding(.vertical, 4)
+                } header: {
+                    Text(report.vehicle)
+                }
+                Section {
+                    ForEach(report.rows) { row in
+                        LabeledContent(row.label, value: row.value)
+                    }
+                } footer: {
+                    Text(BatteryReport.disclaimer)
+                }
+            }
+            .navigationTitle("Battery report")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { ShareLink(item: report.shareText) }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+        .tint(DriveTheme.accent)
+    }
+}
+
 /// Daily capacity readings over months, with a fitted trend.
 struct DegradationCard: View {
     let log: CapacityLog
+    var report: BatteryReport?
+    @State private var showingReport = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -495,11 +532,25 @@ struct DegradationCard: View {
                 .foregroundStyle(DriveTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Capacity trend")
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if report != nil {
+                Button { showingReport = true } label: {
+                    Label("Battery report", systemImage: "doc.text")
+                        .font(.footnote.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .foregroundStyle(DriveTheme.accent)
+                .accessibilityIdentifier("drive.batteryReport")
+            }
+        }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .driveCard()
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Capacity trend")
+        .sheet(isPresented: $showingReport) {
+            if let report { BatteryReportSheet(report: report) }
+        }
     }
 
     private var caption: String {
