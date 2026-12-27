@@ -8,8 +8,8 @@ import Foundation
 final class CoDriverSession {
     private var driver: CoDriver
     private let voice: VoiceGuidance
-    private let startedAt = Date()
-    private var lastTick = Date()
+    private let startedAt: Date
+    private var lastTick: Date
     private var movingSeconds = 0.0
     /// Driven on routes that a re-route has since replaced.
     private var earlierMeters = 0.0
@@ -20,12 +20,14 @@ final class CoDriverSession {
 
     init(voice: VoiceGuidance) {
         self.voice = voice
+        startedAt = Self.clock()
+        lastTick = startedAt
         driver = CoDriver(heard: UserDefaults.standard.dictionary(forKey: Self.heardKey) as? [String: Int] ?? [:])
     }
 
     /// Call for every fix, after its prompts have been spoken.
     func tick(engine: NavigationEngine, isRerouting: Bool, check: TripCheck.Result?, dashboard: DashboardModel, units: DriveUnitPreference) {
-        let now = clock()
+        let now = Self.clock()
         let speed = dashboard.liveSpeed?.kph
         let elapsed = now.timeIntervalSince(lastTick)
         lastTick = now
@@ -60,13 +62,13 @@ final class CoDriverSession {
         )
         guard let remark = driver.remark(on: scene, at: now, level: DashboardPreferences.shared.coDriver, pack: pack) else { return }
         #if DEBUG
-        NSLog("CoDriver %@: %@", remark.key, remark.line.text)
+        NSLog("CoDriver %.0f s, %.0f s free, %.1f s long, %@: %@", spent, scene.secondsUntilPrompt, remark.line.seconds ?? 0, remark.key, remark.line.text)
         #endif
         voice.chat(remark.line)
         UserDefaults.standard.set(driver.heard, forKey: Self.heardKey)
     }
 
-    func promptSpoken() { driver.promptSpoken(at: clock()) }
+    func promptSpoken() { driver.promptSpoken(at: Self.clock()) }
 
     func rerouted(from old: NavigationEngine?) {
         reroutes += 1
@@ -75,7 +77,7 @@ final class CoDriverSession {
 
     /// The closing line that fits how the trip went, a different one each time.
     func signOff(destination: String?, score: Double?) -> String {
-        let now = clock()
+        let now = Self.clock()
         let fitting = CoDriver.signOffs(
             for: .init(
                 seconds: now.timeIntervalSince(startedAt), score: score,
@@ -88,12 +90,14 @@ final class CoDriverSession {
         return fitting[count % fitting.count]
     }
 
-    /// `-BeckifyCoDriverClock 20` runs a debug build's trip clock 20 times
-    /// faster, to hear an hour's remarks in minutes.
-    private func clock() -> Date {
+    #if DEBUG
+    /// Set by the scripted drive, which skips the quiet stretches.
+    static var scriptedNow: Date?
+    #endif
+
+    private static func clock() -> Date {
         #if DEBUG
-        let speed = UserDefaults.standard.double(forKey: "BeckifyCoDriverClock")
-        if speed > 1 { return startedAt.addingTimeInterval(Date().timeIntervalSince(startedAt) * speed) }
+        if let scriptedNow { return scriptedNow }
         #endif
         return Date()
     }

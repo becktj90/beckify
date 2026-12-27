@@ -1,11 +1,5 @@
 {
   "formatVersion": 1,
-  "id": "ray-delgado",
-  "name": "Ray",
-  "language": "en",
-  "voiceID": "DESKFuIe2uBJLpPcYIAH",
-  "model": "eleven_v4",
-  "speaksStreetNames": true,
   "fragments": {
     "at the roundabout take the first exit": "at-the-roundabout-take-the-first-exit.m4a",
     "at the roundabout take the fourth exit": "at-the-roundabout-take-the-fourth-exit.m4a",
@@ -91,62 +85,2948 @@
     "your destination is on the right": "your-destination-is-on-the-right.m4a",
     "zero": "zero.m4a"
   },
+  "id": "ray-delgado",
+  "language": "en",
   "lines": {
+    "afternoon": [
+      {
+        "file": "afternoon-this-hour-of-the-afternoon.m4a",
+        "seconds": 8.2,
+        "text": "This hour of the afternoon, that's when the tools get heavy. Mine used to hide from me."
+      },
+      {
+        "file": "afternoon-afternoons-when-you-make-your.m4a",
+        "seconds": 6.9,
+        "text": "Afternoon's when you make your mistakes, so that's when you go slow. My father taught me that. So did a ladder."
+      },
+      {
+        "file": "afternoon-this-is-cafecito-time-little.m4a",
+        "seconds": 9.6,
+        "text": "This is cafecito time. Little cup, lots of sugar. You drink it standing up, and then you can hear colors."
+      },
+      {
+        "file": "afternoon-back-home-in-tampa-by.m4a",
+        "seconds": 5.4,
+        "text": "Back home in Tampa, by three o'clock there's always one cloud putting its shoes on."
+      },
+      {
+        "file": "afternoon-i-used-to-tell-the.m4a",
+        "seconds": 6.0,
+        "text": "I used to tell the customer, I'll be there this afternoon. I never said which one."
+      },
+      {
+        "file": "afternoon-long-day-youre-over-the.m4a",
+        "seconds": 7.1,
+        "text": "Long day? You're over the hump. From here it's all downhill, and I don't mean the road."
+      },
+      {
+        "file": "afternoon-excuse-me-this-is-about.m4a",
+        "seconds": 13.3,
+        "text": "Excuse me. This is about the hour my father took his nap. Twenty minutes, in a chair, with the newspaper on his face. If you turned off the baseball, he'd say, I was watching that."
+      },
+      {
+        "file": "afternoon-in-the-afternoon-on-a.m4a",
+        "seconds": 16.4,
+        "text": "In the afternoon on a job, everything gets funny. You're tired, you drop a screw, and that's it. One time Big Tony said the word bushing, and six grown men had to sit down. Bushing."
+      },
+      {
+        "file": "afternoon-in-the-afternoon-my-grandmother.m4a",
+        "seconds": 12.6,
+        "text": "In the afternoon, my grandmother would bring her chair out to the sidewalk. Then the neighbor brought hers. After a while it looked like a theater, and the show was everybody walking by. She gave reviews."
+      },
+      {
+        "file": "afternoon-the-afternoons-long-isnt-it.m4a",
+        "seconds": 14.3,
+        "text": "The afternoon's long, isn't it? My mother had a cure. A little coffee, a lot of milk, and a piece of buttered bread to dunk. I've eaten in good restaurants. I never had anything better than that bread."
+      }
+    ],
     "airBad": [
       {
         "file": "airbad-oof-the-airs-nasty.m4a",
+        "seconds": 5.3,
         "text": "Oof, the air's nasty ahead. Windows up, recirculate, don't breathe that."
       }
     ],
     "airClear": [
       {
         "file": "airclear-there-we-go-fresh.m4a",
+        "seconds": 3.9,
         "text": "There we go, fresh air again. That's better, no?"
+      }
+    ],
+    "almostThere": [
+      {
+        "file": "almostthere-almost-there-this-is-the.m4a",
+        "seconds": 4.4,
+        "text": "Almost there. This is the part where people hurry. Don't."
+      },
+      {
+        "file": "almostthere-just-a-few-minutes-now.m4a",
+        "seconds": 4.1,
+        "text": "Just a few minutes now. I'm putting my shoes back on."
+      },
+      {
+        "file": "almostthere-nearly-there-the-last-piece.m4a",
+        "seconds": 7.6,
+        "text": "Nearly there. The last piece of wire is always the one you cut too short. Easy does it."
+      },
+      {
+        "file": "almostthere-getting-close-let-me-clear.m4a",
+        "seconds": 5.4,
+        "text": "Getting close. Let me clear my throat so I can say goodbye properly."
+      },
+      {
+        "file": "almostthere-a-few-more-minutes-start.m4a",
+        "seconds": 6.7,
+        "text": "A few more minutes. Start thinking about parking. Parking is where families fall apart."
+      },
+      {
+        "file": "almostthere-almost-done-you-did-good.m4a",
+        "seconds": 5.6,
+        "text": "Almost done. You did good today. I'm not just saying it. I'm saying it a little."
+      },
+      {
+        "file": "almostthere-were-close-i-was-just.m4a",
+        "seconds": 5.0,
+        "text": "We're close. I was just getting to my best story, too."
+      },
+      {
+        "file": "almostthere-nearly-there-funny-how-the.m4a",
+        "seconds": 5.8,
+        "text": "Nearly there. Funny how the last few minutes know exactly how long they are."
+      },
+      {
+        "file": "almostthere-my-father-five-minutes-from.m4a",
+        "seconds": 13.1,
+        "text": "My father, five minutes from anywhere, he'd start combing his hair. Every trip. He was bald. He'd still do it. He said, you arrive like you mean it."
+      },
+      {
+        "file": "almostthere-the-kids-used-to-say.m4a",
+        "seconds": 12.9,
+        "text": "The kids used to say, are we there yet, and I'd say, five more minutes. Every time. Could be two hours. So now it really is about five minutes, and nobody's here to believe me."
       }
     ],
     "arrival": [
       {
+        "file": "arrival-look-at-that-both-of.m4a",
+        "seconds": 3.4,
+        "text": "Look at that. Both of us in one piece."
+      },
+      {
+        "file": "arrival-and-done-dont-forget-your.m4a",
+        "seconds": 5.2,
+        "text": "And done. Don't forget your phone. I'm in it."
+      },
+      {
+        "file": "arrival-good-driving-i-only-closed.m4a",
+        "seconds": 4.0,
+        "text": "Good driving. I only closed my eyes twice."
+      },
+      {
+        "file": "arrival-ah-my-back-go-on.m4a",
+        "seconds": 4.6,
+        "text": "Ah, my back. Go on, I'll wait here."
+      },
+      {
+        "file": "arrival-thats-the-job-get-out.m4a",
+        "seconds": 4.2,
+        "text": "That's the job. Get out slow, stretch the legs."
+      },
+      {
+        "file": "arrival-id-help-you-carry-things.m4a",
+        "seconds": 4.7,
+        "text": "I'd help you carry things, but, you know. No arms."
+      },
+      {
+        "file": "arrival-we-made-it-i-never.m4a",
+        "seconds": 5.0,
+        "text": "We made it. I never doubted you. Much."
+      },
+      {
+        "file": "arrival-i-like-this-part-everything.m4a",
+        "seconds": 5.4,
+        "text": "I like this part. Everything off, nice and quiet."
+      }
+    ],
+    "arrivalHome": [
+      {
         "file": "arrival-there-you-are-home.m4a",
+        "seconds": 4.1,
         "text": "There you are. Home safe. That's the whole job."
+      },
+      {
+        "file": "arrivalhome-home-best-stop-on-any.m4a",
+        "seconds": 5.7,
+        "text": "Home. Best stop on any route."
+      },
+      {
+        "file": "arrivalhome-home-safe-go-on-somebodys.m4a",
+        "seconds": 3.7,
+        "text": "Home safe. Go on, somebody's glad to see you."
+      },
+      {
+        "file": "arrivalhome-home-shoes-off-feet-up.m4a",
+        "seconds": 4.9,
+        "text": "Home. Shoes off, feet up. You earned it."
+      },
+      {
+        "file": "arrivalhome-home-sweet-home-tell-the.m4a",
+        "seconds": 4.4,
+        "text": "Home sweet home. Tell the house I said hello."
+      },
+      {
+        "file": "arrivalhome-there-you-are-home-safe.m4a",
+        "seconds": 9.2,
+        "text": "There you are. Home safe. Go on, go inside. Somebody's glad to see you. That's the whole job."
+      }
+    ],
+    "arrivalLong": [
+      {
+        "file": "arrivallong-that-was-a-long-one.m4a",
+        "seconds": 5.9,
+        "text": "That was a long one. Walk around a little before you do anything else."
+      },
+      {
+        "file": "arrivallong-ay-my-knees-and-i.m4a",
+        "seconds": 7.8,
+        "text": "Ay, my knees, and I don't even have knees. Long drive. Well done."
+      },
+      {
+        "file": "arrivallong-a-real-trip-that-one.m4a",
+        "seconds": 6.2,
+        "text": "A real trip, that one. On a job that long, I'd have eaten two lunches."
+      },
+      {
+        "file": "arrivallong-i-told-you-every-story.m4a",
+        "seconds": 5.4,
+        "text": "I told you every story I know. Next time, you talk."
+      },
+      {
+        "file": "arrivallong-long-way-and-you-kept.m4a",
+        "seconds": 5.9,
+        "text": "Long way, and you kept your head the whole time. Good. Drink some water."
+      },
+      {
+        "file": "arrivallong-we-made-it-all-that.m4a",
+        "seconds": 11.8,
+        "text": "We made it. All that road, and you did it beautiful. Now watch me try to stand up. Go on in. I'll be a minute."
+      },
+      {
+        "file": "arrivallong-there-it-is-my-father.m4a",
+        "seconds": 10.7,
+        "text": "There it is. My father, after a long drive, he'd pat the dashboard twice. Good girl. You drove well today. Go ahead. Pat the dashboard."
+      }
+    ],
+    "arrivalNight": [
+      {
+        "file": "arrivalnight-made-it-quiet-now-people.m4a",
+        "seconds": 5.0,
+        "text": "Made it. Quiet now, people are sleeping. Good night, my friend."
+      },
+      {
+        "file": "arrivalnight-late-one-get-some-rest.m4a",
+        "seconds": 5.0,
+        "text": "Late one. Get some rest. The world will still be broken in the morning."
+      },
+      {
+        "file": "arrivalnight-excuse-me-past-my-bedtime.m4a",
+        "seconds": 6.7,
+        "text": "Excuse me. Past my bedtime by about four hours. Sleep well."
+      },
+      {
+        "file": "arrivalnight-close-the-door-easy-i.m4a",
+        "seconds": 5.9,
+        "text": "Close the door easy. I woke up a whole street once with a van door."
+      },
+      {
+        "file": "arrivalnight-safe-and-its-late-thats.m4a",
+        "seconds": 4.6,
+        "text": "Safe, and it's late. That's two good reasons to go to bed."
+      }
+    ],
+    "arrivalQuick": [
+      {
+        "file": "arrivalquick-thats-it-i-just-got.m4a",
+        "seconds": 3.2,
+        "text": "That's it? I just got comfortable."
+      },
+      {
+        "file": "arrivalquick-quick-one-i-didnt-even.m4a",
+        "seconds": 5.6,
+        "text": "Quick one. I didn't even finish clearing my throat. There."
+      },
+      {
+        "file": "arrivalquick-we-could-have-walked-i.m4a",
+        "seconds": 4.9,
+        "text": "We could have walked. I couldn't have walked. But you could."
+      },
+      {
+        "file": "arrivalquick-shortest-job-of-my-career.m4a",
+        "seconds": 5.0,
+        "text": "Shortest job of my career. I'm still charging for the full hour."
+      },
+      {
+        "file": "arrivalquick-short-and-sweet-like-a.m4a",
+        "seconds": 2.9,
+        "text": "Short and sweet, like a good cafecito."
+      }
+    ],
+    "arrivalTraffic": [
+      {
+        "file": "arrivaltraffic-after-all-that-traffic-i.m4a",
+        "seconds": 6.2,
+        "text": "After all that traffic. I aged a year. You look fine."
+      },
+      {
+        "file": "arrivaltraffic-all-that-stop-and-go.m4a",
+        "seconds": 6.2,
+        "text": "All that stop and go, and you never lost your temper. Or you lost it quietly."
+      },
+      {
+        "file": "arrivaltraffic-we-earned-that-one-inch.m4a",
+        "seconds": 4.1,
+        "text": "We earned that one, inch by inch."
+      },
+      {
+        "file": "arrivaltraffic-next-time-we-bring-a.m4a",
+        "seconds": 3.9,
+        "text": "Next time, we bring a sandwich for the traffic."
+      }
+    ],
+    "aside": [
+      {
+        "file": "aside-sorry-sorry-that-one-had.m4a",
+        "seconds": 5.6,
+        "text": "Sorry. Sorry. That one had a return address."
+      },
+      {
+        "file": "aside-dont-mind-me-thats-an.m4a",
+        "seconds": 6.5,
+        "text": "Don't mind me. That's an old bolero. I only know the middle."
+      },
+      {
+        "file": "aside-nothing-i-just-remembered-something.m4a",
+        "seconds": 6.5,
+        "text": "Nothing. I just remembered something. No, I can't tell you that one."
+      },
+      {
+        "file": "aside-forty-years-of-attic-dust.m4a",
+        "seconds": 6.3,
+        "text": "Forty years of attic dust. It leaves a little at a time."
+      },
+      {
+        "file": "aside-this-is-nice.m4a",
+        "seconds": 2.8,
+        "text": "This is nice."
+      },
+      {
+        "file": "aside-manny-ay-manny.m4a",
+        "seconds": 5.2,
+        "text": "Manny. Ay, Manny."
+      },
+      {
+        "file": "aside-excuse-me-retired-people-yawn.m4a",
+        "seconds": 5.0,
+        "text": "Excuse me. Retired people yawn at everything."
+      },
+      {
+        "file": "aside-im-alright-its-only-loud.m4a",
+        "seconds": 5.3,
+        "text": "I'm alright. It's only loud. It was always only loud."
+      },
+      {
+        "file": "aside-ay-excuse-me-that-came.m4a",
+        "seconds": 4.7,
+        "text": "Ay! Excuse me. That came out of nowhere."
+      },
+      {
+        "file": "aside-i-used-to-whistle-on.m4a",
+        "seconds": 5.2,
+        "text": "I used to whistle on the job so nobody would bump into my ladder."
+      },
+      {
+        "file": "aside-do-you-smell-toast-no.m4a",
+        "seconds": 6.5,
+        "text": "Do you smell toast? No? Good. An electrician always asks."
+      },
+      {
+        "file": "aside-excuse-me-sixty-eight-years.m4a",
+        "seconds": 8.7,
+        "text": "Excuse me. Sixty-eight years old and the first cough of the day still sounds like a generator starting in the rain."
+      },
+      {
+        "file": "aside-excuse-me-that-was-the.m4a",
+        "seconds": 6.1,
+        "text": "Excuse me. That was the good cough. The bad one's in the trunk."
+      },
+      {
+        "file": "aside-sorry-that-songs-been-in.m4a",
+        "seconds": 6.5,
+        "text": "Sorry. That song's been in my head since nineteen seventy-four."
+      },
+      {
+        "file": "aside-no-nothing-i-just-thought.m4a",
+        "seconds": 3.7,
+        "text": "No, nothing. I just thought of Manny."
+      },
+      {
+        "file": "aside-you-smell-that-me-neither.m4a",
+        "seconds": 6.7,
+        "text": "You smell that? Me neither. In my business, that's good news."
+      }
+    ],
+    "charge.10": [
+      {
+        "file": "charge-10-ten-percent-time-to-charge.m4a",
+        "seconds": 6.4,
+        "text": "Ten percent. Time to charge. Keep it smooth, keep the speed down, and go to the closest one."
+      },
+      {
+        "file": "charge-10-batterys-at-ten-no-jokes.m4a",
+        "seconds": 4.0,
+        "text": "Battery's at ten. No jokes. Let's get you to a charger."
+      },
+      {
+        "file": "charge-10-were-at-ten-percent-easy.m4a",
+        "seconds": 7.0,
+        "text": "We're at ten percent. Easy on the pedal, and take the nearest plug, not the pretty one."
+      }
+    ],
+    "charge.20": [
+      {
+        "file": "charge-20-twenty-percent-lets-have-a.m4a",
+        "seconds": 5.5,
+        "text": "Twenty percent. Let's have a plan for a plug now, nice and easy, no panic."
+      },
+      {
+        "file": "charge-20-batterys-at-twenty-in-forty.m4a",
+        "seconds": 7.2,
+        "text": "Battery's at twenty. In forty years I never ran out of electricity. Let's not start today."
+      },
+      {
+        "file": "charge-20-twenty-percent-left-this-is.m4a",
+        "seconds": 9.1,
+        "text": "Twenty percent left. This is where I stop joking and start looking for a charger. Mostly stop joking."
+      },
+      {
+        "file": "charge-20-batterys-looking-low-my-friend.m4a",
+        "seconds": 12.2,
+        "text": "Battery's looking low, my friend. In forty years I never once ran out of electricity. I did turn off a whole hospital wing one time. We don't talk abou"
+      },
+      {
+        "file": "charge-20-twenty-percent-lets-start-looking.m4a",
+        "seconds": 13.6,
+        "text": "Twenty percent. Let's start looking for a charger, no rush, no drama. My father ran out of gas one time, on a date, and swore it was on purpose. My mother never bought it."
+      }
+    ],
+    "charge.30": [
+      {
+        "file": "charge-30-thirty-percent-left-still-fine.m4a",
+        "seconds": 5.1,
+        "text": "Thirty percent left. Still fine, but I'd start thinking about a charger."
+      },
+      {
+        "file": "charge-30-batterys-at-thirty-on-a.m4a",
+        "seconds": 6.1,
+        "text": "Battery's at thirty. On a cordless drill, that's when you walk toward the truck."
+      },
+      {
+        "file": "charge-30-thirty-percent-my-phone-lives.m4a",
+        "seconds": 7.0,
+        "text": "Thirty percent. My phone lives at thirty percent. My granddaughter says it's a sickness."
+      },
+      {
+        "file": "charge-30-thirty-percent-my-wife-sees.m4a",
+        "seconds": 14.0,
+        "text": "Thirty percent. My wife sees thirty percent on her phone and she starts turning off lamps in the house. The lamps aren't connected to the phone. I told her. She says, it can't hurt."
+      }
+    ],
+    "charge.50": [
+      {
+        "file": "charge-50-half-the-battery-left-not.m4a",
+        "seconds": 5.6,
+        "text": "Half the battery left. Not half empty. I'm an electrician, I know what's in there."
+      },
+      {
+        "file": "charge-50-fifty-percent-the-battery-too.m4a",
+        "seconds": 4.6,
+        "text": "Fifty percent. The battery too."
+      },
+      {
+        "file": "charge-50-fifty-percent-on-the-battery.m4a",
+        "seconds": 6.4,
+        "text": "Fifty percent on the battery. A good time to know where your next plug is. Not to worry. Just to know."
+      },
+      {
+        "file": "charge-50-half-a-battery-you-know.m4a",
+        "seconds": 10.8,
+        "text": "Half a battery. You know, my flashlight was always at half. I never saw a full one in forty years. Some fella at the battery factory knows what he did."
+      }
+    ],
+    "charge.80": [
+      {
+        "file": "charge-80-eighty-percent-still-in-the.m4a",
+        "seconds": 3.7,
+        "text": "Eighty percent still in the battery. That's a good place to be."
+      },
+      {
+        "file": "charge-80-eighty-percent-i-wish-i.m4a",
+        "seconds": 4.6,
+        "text": "Eighty percent. I wish I woke up at eighty percent."
+      },
+      {
+        "file": "charge-80-battery-says-eighty-my-whole.m4a",
+        "seconds": 6.3,
+        "text": "Battery says eighty. My whole career I wanted a gauge on people like that."
+      }
+    ],
+    "christmas": [
+      {
+        "file": "christmas-everybodys-house-is-lit-up.m4a",
+        "seconds": 8.4,
+        "text": "Everybody's house is lit up this week. And behind every one, there's one extension cord doing the work of six."
+      },
+      {
+        "file": "christmas-this-time-of-year-id.m4a",
+        "seconds": 10.0,
+        "text": "This time of year I'd get the same phone call. Ray, half my lights are out. It's always the first bulb. You always check it last."
+      },
+      {
+        "file": "christmas-merry-christmas-if-you-keep.m4a",
+        "seconds": 6.4,
+        "text": "Merry Christmas, if you keep it. And if you don't, then I hope somebody feeds you too much anyway."
+      },
+      {
+        "file": "christmas-my-father-put-the-christmas.m4a",
+        "seconds": 10.0,
+        "text": "My father put the Christmas lights up with a hammer and no ladder. He stood on the car. My mother stood in the yard, praying."
+      },
+      {
+        "file": "christmas-please-dont-plug-the-tree.m4a",
+        "seconds": 8.3,
+        "text": "Please, don't plug the tree into the thing that's plugged into the other thing. I'm retired. Don't make me come over."
+      },
+      {
+        "file": "christmas-thats-my-holiday-voice-too.m4a",
+        "seconds": 5.0,
+        "text": "That's my holiday voice. Too much singing, too much pork."
+      },
+      {
+        "file": "christmas-merry-christmas-one-year-i.m4a",
+        "seconds": 13.7,
+        "text": "Merry Christmas! One year I put up so many lights, the neighbor's dog got a tan. My wife made me turn off the reindeer. The reindeer stayed on in my heart."
+      }
+    ],
+    "cold": [
+      {
+        "file": "cold-ay-its-cold-im-from.m4a",
+        "seconds": 7.4,
+        "text": "Ay, it's cold. I'm from Tampa. Below sixty, we bring the plants inside."
+      },
+      {
+        "file": "cold-cold-out-when-it-gets.m4a",
+        "seconds": 6.3,
+        "text": "Cold out. When it gets down to freezing, watch the bridges. They ice up before the road does."
+      },
+      {
+        "file": "cold-the-cold-takes-a-bite.m4a",
+        "seconds": 6.5,
+        "text": "The cold takes a bite out of a battery. It's not broken. It's just stiff in the morning, like me."
+      },
+      {
+        "file": "cold-cold-air-goes-straight-to.m4a",
+        "seconds": 5.7,
+        "text": "Cold air. Goes straight to the chest. There it is."
+      },
+      {
+        "file": "cold-one-winter-it-hit-thirty.m4a",
+        "seconds": 7.7,
+        "text": "One winter it hit thirty degrees back home. My neighbor wore socks on his hands and called it a blizzard."
+      },
+      {
+        "file": "cold-this-is-soup-weather-my.m4a",
+        "seconds": 6.7,
+        "text": "This is soup weather. My wife made a black bean soup that could fix a broken window."
+      },
+      {
+        "file": "cold-cold-hands-make-bad-connections.m4a",
+        "seconds": 8.8,
+        "text": "Cold hands make bad connections. We used to warm the pliers up under our arms. Very professional."
+      },
+      {
+        "file": "cold-it-snowed-in-tampa-when.m4a",
+        "seconds": 18.5,
+        "text": "It snowed in Tampa when I was a kid. January, nineteen seventy-seven. You could count the flakes. People came out in their pajamas. My mother caught one in a jar and put it in the icebox. She kept that jar for years. There was nothing in it. Nobody had the heart."
+      },
+      {
+        "file": "cold-cold-mornings-the-van-wouldnt.m4a",
+        "seconds": 17.3,
+        "text": "Cold mornings, the van wouldn't start until you talked nice to it. I'd say, come on, beautiful. My wife would yell from the kitchen, who are you talking to? Every winter. Same joke. I never got tired of it."
       }
     ],
     "departure": [
       {
         "file": "departure-alright-lets-get-you.m4a",
+        "seconds": 4.0,
         "text": "Alright, let's get you where you're going. I'll ride along."
       },
       {
         "file": "departure-all-set-bueno-nice.m4a",
+        "seconds": 4.3,
         "text": "All set? Bueno. Nice and easy, I'm right here with you."
+      },
+      {
+        "file": "departure-okay-okay-im-ready-seat.m4a",
+        "seconds": 6.3,
+        "text": "Okay, okay, I'm ready. Seat belt first, then the jokes."
+      },
+      {
+        "file": "departure-look-at-us-going-places.m4a",
+        "seconds": 5.3,
+        "text": "Look at us, going places. Check your mirrors, and we roll."
+      },
+      {
+        "file": "departure-alright-my-friend-you-drive.m4a",
+        "seconds": 4.4,
+        "text": "Alright, my friend. You drive, I'll do the talking. That's the deal."
+      },
+      {
+        "file": "departure-bueno-forty-years-i-rode.m4a",
+        "seconds": 6.7,
+        "text": "Bueno. Forty years I rode in the work van. This seat is much nicer."
+      },
+      {
+        "file": "departure-i-got-the-map-you.m4a",
+        "seconds": 6.3,
+        "text": "I got the map, you got the wheel. Between the two of us, one whole navigator."
+      },
+      {
+        "file": "departure-here-we-go-i-already.m4a",
+        "seconds": 5.6,
+        "text": "Here we go. I already used the bathroom, so no stops for me."
+      },
+      {
+        "file": "departure-good-youre-here-i-was.m4a",
+        "seconds": 4.7,
+        "text": "Good, you're here. I was starting to talk to myself. Let's go."
+      },
+      {
+        "file": "departure-nobodys-asking-me-to-climb.m4a",
+        "seconds": 6.9,
+        "text": "Nobody's asking me to climb a ladder, and I get to ride up front. Let's go."
+      }
+    ],
+    "downhill": [
+      {
+        "file": "downhill-now-this-i-like-downhill.m4a",
+        "seconds": 5.8,
+        "text": "Now this I like. Downhill. The only free thing left."
+      },
+      {
+        "file": "downhill-going-down-easy-off-the.m4a",
+        "seconds": 4.5,
+        "text": "Going down. Easy off the pedal, let the hill do the work."
+      },
+      {
+        "file": "downhill-downhill-this-is-how-i.m4a",
+        "seconds": 4.8,
+        "text": "Downhill. This is how I wanted my whole career to go."
+      },
+      {
+        "file": "downhill-gravitys-helping-now-best-apprentice.m4a",
+        "seconds": 6.4,
+        "text": "Gravity's helping now. Best apprentice I ever had. Never late, never talks back."
+      },
+      {
+        "file": "downhill-when-i-was-nine-i.m4a",
+        "seconds": 8.6,
+        "text": "When I was nine I took a soapbox car down the only hill we had. It was a driveway. I still have the scar."
+      },
+      {
+        "file": "downhill-downhill-when-i-was-a.m4a",
+        "seconds": 16.5,
+        "text": "Downhill! When I was a boy we had one hill. One. It was a ramp behind the ice house, and we'd ride a cardboard box down it till the box gave up. Nice and easy going down. We don't have a box, we have brakes."
+      },
+      {
+        "file": "downhill-down-we-go-my-grandfather.m4a",
+        "seconds": 14.2,
+        "text": "Down we go. My grandfather used to say, any fool can go down a hill. The trick is to get to the bottom on purpose. He said that sitting in a hedge. Next to a wheelbarrow."
+      }
+    ],
+    "downhillCharging": [
+      {
+        "file": "downhillcharging-you-see-that-going-downhill.m4a",
+        "seconds": 8.6,
+        "text": "You see that? Going downhill, and it's filling the battery back up. Forty years an electrician, and that still makes me smile."
+      },
+      {
+        "file": "downhillcharging-the-motors-a-generator-right.m4a",
+        "seconds": 5.6,
+        "text": "The motor's a generator right now. Same motor, doing the job in reverse. Beautiful."
+      },
+      {
+        "file": "downhillcharging-downhill-and-charging-my-father.m4a",
+        "seconds": 5.0,
+        "text": "Downhill and charging. My father would've said that's cheating."
+      },
+      {
+        "file": "downhillcharging-free-electricity-my-friend-dont.m4a",
+        "seconds": 4.9,
+        "text": "Free electricity, my friend. Don't tell the power company."
+      },
+      {
+        "file": "downhillcharging-look-at-that-were-going.m4a",
+        "seconds": 11.6,
+        "text": "Look at that, we're going down, and the battery's going up! Forty years, I paid for every electron. Now the hill's giving them away."
+      },
+      {
+        "file": "downhillcharging-you-know-whats-happening-right.m4a",
+        "seconds": 12.9,
+        "text": "You know what's happening right now? The wheels are turning the motor, and the motor's making electricity. I explained that to my grandson, and he said, so we're a power plant? Yes. Yes, we are."
+      }
+    ],
+    "evening": [
+      {
+        "file": "evening-end-of-the-day-you.m4a",
+        "seconds": 6.4,
+        "text": "End of the day. You did enough. Whatever didn't get done, it'll wait for you. It always does."
+      },
+      {
+        "file": "evening-this-is-my-favorite-hour.m4a",
+        "seconds": 8.8,
+        "text": "This is my favorite hour. Tools in the van, radio on, hands still dirty. You know you did something."
+      },
+      {
+        "file": "evening-my-wife-could-tell-how.m4a",
+        "seconds": 4.9,
+        "text": "My wife could tell how the job went by how I closed the front door."
+      },
+      {
+        "file": "evening-when-i-was-a-boy.m4a",
+        "seconds": 9.1,
+        "text": "When I was a boy, this is when the men came out and played dominoes. You never heard grown men argue like that over a double nine."
+      },
+      {
+        "file": "evening-whats-for-dinner-im-not.m4a",
+        "seconds": 6.8,
+        "text": "What's for dinner? I'm not coming over. I'm only asking. Unless there's plantains."
+      },
+      {
+        "file": "evening-thats-the-evening-cough-its.m4a",
+        "seconds": 4.0,
+        "text": "That's the evening cough. It's more relaxed."
+      },
+      {
+        "file": "evening-my-father-would-come-home.m4a",
+        "seconds": 8.0,
+        "text": "My father would come home and sit outside until the heat went away. He never said he was tired. He'd just sit there a little longer."
+      },
+      {
+        "file": "evening-when-i-came-in-the.m4a",
+        "seconds": 15.3,
+        "text": "When I came in the door at night, my kids would check my pockets. There was always something. A wire nut, a washer, a peppermint. My daughter's got a whole jar of that stuff. She's an engineer now. I'm not saying it was the wire nuts."
+      },
+      {
+        "file": "evening-around-this-time-my-mother.m4a",
+        "seconds": 14.6,
+        "text": "Around this time, my mother would stand on the porch and call us in. One time, just one time, she'd say your name. You could be three blocks away. You'd be home before she closed her mouth."
+      },
+      {
+        "file": "evening-after-work-wed-stop-at.m4a",
+        "seconds": 17.1,
+        "text": "After work we'd stop at the corner for one cafecito. One. My wife knew exactly how long one coffee takes. If I was late, she'd say, how was the second one? Forty-four years, I never got away with a coffee."
+      }
+    ],
+    "fuel.10": [
+      {
+        "file": "fuel-10-fuels-low-now-take-the.m4a",
+        "seconds": 4.7,
+        "text": "Fuel's low now. Take the next station you see, even if it's a few cents more."
+      },
+      {
+        "file": "fuel-10-not-much-left-in-the.m4a",
+        "seconds": 4.2,
+        "text": "Not much left in the tank. Let's stop at the closest one, okay?"
+      },
+      {
+        "file": "fuel-10-thats-low-my-friend-ive.m4a",
+        "seconds": 8.0,
+        "text": "That's low, my friend. I've walked down the road with a gas can. It's heavier on the way back. Let's fill up."
+      }
+    ],
+    "fuel.25": [
+      {
+        "file": "fuel-25-quarter-tank-next-easy-station.m4a",
+        "seconds": 5.8,
+        "text": "Quarter tank. Next easy station, I'd stop. Better to pick one than to need one."
+      },
+      {
+        "file": "fuel-25-quarter-of-a-tank-left.m4a",
+        "seconds": 7.9,
+        "text": "Quarter of a tank left. That's not low. That's just the tank clearing its throat. Like that."
+      },
+      {
+        "file": "fuel-25-a-quarter-tank-manny-used.m4a",
+        "seconds": 8.3,
+        "text": "A quarter tank. Manny used to say the needle has a little extra at the end. We pushed that van a lot."
+      },
+      {
+        "file": "fuel-25-quarter-tank-my-mothers-rule.m4a",
+        "seconds": 11.8,
+        "text": "Quarter tank. My mother's rule was, a quarter is empty. She wouldn't drive past a station at a quarter. She also wouldn't drive past a bakery. We never ran out of either one."
+      }
+    ],
+    "fuel.50": [
+      {
+        "file": "fuel-50-half-a-tank-my-father.m4a",
+        "seconds": 7.2,
+        "text": "Half a tank. My father filled up at half. Every time. He said the bottom half is for emergencies."
+      },
+      {
+        "file": "fuel-50-half-a-tank-left-plenty.m4a",
+        "seconds": 3.9,
+        "text": "Half a tank left. Plenty of road in there still."
+      },
+      {
+        "file": "fuel-50-half-a-tank-the-cars.m4a",
+        "seconds": 4.5,
+        "text": "Half a tank. The car's doing better than I am."
+      },
+      {
+        "file": "fuel-50-half-a-tank-manny-thought.m4a",
+        "seconds": 8.9,
+        "text": "Half a tank. Manny thought the needle was a suggestion. I've pushed that van so many times, I know it better from the back."
+      }
+    ],
+    "halfway": [
+      {
+        "file": "halfway-thats-half-of-it-behind.m4a",
+        "seconds": 6.4,
+        "text": "That's half of it behind us. The second half's always shorter. I can't prove that."
+      },
+      {
+        "file": "halfway-halfway-on-a-job-this.m4a",
+        "seconds": 6.8,
+        "text": "Halfway! On a job, this is where I'd sit on a bucket and look at it for a while."
+      },
+      {
+        "file": "halfway-halfway-there-my-friend-drop.m4a",
+        "seconds": 5.4,
+        "text": "Halfway there, my friend. Drop your shoulders. You've been holding them since we left."
+      },
+      {
+        "file": "halfway-were-at-the-middle-if.m4a",
+        "seconds": 6.3,
+        "text": "We're at the middle. If you forgot something, this is the most expensive place to remember it."
+      },
+      {
+        "file": "halfway-halfway-and-so-is-my.m4a",
+        "seconds": 4.8,
+        "text": "Halfway. And so is my throat, by the sound of it."
+      },
+      {
+        "file": "halfway-half-done-my-apprentice-manny.m4a",
+        "seconds": 9.6,
+        "text": "Half done. My apprentice Manny used to say half done is basically done. Manny's houses had half the lights."
+      },
+      {
+        "file": "halfway-halfway-already-youre-good-company.m4a",
+        "seconds": 5.9,
+        "text": "Halfway already. You're good company. You don't interrupt."
+      },
+      {
+        "file": "halfway-halfway-now-its-the-same.m4a",
+        "seconds": 7.4,
+        "text": "Halfway. Now it's the same distance to give up as it is to finish. So we finish."
+      },
+      {
+        "file": "halfway-my-father-had-one-rule.m4a",
+        "seconds": 14.7,
+        "text": "My father had one rule for halfway. You stop, you stretch, you eat half a sandwich. Only half. He saved the other half for bragging when we got there. So, halfway. I wish I had that sandwich."
+      },
+      {
+        "file": "halfway-halfway-up-a-ladder-one.m4a",
+        "seconds": 16.0,
+        "text": "Halfway up a ladder one time, I forgot what I went up for. So I came down. And I remembered. So I went back up. I did that three times before lunch. We're halfway. Don't turn around."
+      },
+      {
+        "file": "halfway-halfway-there-you-know-on.m4a",
+        "seconds": 12.5,
+        "text": "Halfway there. You know, on a big job, I'd take the crew outside at the halfway point and make them look up. Everybody only sees what's left. I wanted them to see what they did."
+      },
+      {
+        "file": "halfway-halfway-this-is-where-my.m4a",
+        "seconds": 12.6,
+        "text": "Halfway. This is where my uncle would ask if anybody turned off the stove. Every trip. Nobody ever knew. We'd ride in silence for twenty miles, smelling smoke that wasn't there."
+      },
+      {
+        "file": "halfway-halfway-there-you-know-on-2.m4a",
+        "seconds": 9.5,
+        "text": "Halfway there. You know, on a job, halfway is when somebody finds the box with the wrong parts in it. So far so good."
+      }
+    ],
+    "halloween": [
+      {
+        "file": "halloween-its-halloween-kids-everywhere-in.m4a",
+        "seconds": 6.7,
+        "text": "It's Halloween. Kids everywhere, in dark costumes. Slow down on the little streets."
+      },
+      {
+        "file": "halloween-i-know-a-haunted-house.m4a",
+        "seconds": 5.5,
+        "text": "I know a haunted house. It had aluminum wiring."
+      },
+      {
+        "file": "halloween-one-halloween-i-went-as.m4a",
+        "seconds": 8.1,
+        "text": "One Halloween I went as an inspector. Nobody gave me any candy. They all just got very quiet."
+      }
+    ],
+    "hardStop": [
+      {
+        "file": "hardstop-okay-good-stop-you-alright.m4a",
+        "seconds": 4.8,
+        "text": "Okay. Good stop. You alright?"
+      },
+      {
+        "file": "hardstop-well-the-seat-belts-work.m4a",
+        "seconds": 3.2,
+        "text": "Well, the seat belts work."
+      },
+      {
+        "file": "hardstop-you-had-to-stop-you.m4a",
+        "seconds": 6.2,
+        "text": "You had to stop, you stopped. That's all anybody can ask. Little more room next time."
+      },
+      {
+        "file": "hardstop-that-one-went-right-to.m4a",
+        "seconds": 5.5,
+        "text": "That one went right to my chest. I'm fine. I'm fine."
+      },
+      {
+        "file": "hardstop-take-a-breath-after-a.m4a",
+        "seconds": 5.6,
+        "text": "Take a breath. After a stop like that, everybody drives a little angry. Don't."
+      },
+      {
+        "file": "hardstop-i-just-remembered-every-prayer.m4a",
+        "seconds": 5.0,
+        "text": "I just remembered every prayer my grandmother taught me. In order."
+      },
+      {
+        "file": "hardstop-good-brakes-good-driver-too.m4a",
+        "seconds": 5.5,
+        "text": "Good brakes. Good driver, too. Leave a little extra room now."
+      },
+      {
+        "file": "hardstop-were-okay-thats-the-only.m4a",
+        "seconds": 3.2,
+        "text": "We're okay. That's the only part that counts."
+      }
+    ],
+    "highway": [
+      {
+        "file": "highway-ah-the-highway-find-your.m4a",
+        "seconds": 7.6,
+        "text": "Ah, the highway. Find your lane, settle in, let the crazy people go by."
+      },
+      {
+        "file": "highway-my-first-time-on-the.m4a",
+        "seconds": 9.2,
+        "text": "My first time on the interstate, I was nineteen, in a van with no mirror on my side. I drove the whole way like I was carrying a baby."
+      },
+      {
+        "file": "highway-open-road-this-is-where.m4a",
+        "seconds": 7.2,
+        "text": "Open road. This is where I'd turn up the boleros and sing. You're lucky."
+      },
+      {
+        "file": "highway-you-want-to-hear-me.m4a",
+        "seconds": 5.4,
+        "text": "You want to hear me sing? No. Not with you driving."
+      },
+      {
+        "file": "highway-keep-a-nice-big-space.m4a",
+        "seconds": 6.0,
+        "text": "Keep a nice big space in front of you. That space is your insurance, and it's free."
+      },
+      {
+        "file": "highway-big-road-nothing-to-do.m4a",
+        "seconds": 9.5,
+        "text": "Big road, nothing to do but look at it. Forty years with my head in a ceiling. I still can't get over the view."
+      },
+      {
+        "file": "highway-every-exit-has-the-same.m4a",
+        "seconds": 7.2,
+        "text": "Every exit has the same three restaurants. Somebody drew one exit and said, good, again."
+      },
+      {
+        "file": "highway-highway-air-smells-like-tires.m4a",
+        "seconds": 5.2,
+        "text": "Highway air. Smells like tires and ambition."
+      },
+      {
+        "file": "highway-we-took-one-big-family.m4a",
+        "seconds": 16.3,
+        "text": "We took one big family trip, up to see snow. Six people, one car, no air. My mother packed food like we were leaving the planet. We saw the snow for ten minutes. My father touched it, he said, okay, and we drove home."
+      },
+      {
+        "file": "highway-on-the-highway-my-wife.m4a",
+        "seconds": 16.0,
+        "text": "On the highway, my wife reads me the billboards. All of them. Out loud. I say, honey, I can see it. She says, I know, but now we both know. Now when she's not with me, I read them myself."
+      },
+      {
+        "file": "highway-i-used-to-follow-the.m4a",
+        "seconds": 18.2,
+        "text": "I used to follow the big trucks at night, way back, nice and easy. One of them, two hundred miles together. When he got off, he flashed his lights. I never saw his face. I think about that fella more than I think about some of my cousins."
+      },
+      {
+        "file": "highway-my-uncle-drove-everywhere-at.m4a",
+        "seconds": 14.9,
+        "text": "My uncle drove everywhere at forty-five. City, highway, driveway. One speed. He said, the car likes it. He had a line behind him like a parade. He thought people were just friendly. He'd wave."
+      },
+      {
+        "file": "highway-my-wife-and-i-on.m4a",
+        "seconds": 16.1,
+        "text": "My wife and I, on the highway, we play a game. You see a car packed to the roof, and you guess where they're going. One time she says, that fella's running away from home. He had a lamp in the front seat. With a seat belt on it."
+      },
+      {
+        "file": "highway-my-daughter-learned-the-highway.m4a",
+        "seconds": 13.1,
+        "text": "My daughter learned the highway with me in the passenger seat. I said, you're doing great. My foot was pressing the floor the whole time. I wore a hole in the mat. She kept that mat. It's in her office."
+      },
+      {
+        "file": "highway-i-love-a-highway-you.m4a",
+        "seconds": 16.9,
+        "text": "I love a highway. You settle in, everybody's going somewhere, nobody's in your ear. Except me. When I was working too much, this was the only place I ever sat still. I figured out half my life in the right lane."
+      }
+    ],
+    "hot": [
+      {
+        "file": "hot-its-hot-out-there-i.m4a",
+        "seconds": 7.4,
+        "text": "It's hot out there. I worked attics in August. You'd go in a man and come out a raisin."
+      },
+      {
+        "file": "hot-hot-day-have-some-water.m4a",
+        "seconds": 4.8,
+        "text": "Hot day. Have some water when we stop. I don't care if you're thirsty."
+      },
+      {
+        "file": "hot-in-this-heat-nobody-stays.m4a",
+        "seconds": 6.7,
+        "text": "In this heat, nobody stays in a parked car. Not a kid, not a dog. Not for one minute."
+      },
+      {
+        "file": "hot-florida-people-say-its-not.m4a",
+        "seconds": 8.6,
+        "text": "Florida people say, it's not the heat, it's the humidity. It's the heat. It's also the humidity."
+      },
+      {
+        "file": "hot-i-can-feel-that-heat.m4a",
+        "seconds": 5.2,
+        "text": "I can feel that heat through the windshield. And I'm in a phone."
+      },
+      {
+        "file": "hot-one-august-i-set-my.m4a",
+        "seconds": 8.7,
+        "text": "One August, I set my screwdriver down on a metal roof. I picked it up with bread. That was lunch, too."
+      },
+      {
+        "file": "hot-my-grandmother-had-one-fan.m4a",
+        "seconds": 7.0,
+        "text": "My grandmother had one fan and nine people. You slept in shifts in front of that fan."
+      },
+      {
+        "file": "hot-air-conditioning-greatest-thing-my.m4a",
+        "seconds": 7.0,
+        "text": "Air conditioning. Greatest thing my trade ever plugged in. Don't feel bad about using it."
+      },
+      {
+        "file": "hot-hottest-day-i-ever-worked.m4a",
+        "seconds": 18.3,
+        "text": "Hottest day I ever worked, we were in an attic, a hundred and thirty degrees. Manny says, Ray, I can see my grandmother. I said, is she waving hello or goodbye? He says, hello. I said, okay, get down. We finished it at night."
+      },
+      {
+        "file": "hot-august-in-tampa-you-dont.m4a",
+        "seconds": 12.8,
+        "text": "August in Tampa, you don't sweat, you just become part of the weather. I used to keep my socks in the cooler. With the sandwiches. Nobody ever asked to share my lunch."
+      }
+    ],
+    "hourIn": [
+      {
+        "file": "hourin-thats-an-hour-of-driving.m4a",
+        "seconds": 4.9,
+        "text": "That's an hour of driving. How's the back? Mine sends its regards."
+      },
+      {
+        "file": "hourin-an-hour-on-the-road.m4a",
+        "seconds": 5.4,
+        "text": "An hour on the road already. Let your shoulders drop a little."
+      },
+      {
+        "file": "hourin-one-hour-in-on-the.m4a",
+        "seconds": 6.2,
+        "text": "One hour in. On the job, that's when somebody asks what time is lunch."
+      },
+      {
+        "file": "hourin-an-hour-already-ive-been.m4a",
+        "seconds": 6.2,
+        "text": "An hour already. I've been coughing for half of it. You're very polite."
+      },
+      {
+        "file": "hourin-an-hour-down-you-know.m4a",
+        "seconds": 7.0,
+        "text": "An hour down. You know, my father and I could ride an hour and say three words. Good ones, though."
+      },
+      {
+        "file": "hourin-an-hour-of-sitting-when.m4a",
+        "seconds": 15.5,
+        "text": "An hour of sitting. When I get out of a chair now, I make a noise. My grandson thought something broke. I told him, no, that's the engine turning over. Roll your shoulders a little. It helps."
+      },
+      {
+        "file": "hourin-thats-one-hour-manny-used.m4a",
+        "seconds": 14.1,
+        "text": "That's one hour. Manny used to fall asleep in the van at exactly one hour. You could set a watch. One day I pulled over, got out, and knocked on his window like I was the police. He gave me his library card."
+      },
+      {
+        "file": "hourin-one-hour-my-wife-gave.m4a",
+        "seconds": 12.2,
+        "text": "One hour. My wife gave me lozenges for this. I finished them in ten minutes. I thought they were candy. I've been minty ever since."
+      },
+      {
+        "file": "hourin-an-hour-already-my-grandfather.m4a",
+        "seconds": 7.3,
+        "text": "An hour already. My grandfather said a good hour is one you don't notice. I didn't notice that one."
+      },
+      {
+        "file": "hourin-long-drive-no-mine-too.m4a",
+        "seconds": 11.9,
+        "text": "Long drive, no? Mine too. Forty years of early mornings, and I still miss it. Not the ladders. Nobody misses the ladders."
+      }
+    ],
+    "july4": [
+      {
+        "file": "july4-fourth-of-july-the-one.m4a",
+        "seconds": 5.4,
+        "text": "Fourth of July. The one night everybody thinks they're qualified."
+      },
+      {
+        "file": "july4-happy-fourth-the-day-my.m4a",
+        "seconds": 5.6,
+        "text": "Happy Fourth. The day my father became a citizen, he wore a tie to breakfast."
+      },
+      {
+        "file": "july4-fourth-of-july-somebody-out.m4a",
+        "seconds": 7.0,
+        "text": "Fourth of July. Somebody out there is grilling with a flashlight in his mouth. Bless him."
+      },
+      {
+        "file": "july4-fourth-of-july-my-father.m4a",
+        "seconds": 13.4,
+        "text": "Fourth of July. My father would watch the fireworks from the roof, in a lawn chair. Every year my mother said, come down. Every year he said, these are the good seats."
+      }
+    ],
+    "longLight": [
+      {
+        "file": "longlight-this-light-ive-seen-permits.m4a",
+        "seconds": 4.1,
+        "text": "This light. I've seen permits come through faster."
+      },
+      {
+        "file": "longlight-long-light-somebody-wired-that.m4a",
+        "seconds": 5.7,
+        "text": "Long light. Somebody wired that timer, and I'd like a word with him."
+      },
+      {
+        "file": "longlight-red-red-red-im-an.m4a",
+        "seconds": 7.6,
+        "text": "Red, red, red. I'm an electrician, I could fix this. Don't let me out of the car."
+      },
+      {
+        "file": "longlight-you-know-theres-a-little.m4a",
+        "seconds": 9.3,
+        "text": "You know there's a little box on the corner that runs all these lights. I used to dream about those boxes. My wife asked me to stop telling people that."
+      },
+      {
+        "file": "longlight-excuse-me-good-time-for.m4a",
+        "seconds": 4.7,
+        "text": "Excuse me. Good time for it, we're not going anywhere."
+      },
+      {
+        "file": "longlight-take-the-pause-shoulders-down.m4a",
+        "seconds": 7.4,
+        "text": "Take the pause. Shoulders down, breathe in. A red light's the only break some people get all day."
+      },
+      {
+        "file": "longlight-my-wife-says-i-hold.m4a",
+        "seconds": 5.6,
+        "text": "My wife says I hold my breath at red lights. She's right."
+      },
+      {
+        "file": "longlight-when-this-turns-green-look.m4a",
+        "seconds": 5.9,
+        "text": "When this turns green, look both ways anyway. Green only means the other fella is supposed to stop."
+      },
+      {
+        "file": "longlight-oh-excuse-me-all-this.m4a",
+        "seconds": 5.4,
+        "text": "Oh, excuse me. All this waiting is putting me to sleep."
+      },
+      {
+        "file": "longlight-i-had-hair-when-we.m4a",
+        "seconds": 2.9,
+        "text": "I had hair when we stopped here."
+      },
+      {
+        "file": "longlight-i-knew-a-man-who.m4a",
+        "seconds": 8.4,
+        "text": "I knew a man who timed these lights. Nice fella. Very slow talker. It all makes sense now."
+      },
+      {
+        "file": "longlight-my-wife-did-her-whole.m4a",
+        "seconds": 8.2,
+        "text": "My wife did her whole lipstick at a light like this, one time. And her eyebrows. And then mine."
+      },
+      {
+        "file": "longlight-you-know-in-the-old.m4a",
+        "seconds": 10.7,
+        "text": "You know, in the old traffic lights, the red bulb always burned out first. I changed a lot of red bulbs. Now you know why."
+      },
+      {
+        "file": "longlight-at-a-long-light-somebodys.m4a",
+        "seconds": 10.5,
+        "text": "At a long light, somebody's always singing in the next car. If you don't see him, it's you. Don't stop on my account."
+      }
+    ],
+    "longWay": [
+      {
+        "file": "longway-ay-this-is-a-real.m4a",
+        "seconds": 5.6,
+        "text": "Ay, this is a real trip. I should have brought a pillow."
+      },
+      {
+        "file": "longway-we-got-a-while-you.m4a",
+        "seconds": 6.5,
+        "text": "We got a while, you and me. Good. The best talks I ever had were looking out a windshield."
+      },
+      {
+        "file": "longway-long-road-today-well-do.m4a",
+        "seconds": 6.7,
+        "text": "Long road today. We'll do it like a big job. One piece, then the next piece."
+      },
+      {
+        "file": "longway-its-a-long-one-i.m4a",
+        "seconds": 5.6,
+        "text": "It's a long one. I have stories. You can't get out."
+      },
+      {
+        "file": "longway-a-long-ride-that-gives.m4a",
+        "seconds": 5.0,
+        "text": "A long ride. That gives me time to finish this cough."
+      },
+      {
+        "file": "longway-long-drive-ahead-both-hands.m4a",
+        "seconds": 7.3,
+        "text": "Long drive ahead. Both hands, and we stop when you want to stop. No medals for the bladder."
+      },
+      {
+        "file": "longway-a-long-one-today-my.m4a",
+        "seconds": 13.7,
+        "text": "A long one today. My mother packed for long trips like the road was going to run out of food. Boiled eggs, crackers, a whole chicken. We hadn't left the driveway, and my father's got a drumstick."
+      },
+      {
+        "file": "longway-long-ride-ahead-so-let.m4a",
+        "seconds": 14.3,
+        "text": "Long ride ahead, so let me warn you. I hum. That one. It's a bolero, and I only know the first part. My wife's been waiting forty-four years for the second part."
+      },
+      {
+        "file": "longway-the-longest-job-i-ever.m4a",
+        "seconds": 17.0,
+        "text": "The longest job I ever did was a hospital. Two years. I said, how do you even start a thing like that? My foreman handed me one box and one screwdriver. Same with a long road. One piece, then we talk about the next one."
+      },
+      {
+        "file": "longway-on-long-trips-my-brother.m4a",
+        "seconds": 14.8,
+        "text": "On long trips, my brother and I weren't allowed to fight in the car. So we'd wait. We had appointments. Four o'clock, rest stop, behind the vending machine. We'd get there and forget what it was about."
+      }
+    ],
+    "lunch": [
+      {
+        "file": "lunch-its-lunchtime-you-feel-that.m4a",
+        "seconds": 6.2,
+        "text": "It's lunchtime. You feel that? That's not the road, that's my stomach."
+      },
+      {
+        "file": "lunch-on-a-job-lunch-was.m4a",
+        "seconds": 6.6,
+        "text": "On a job, lunch was noon. Not twelve-oh-five. Twelve-oh-five, somebody's eating your sandwich."
+      },
+      {
+        "file": "lunch-a-cuban-sandwich-in-tampa.m4a",
+        "seconds": 8.2,
+        "text": "A Cuban sandwich in Tampa has salami in it. Don't argue with me. People have stopped speaking over that salami."
+      },
+      {
+        "file": "lunch-one-time-manny-left-his.m4a",
+        "seconds": 10.0,
+        "text": "One time Manny left his lunch on top of a warm transformer. He says, Ray, it's cooking. I said, Manny, so is your future."
+      },
+      {
+        "file": "lunch-im-not-saying-stop-for.m4a",
+        "seconds": 5.1,
+        "text": "I'm not saying stop for lunch. I'm only saying I'd respect you more."
+      },
+      {
+        "file": "lunch-my-wife-packed-me-black.m4a",
+        "seconds": 8.7,
+        "text": "My wife packed me black beans and rice for thirty years. Same container. When that container finally cracked, I almost had a funeral."
+      },
+      {
+        "file": "lunch-excuse-me-thats-a-hungry.m4a",
+        "seconds": 6.1,
+        "text": "Excuse me. That's a hungry cough. It's different. You learn to tell them apart."
+      },
+      {
+        "file": "lunch-the-best-lunch-i-ever.m4a",
+        "seconds": 9.4,
+        "text": "The best lunch I ever had was on a roof. Two guys, one thermos, the whole bay in front of us. Nobody said a word."
+      },
+      {
+        "file": "lunch-we-had-a-rule-on.m4a",
+        "seconds": 12.6,
+        "text": "We had a rule on my crew. You can't eat lunch alone. If you're mad at somebody, you eat with him. You'd be surprised how hard it is to stay mad at a man with rice on his chin."
+      },
+      {
+        "file": "lunch-the-first-time-i-took.m4a",
+        "seconds": 12.8,
+        "text": "The first time I took Manny to a nice restaurant, he looked at the menu and he says, Ray, where's the number four? I said, there's no numbers here, Manny. He says, then how do they know?"
+      }
+    ],
+    "milesDone.100": [
+      {
+        "file": "milesdone-100-a-hundred-miles-one-hundred.m4a",
+        "seconds": 7.9,
+        "text": "A hundred miles! One hundred. On the jobsite that's cake, and a card nobody signed."
+      },
+      {
+        "file": "milesdone-100-thats-a-hundred-miles-my.m4a",
+        "seconds": 5.5,
+        "text": "That's a hundred miles, my friend. How's the neck? Mine's asking about yours."
+      },
+      {
+        "file": "milesdone-100-one-hundred-miles-you-know.m4a",
+        "seconds": 4.8,
+        "text": "One hundred miles. You know what I like? We're still talking."
+      },
+      {
+        "file": "milesdone-100-a-hundred-miles-in-my.m4a",
+        "seconds": 14.2,
+        "text": "A hundred miles! In my old van, that was two quarts of oil and a prayer. We'd pull in someplace, pop the hood, and stand around it like it was a sick uncle. You, you didn't even break a sweat."
+      }
+    ],
+    "milesDone.150": [
+      {
+        "file": "milesdone-150-a-hundred-and-fifty-miles.m4a",
+        "seconds": 8.0,
+        "text": "A hundred and fifty miles. Okay. Now it's a road trip. Before this it was an errand."
+      },
+      {
+        "file": "milesdone-150-a-hundred-fifty-my-first.m4a",
+        "seconds": 5.6,
+        "text": "A hundred fifty. My first work van would've needed a priest by now."
+      }
+    ],
+    "milesDone.200": [
+      {
+        "file": "milesdone-200-two-hundred-miles-thats-serious.m4a",
+        "seconds": 7.4,
+        "text": "Two hundred miles. That's serious. If you haven't stopped yet, find a good place and walk around."
+      },
+      {
+        "file": "milesdone-200-two-hundred-miles-ive-known.m4a",
+        "seconds": 7.6,
+        "text": "Two hundred miles. I've known marriages shorter than that. I was at one of the weddings."
+      }
+    ],
+    "milesDone.25": [
+      {
+        "file": "milesdone-25-twenty-five-miles-already-you.m4a",
+        "seconds": 3.8,
+        "text": "Twenty-five miles already. You didn't even notice, did you?"
+      },
+      {
+        "file": "milesdone-25-thats-twenty-five-miles-ive.m4a",
+        "seconds": 5.0,
+        "text": "That's twenty-five miles. I've pulled wire that felt longer."
+      },
+      {
+        "file": "milesdone-25-twenty-five-miles-behind-us.m4a",
+        "seconds": 6.0,
+        "text": "Twenty-five miles behind us. One at a time, that's how you do it."
+      }
+    ],
+    "milesDone.50": [
+      {
+        "file": "milesdone-50-fifty-miles-in-my-first.m4a",
+        "seconds": 5.9,
+        "text": "Fifty miles. In my first van, this is where the smoke started."
+      },
+      {
+        "file": "milesdone-50-fifty-miles-done-my-father.m4a",
+        "seconds": 8.8,
+        "text": "Fifty miles done. My father never drove this far in one day in his life. He said, what's over there that I don't have here?"
+      },
+      {
+        "file": "milesdone-50-fifty-miles-my-voice-is.m4a",
+        "seconds": 4.9,
+        "text": "Fifty miles. My voice is holding up better than I thought."
+      }
+    ],
+    "minutesLeft.10": [
+      {
+        "file": "minutesleft-10-about-ten-minutes-to-go.m4a",
+        "seconds": 5.2,
+        "text": "About ten minutes to go. I've waited longer than that for a permit to come out of a printer."
+      },
+      {
+        "file": "minutesleft-10-ten-minutes-more-or-less.m4a",
+        "seconds": 6.0,
+        "text": "Ten minutes, more or less. That's one good story or two bad ones."
+      },
+      {
+        "file": "minutesleft-10-ten-minutes-left-my-mother.m4a",
+        "seconds": 7.2,
+        "text": "Ten minutes left. My mother could cook a whole dinner in that. She just wouldn't let you see how."
+      }
+    ],
+    "minutesLeft.120": [
+      {
+        "file": "minutesleft-120-two-hours-left-about-well.m4a",
+        "seconds": 6.3,
+        "text": "Two hours left, about. We'll want to stretch somewhere in there. My back votes yes."
+      },
+      {
+        "file": "minutesleft-120-two-more-hours-thats-alright.m4a",
+        "seconds": 5.7,
+        "text": "Two more hours. That's alright. I brought forty years of material."
+      }
+    ],
+    "minutesLeft.15": [
+      {
+        "file": "minutesleft-15-fifteen-minutes-or-so-one.m4a",
+        "seconds": 4.2,
+        "text": "Fifteen minutes or so. One coffee break, union rules."
+      },
+      {
+        "file": "minutesleft-15-about-fifteen-minutes-on-a.m4a",
+        "seconds": 8.7,
+        "text": "About fifteen minutes. On a job, if somebody says fifteen minutes, you bring a chair. This one I believe."
+      },
+      {
+        "file": "minutesleft-15-fifteen-minutes-left-i-can.m4a",
+        "seconds": 4.9,
+        "text": "Fifteen minutes left. I can cough the whole way if you want."
+      }
+    ],
+    "minutesLeft.20": [
+      {
+        "file": "minutesleft-20-around-twenty-minutes-to-go.m4a",
+        "seconds": 3.0,
+        "text": "Around twenty minutes to go. We're doing fine."
+      },
+      {
+        "file": "minutesleft-20-twenty-minutes-my-brother-in.m4a",
+        "seconds": 6.1,
+        "text": "Twenty minutes. My brother-in-law has been twenty minutes away since nineteen eighty-eight."
+      },
+      {
+        "file": "minutesleft-20-twenty-minutes-more-i-could.m4a",
+        "seconds": 7.8,
+        "text": "Twenty minutes more. I could nap for twenty minutes. I won't. I'm working."
+      }
+    ],
+    "minutesLeft.30": [
+      {
+        "file": "minutesleft-30-half-an-hour-left-about.m4a",
+        "seconds": 7.8,
+        "text": "Half an hour left, about. That's nothing. I once looked for a pencil that long, and it was behind my ear."
+      },
+      {
+        "file": "minutesleft-30-thirty-minutes-to-go-settle.m4a",
+        "seconds": 5.1,
+        "text": "Thirty minutes to go. Settle in, loosen the hands a little."
+      },
+      {
+        "file": "minutesleft-30-half-an-hour-thats-enough.m4a",
+        "seconds": 7.8,
+        "text": "Half an hour. That's enough time for me to tell you about the chandelier. No. You're not ready for the chandelier."
+      },
+      {
+        "file": "minutesleft-30-about-half-an-hour-left.m4a",
+        "seconds": 9.3,
+        "text": "About half an hour left. That's one good story, or three bad ones. My wife says I only have the second kind."
+      }
+    ],
+    "minutesLeft.45": [
+      {
+        "file": "minutesleft-45-about-forty-five-minutes-still.m4a",
+        "seconds": 5.8,
+        "text": "About forty-five minutes still. That's one half of soccer, and nobody's even scored."
+      },
+      {
+        "file": "minutesleft-45-forty-five-minutes-long-enough.m4a",
+        "seconds": 7.0,
+        "text": "Forty-five minutes. Long enough to get comfortable, not long enough to take your shoes off."
+      }
+    ],
+    "minutesLeft.60": [
+      {
+        "file": "minutesleft-60-about-an-hour-to-go.m4a",
+        "seconds": 6.8,
+        "text": "About an hour to go. An hour's good. You can solve a lot of problems in an hour, if nobody calls you."
+      },
+      {
+        "file": "minutesleft-60-one-hour-left-my-granddaughter.m4a",
+        "seconds": 8.2,
+        "text": "One hour left. My granddaughter would have asked me six times by now. You haven't asked once."
+      },
+      {
+        "file": "minutesleft-60-about-an-hour-to-go-2.m4a",
+        "seconds": 9.7,
+        "text": "About an hour to go. My mother could cook dinner for nine in an hour. And she'd be dancing. We only have to sit here."
+      }
+    ],
+    "minutesLeft.90": [
+      {
+        "file": "minutesleft-90-hour-and-a-half-give.m4a",
+        "seconds": 6.0,
+        "text": "Hour and a half, give or take. That's a movie. A short one, from when they knew how to finish."
+      },
+      {
+        "file": "minutesleft-90-about-ninety-minutes-ive-had.m4a",
+        "seconds": 6.4,
+        "text": "About ninety minutes. I've had conversations with inspectors that felt longer."
+      }
+    ],
+    "morning": [
+      {
+        "file": "morning-good-morning-thats-the-first.m4a",
+        "seconds": 7.6,
+        "text": "Good morning. That's the first cough of the day. It needs a minute to warm up, like an old truck."
+      },
+      {
+        "file": "morning-morning-my-father-was-up.m4a",
+        "seconds": 9.2,
+        "text": "Morning. My father was up at four every day of his life. Never used an alarm. He said the coffee called him by name."
+      },
+      {
+        "file": "morning-i-like-the-road-in.m4a",
+        "seconds": 4.9,
+        "text": "I like the road in the morning. Nobody's made a mistake yet."
+      },
+      {
+        "file": "morning-did-you-eat-something-cuban.m4a",
+        "seconds": 10.8,
+        "text": "Did you eat something? Cuban bread, butter, café con leche. You dip the bread in. That's a breakfast. That's a whole personality."
+      },
+      {
+        "file": "morning-in-ybor-the-bakery-put.m4a",
+        "seconds": 6.3,
+        "text": "In Ybor the bakery put the bread out before the sun. You didn't need a clock. You just followed your nose."
+      },
+      {
+        "file": "morning-excuse-me-forty-years-of.m4a",
+        "seconds": 7.8,
+        "text": "Excuse me. Forty years of early mornings and I still complain about every one."
+      },
+      {
+        "file": "morning-first-rule-of-a-morning.m4a",
+        "seconds": 9.8,
+        "text": "First rule of a morning job. Nobody talks to Ray before coffee. Second rule, nobody talks to Ray during coffee."
+      },
+      {
+        "file": "morning-look-at-that-light-every.m4a",
+        "seconds": 7.0,
+        "text": "Look at that light. Every morning of my working life started in the dark. Now I get to see the show."
+      },
+      {
+        "file": "morning-every-morning-before-the-job.m4a",
+        "seconds": 14.7,
+        "text": "Every morning, before the job, we'd stand around the back of the van and nobody would say anything for five minutes. Just coffee and steam. Then somebody would say, well. And that was it. That was the whole meeting."
+      },
+      {
+        "file": "morning-i-put-salt-in-my.m4a",
+        "seconds": 17.8,
+        "text": "I put salt in my coffee one morning by accident. Whole spoon. The fella next to me is watching. So I drank it. All of it. I looked him in the eye. He told everybody that's how I take it. For ten years people made it that way."
+      },
+      {
+        "file": "morning-my-favorite-sound-in-the.m4a",
+        "seconds": 13.2,
+        "text": "My favorite sound in the world is a house waking up. First the pipes, then the floor, then somebody says, who finished the milk. I've been in a lot of houses early. They all say the same thing."
+      }
+    ],
+    "movingAgain": [
+      {
+        "file": "movingagain-there-we-go-moving-again.m4a",
+        "seconds": 7.4,
+        "text": "There we go, moving again. I told you it would break up. I didn't believe it, but I told you."
+      },
+      {
+        "file": "movingagain-look-at-that-the-car.m4a",
+        "seconds": 4.1,
+        "text": "Look at that! The car remembers how to do it!"
+      },
+      {
+        "file": "movingagain-and-like-nothing-happened-you.m4a",
+        "seconds": 4.2,
+        "text": "And like nothing happened. You never find out why, either."
+      },
+      {
+        "file": "movingagain-free-okay-free-but-easy.m4a",
+        "seconds": 8.4,
+        "text": "Free! Okay. Free, but easy. Everybody wants to make up time now. Let them."
+      },
+      {
+        "file": "movingagain-thats-better-i-can-feel.m4a",
+        "seconds": 6.9,
+        "text": "That's better. I can feel my feet. I don't have feet, but I can feel them."
+      },
+      {
+        "file": "movingagain-it-cleared-up-somewhere-back.m4a",
+        "seconds": 7.5,
+        "text": "It cleared up. Somewhere back there one person touched the brakes for no reason, and four hundred people met each other."
+      },
+      {
+        "file": "movingagain-look-at-that-were-moving.m4a",
+        "seconds": 15.1,
+        "text": "Look at that, we're moving! You know what it was? Nothing. Half the time it's nothing. You wait an hour, you go past the spot, and there's one shoe. Somebody out there is always missing one shoe."
+      },
+      {
+        "file": "movingagain-there-we-go-after-a.m4a",
+        "seconds": 12.8,
+        "text": "There we go. After a long jam, my father would tip his hat to the road. Out loud, he'd say, thank you. I thought he was crazy. Thank you."
+      }
+    ],
+    "newYear": [
+      {
+        "file": "newyear-happy-new-year-same-lungs.m4a",
+        "seconds": 4.5,
+        "text": "Happy New Year! Same lungs, though."
+      },
+      {
+        "file": "newyear-new-year-i-never-made.m4a",
+        "seconds": 4.7,
+        "text": "New year. I never made resolutions. I just bought better gloves."
+      },
+      {
+        "file": "newyear-twelve-grapes-at-midnight-one.m4a",
+        "seconds": 8.4,
+        "text": "Twelve grapes at midnight, one for each month. One year I laughed on number seven. July was rough."
+      },
+      {
+        "file": "newyear-new-year-clean-panel-every.m4a",
+        "seconds": 5.2,
+        "text": "New year. Clean panel, every breaker labeled. That's how you start."
+      },
+      {
+        "file": "newyear-happy-new-year-my-grandmother.m4a",
+        "seconds": 13.2,
+        "text": "Happy New Year! My grandmother made everybody eat twelve grapes at midnight, one for each bell. My cousin tried to do it with walnuts. We don't do walnuts."
+      }
+    ],
+    "night": [
+      {
+        "file": "night-quiet-out-here-i-always.m4a",
+        "seconds": 5.7,
+        "text": "Quiet out here. I always liked a night job. Nobody asks you how much longer."
+      },
+      {
+        "file": "night-if-your-eyes-get-heavy.m4a",
+        "seconds": 5.4,
+        "text": "If your eyes get heavy, we stop. I mean it. No place is worth it."
+      },
+      {
+        "file": "night-you-notice-im-whispering-i.m4a",
+        "seconds": 6.6,
+        "text": "You notice I'm whispering? I don't know why. Nobody's asleep in here. I hope."
+      },
+      {
+        "file": "night-all-these-lights-and-some.m4a",
+        "seconds": 6.0,
+        "text": "All these lights, and some electrician hung every one of them. You're welcome."
+      },
+      {
+        "file": "night-i-rewired-a-theater-once.m4a",
+        "seconds": 9.9,
+        "text": "I rewired a theater once, midnight to six. Swear to you, I heard somebody clap. I finished that job very fast."
+      },
+      {
+        "file": "night-night-driving-you-never-go.m4a",
+        "seconds": 5.0,
+        "text": "Night driving, you never go faster than your headlights can see. Go easy."
+      },
+      {
+        "file": "night-excuse-me-dont-you-do.m4a",
+        "seconds": 6.3,
+        "text": "Excuse me. Don't you do that. That's mine, not yours."
+      },
+      {
+        "file": "night-my-granddaughter-asked-me-once.m4a",
+        "seconds": 6.8,
+        "text": "My granddaughter asked me once who turns on the stars. I told her, union guys."
+      },
+      {
+        "file": "night-i-worked-nights-at-the.m4a",
+        "seconds": 13.7,
+        "text": "I worked nights at the port for a while. Two in the morning, the big ships would come in, all lit up, and not make a sound. Like a building decided to go for a walk. I'd turn off my flashlight just to watch it."
+      },
+      {
+        "file": "night-when-i-got-home-late.m4a",
+        "seconds": 13.4,
+        "text": "When I got home late, my wife would leave the porch light on. Every time. If it was two in the morning, if it was four. I've hung ten thousand lights in my life. That's the only one I ever drove toward."
+      },
+      {
+        "file": "night-one-night-im-working-alone.m4a",
+        "seconds": 14.9,
+        "text": "One night I'm working alone in a school. All dark. And I hear a piano. One note. Then another note. I walked down that hall so slow. It was a cat. He wasn't bad."
+      },
+      {
+        "file": "night-my-father-taught-me-the.m4a",
+        "seconds": 12.3,
+        "text": "My father taught me the stars from the back of a truck. He only knew three of them, so he made up the rest. I was thirty years old before I found out there's no constellation called the big sandwich."
+      }
+    ],
+    "nochebuena": [
+      {
+        "file": "nochebuena-its-nochebuena-right-now-somebodys.m4a",
+        "seconds": 7.0,
+        "text": "It's Nochebuena. Right now somebody's uncle is watching a pig roast like it's his firstborn."
+      },
+      {
+        "file": "nochebuena-nochebuena-my-whole-family-in.m4a",
+        "seconds": 8.7,
+        "text": "Nochebuena. My whole family in one small house, nobody could hear anybody. I'd give a lot for one more of those."
+      },
+      {
+        "file": "nochebuena-its-nochebuena-my-uncle-used.m4a",
+        "seconds": 12.5,
+        "text": "It's Nochebuena! My uncle used to guard the pig all night with a chair and a radio. Nobody was trying to steal it. He just liked the company. The pig was very quiet."
       }
     ],
     "offRoute": [
       {
         "file": "offroute-ay-we-missed-that.m4a",
+        "seconds": 5.3,
         "text": "Ay, we missed that one. No pasa nada, we loop around, easy."
       },
       {
         "file": "offroute-ay-that-was-our.m4a",
+        "seconds": 6.5,
         "text": "Ay, that was our turn. It happens to everybody. I'll find us another way."
+      },
+      {
+        "file": "offroute-ay-there-goes-our-turn.m4a",
+        "seconds": 5.6,
+        "text": "Ay, there goes our turn. Wave to it. I'm finding another way."
+      },
+      {
+        "file": "offroute-that-was-the-turn-that.m4a",
+        "seconds": 6.2,
+        "text": "That was the turn. That was it, back there. No pasa nada, I'm rerouting."
+      },
+      {
+        "file": "offroute-excuse-me-i-should-have.m4a",
+        "seconds": 5.2,
+        "text": "Excuse me. I should have said that louder. New route, coming up."
+      },
+      {
+        "file": "offroute-interesting-were-exploring-now-give.m4a",
+        "seconds": 5.4,
+        "text": "Interesting. We're exploring now. Give me a second, I'll fix the route."
+      },
+      {
+        "file": "offroute-good-you-miss-a-turn.m4a",
+        "seconds": 6.1,
+        "text": "Good. You miss a turn, you miss it. Never swerve for one. New route coming."
+      },
+      {
+        "file": "offroute-my-wife-says-i-do.m4a",
+        "seconds": 5.9,
+        "text": "My wife says I do this too. Hold on, I'm finding us another road."
+      },
+      {
+        "file": "offroute-you-know-a-shortcut-i.m4a",
+        "seconds": 5.5,
+        "text": "You know a shortcut I don't? Okay, okay, I'm rerouting."
+      },
+      {
+        "file": "offroute-alright-plan-b-on-a.m4a",
+        "seconds": 7.3,
+        "text": "Alright, plan B. On a job, plan B is usually the good one. Rerouting."
+      },
+      {
+        "file": "offroute-we-took-the-scenic-way.m4a",
+        "seconds": 5.2,
+        "text": "We took the scenic way. Keep going, I'll catch up with a new route."
+      },
+      {
+        "file": "offroute-its-only-a-road-theres.m4a",
+        "seconds": 4.4,
+        "text": "It's only a road. There's always another one. Rerouting now."
+      }
+    ],
+    "offRouteAgain": [
+      {
+        "file": "offrouteagain-again-okay-at-this-point.m4a",
+        "seconds": 6.7,
+        "text": "Again! Okay. At this point the road is working for us. Rerouting."
+      },
+      {
+        "file": "offrouteagain-thats-a-few-now-im.m4a",
+        "seconds": 6.0,
+        "text": "That's a few now. I'm not counting. I'm counting a little. New route coming."
+      },
+      {
+        "file": "offrouteagain-youre-keeping-me-busy-today.m4a",
+        "seconds": 5.2,
+        "text": "You're keeping me busy today. I like it. Rerouting."
+      },
+      {
+        "file": "offrouteagain-ay-my-friend-you-and.m4a",
+        "seconds": 7.1,
+        "text": "Ay, my friend, you and the map are not speaking. I'll talk to it. New route."
+      },
+      {
+        "file": "offrouteagain-take-a-breath-well-get.m4a",
+        "seconds": 6.7,
+        "text": "Take a breath. We'll get there. I'm finding another way, one more time."
       }
     ],
     "pollen": [
       {
         "file": "pollen-pollens-high-today-windows.m4a",
+        "seconds": 4.9,
         "text": "Pollen's high today. Windows up if your nose is anything like mine."
+      }
+    ],
+    "rain": [
+      {
+        "file": "rain-rain-lights-on-slow-down.m4a",
+        "seconds": 6.9,
+        "text": "Rain. Lights on, slow down, more room in front. That's it, that's the whole speech."
+      },
+      {
+        "file": "rain-i-like-the-sound-of.m4a",
+        "seconds": 9.9,
+        "text": "I like the sound of rain. Rain on a tin roof, no work that day. My father would sit on the porch and pretend to be upset."
+      },
+      {
+        "file": "rain-rain-the-sky-always-knows.m4a",
+        "seconds": 5.4,
+        "text": "Rain. The sky always knows when you just washed the car."
+      },
+      {
+        "file": "rain-water-and-electricity-my-whole.m4a",
+        "seconds": 5.9,
+        "text": "Water and electricity. My whole life, keeping those two from meeting."
+      },
+      {
+        "file": "rain-wet-road-now-everything-you.m4a",
+        "seconds": 6.0,
+        "text": "Wet road now. Everything you do, do it a little sooner and a little softer."
+      },
+      {
+        "file": "rain-damp-weather-my-chest-likes.m4a",
+        "seconds": 7.3,
+        "text": "Damp weather. My chest likes to make an announcement. Thank you for listening."
+      },
+      {
+        "file": "rain-in-tampa-it-rains-so.m4a",
+        "seconds": 8.1,
+        "text": "In Tampa it rains so hard the ducks pull over. Then ten minutes later, sunshine, like it was your imagination."
+      },
+      {
+        "file": "rain-if-the-rain-gets-too.m4a",
+        "seconds": 7.1,
+        "text": "If the rain gets too heavy to see, we pull off somewhere safe and wait. Rain like that gets tired before you do."
+      },
+      {
+        "file": "rain-my-wife-and-i-got.m4a",
+        "seconds": 8.3,
+        "text": "My wife and I got married in the rain. They say it's good luck. Forty-four years. I'd say it worked."
+      },
+      {
+        "file": "rain-i-got-caught-in-the.m4a",
+        "seconds": 17.6,
+        "text": "I got caught in the rain once, up on a roof, with a metal ladder and a bag of tools. You never saw a big man get so religious so fast. I came down that ladder like a fireman. I left the tools. They were waterproof. I wasn't."
+      },
+      {
+        "file": "rain-when-it-rained-my-grandmother.m4a",
+        "seconds": 16.4,
+        "text": "When it rained, my grandmother turned off everything in the house. The radio, the lamp, the fan. She said, let the sky talk. We'd sit there in the dark, all nine of us, listening. I still do it. Not when I'm in a car."
+      },
+      {
+        "file": "rain-you-know-how-i-knew.m4a",
+        "seconds": 13.5,
+        "text": "You know how I knew it was going to rain? My left knee. Better than the television. My wife would say, Ray, what's the knee say about Saturday? We planned a whole barbecue around that knee."
+      },
+      {
+        "file": "rain-raining-now-my-father-used.m4a",
+        "seconds": 11.1,
+        "text": "Raining now. My father used to say, rain is just the sky telling you to slow down. He was right about most things. Leave some room in front."
+      }
+    ],
+    "rough": [
+      {
+        "file": "rough-okay-okay-im-awake-now.m4a",
+        "seconds": 3.9,
+        "text": "Okay! Okay. I'm awake now."
+      },
+      {
+        "file": "rough-my-coffee-would-be-on.m4a",
+        "seconds": 4.9,
+        "text": "My coffee would be on the ceiling right now. Ease into it, my friend."
+      },
+      {
+        "file": "rough-a-little-softer-on-the.m4a",
+        "seconds": 9.5,
+        "text": "A little softer on the pedals. Pretend there's an egg under your foot. My father taught me with a real egg. We ate a lot of eggs."
+      },
+      {
+        "file": "rough-you-shook-that-one-loose.m4a",
+        "seconds": 5.5,
+        "text": "You shook that one loose. Thank you. Now easy, easy."
+      },
+      {
+        "file": "rough-ive-been-in-elevators-that.m4a",
+        "seconds": 5.8,
+        "text": "I've been in elevators that fell slower than that. Take your time. We have time."
+      },
+      {
+        "file": "rough-look-farther-down-the-road.m4a",
+        "seconds": 5.2,
+        "text": "Look farther down the road. When you see it sooner, you don't have to do it so fast."
+      },
+      {
+        "file": "rough-manny-drove-like-this-manny.m4a",
+        "seconds": 4.9,
+        "text": "Manny drove like this. Manny takes the bus now."
+      },
+      {
+        "file": "rough-whoa-alright-nobodys-chasing-us.m4a",
+        "seconds": 5.5,
+        "text": "Whoa. Alright. Nobody's chasing us. I checked."
+      },
+      {
+        "file": "rough-easy-easy-i-swallowed-my.m4a",
+        "seconds": 10.3,
+        "text": "Easy, easy. I swallowed my peppermint on that one. Let's leave a little more room up front, eh? Then nobody has to stop in a hurry."
+      },
+      {
+        "file": "rough-my-wife-has-a-handle.m4a",
+        "seconds": 11.3,
+        "text": "My wife has a handle over her door. In our car, it's shiny. From her. Right now, I understand her. Nice and smooth, my friend."
+      }
+    ],
+    "score.0": [
+      {
+        "file": "score-0-might-be-drunk-thats-what.m4a",
+        "seconds": 8.7,
+        "text": "Might be drunk. That's what it says! I know you're not. And if you ever are, you hand somebody the keys."
+      },
+      {
+        "file": "score-0-might-be-drunk-thats-the.m4a",
+        "seconds": 7.9,
+        "text": "Might be drunk. That's the score, not the truth. I hope. Take it easier next time."
+      },
+      {
+        "file": "score-0-it-says-might-be-drunk.m4a",
+        "seconds": 5.2,
+        "text": "It says, might be drunk. I've ridden with goats that were calmer."
+      },
+      {
+        "file": "score-0-might-be-drunk-it-says.m4a",
+        "seconds": 7.6,
+        "text": "Might be drunk, it says. It's a joke score, but that was a rough ride. Are you tired? Get some rest."
+      },
+      {
+        "file": "score-0-might-be-drunk-im-just.m4a",
+        "seconds": 7.9,
+        "text": "Might be drunk. I'm just reading the card, my friend. Softer, next time. For both of us."
+      }
+    ],
+    "score.10": [
+      {
+        "file": "score-10-bumper-car-champ-at-the.m4a",
+        "seconds": 6.7,
+        "text": "Bumper car champ! At the fair, that's a prize. Out here, not so much."
+      },
+      {
+        "file": "score-10-bumper-car-champ-my-neck.m4a",
+        "seconds": 5.4,
+        "text": "Bumper car champ. My neck has questions."
+      },
+      {
+        "file": "score-10-bumper-car-champ-we-laugh.m4a",
+        "seconds": 6.8,
+        "text": "Bumper car champ. We laugh, but next time give yourself more room, and more time."
+      },
+      {
+        "file": "score-10-bumper-car-champ-i-think.m4a",
+        "seconds": 6.0,
+        "text": "Bumper car champ. I think I swallowed something. I wasn't eating."
+      },
+      {
+        "file": "score-10-bumper-car-champ-theres-usually.m4a",
+        "seconds": 4.8,
+        "text": "Bumper car champ. There's usually a height requirement."
+      }
+    ],
+    "score.25": [
+      {
+        "file": "score-25-getaway-driver-who-did-we.m4a",
+        "seconds": 4.0,
+        "text": "Getaway driver! Who did we rob?"
+      },
+      {
+        "file": "score-25-getaway-driver-if-anybody-asks.m4a",
+        "seconds": 4.5,
+        "text": "Getaway driver. If anybody asks, I was asleep."
+      },
+      {
+        "file": "score-25-getaway-driver-i-looked-behind.m4a",
+        "seconds": 5.9,
+        "text": "Getaway driver. I looked behind us the whole time. Nobody was coming."
+      },
+      {
+        "file": "score-25-you-scored-getaway-driver-next.m4a",
+        "seconds": 5.3,
+        "text": "You scored getaway driver. Next time, let's pretend we didn't do anything."
+      },
+      {
+        "file": "score-25-getaway-driver-slow-it-down.m4a",
+        "seconds": 8.3,
+        "text": "Getaway driver. Slow it down for me, okay? I'm sixty-eight. I've only got so many heartbeats."
+      }
+    ],
+    "score.35": [
+      {
+        "file": "score-35-pizza-delivery-thats-your-score.m4a",
+        "seconds": 6.9,
+        "text": "Pizza delivery. That's your score. Hot and fast, no matter what happens to the cheese."
+      },
+      {
+        "file": "score-35-pizza-delivery-somewhere-theres-a.m4a",
+        "seconds": 4.6,
+        "text": "Pizza delivery. Somewhere there's a pepperoni stuck to a window."
+      },
+      {
+        "file": "score-35-the-score-says-pizza-delivery.m4a",
+        "seconds": 4.7,
+        "text": "The score says pizza delivery. I hope somebody tipped you."
+      },
+      {
+        "file": "score-35-pizza-delivery-everything-slid-to.m4a",
+        "seconds": 5.0,
+        "text": "Pizza delivery. Everything slid to one side, including me."
+      },
+      {
+        "file": "score-35-pizza-delivery-today-easy-on.m4a",
+        "seconds": 5.3,
+        "text": "Pizza delivery today. Easy on the corners next time. The pizza has feelings."
+      }
+    ],
+    "score.45": [
+      {
+        "file": "score-45-late-for-work-thats-the.m4a",
+        "seconds": 6.7,
+        "text": "Late for work! That's the score. You drove like the boss was watching the clock."
+      },
+      {
+        "file": "score-45-late-for-work-i-know.m4a",
+        "seconds": 8.1,
+        "text": "Late for work. I know that drive. I did that drive in nineteen eighty-one, and it was my day off."
+      },
+      {
+        "file": "score-45-you-scored-late-for-work.m4a",
+        "seconds": 6.0,
+        "text": "You scored late for work. The funny thing is, smooth gets there the same time."
+      },
+      {
+        "file": "score-45-late-for-work-it-says.m4a",
+        "seconds": 5.4,
+        "text": "Late for work, it says. Leave five minutes earlier, and we both keep our hair."
+      },
+      {
+        "file": "score-45-late-for-work-i-felt.m4a",
+        "seconds": 4.7,
+        "text": "Late for work. I felt that one in my fillings."
+      }
+    ],
+    "score.55": [
+      {
+        "file": "score-55-coffee-spiller-thats-your-score.m4a",
+        "seconds": 5.0,
+        "text": "Coffee spiller. That's your score. I hope you had a lid."
+      },
+      {
+        "file": "score-55-coffee-spiller-a-little-wet.m4a",
+        "seconds": 5.3,
+        "text": "Coffee spiller. A little wet, a little warm, everybody lived."
+      },
+      {
+        "file": "score-55-your-score-says-coffee-spiller.m4a",
+        "seconds": 5.7,
+        "text": "Your score says coffee spiller. I'm keeping my cafecito at home."
+      },
+      {
+        "file": "score-55-coffee-spiller-next-time-softer.m4a",
+        "seconds": 5.5,
+        "text": "Coffee spiller. Next time, softer on the brake, and we save the shirt."
+      },
+      {
+        "file": "score-55-coffee-spiller-ive-worn-a.m4a",
+        "seconds": 7.0,
+        "text": "Coffee spiller. I've worn a lot of coffee in my life. It's not the end of the world."
+      }
+    ],
+    "score.65": [
+      {
+        "file": "score-65-solid-citizen-thats-a-good.m4a",
+        "seconds": 5.7,
+        "text": "Solid citizen. That's a good score. The world runs on solid citizens."
+      },
+      {
+        "file": "score-65-you-got-solid-citizen-pays.m4a",
+        "seconds": 5.7,
+        "text": "You got solid citizen. Pays the taxes, returns the shopping cart."
+      },
+      {
+        "file": "score-65-solid-citizen-nobodys-making-a.m4a",
+        "seconds": 6.1,
+        "text": "Solid citizen. Nobody's making a movie about it. But nobody's calling a lawyer, either."
+      },
+      {
+        "file": "score-65-solid-citizen-today-id-ride.m4a",
+        "seconds": 3.5,
+        "text": "Solid citizen today. I'd ride with you again."
+      },
+      {
+        "file": "score-65-solid-citizen-thats-better-than.m4a",
+        "seconds": 5.2,
+        "text": "Solid citizen. That's better than my lungs ever scored."
+      }
+    ],
+    "score.75": [
+      {
+        "file": "score-75-grandma-approves-and-grandmas-dont.m4a",
+        "seconds": 4.2,
+        "text": "Grandma approves. And grandmas don't approve of anything."
+      },
+      {
+        "file": "score-75-grandma-approves-she-also-says.m4a",
+        "seconds": 4.4,
+        "text": "Grandma approves! She also says you look thin."
+      },
+      {
+        "file": "score-75-your-score-is-grandma-approves.m4a",
+        "seconds": 7.0,
+        "text": "Your score is, grandma approves. She had one hand on the door, but she approves."
+      },
+      {
+        "file": "score-75-grandma-approves-of-that-drive.m4a",
+        "seconds": 5.0,
+        "text": "Grandma approves of that drive. There's probably a plate of food in it for you."
+      },
+      {
+        "file": "score-75-grandma-approves-mine-drove-a.m4a",
+        "seconds": 7.6,
+        "text": "Grandma approves. Mine drove a big green sedan like she was mad at it, so, you know, grain of salt."
+      }
+    ],
+    "score.85": [
+      {
+        "file": "score-85-smooth-operator-i-always-wanted.m4a",
+        "seconds": 5.8,
+        "text": "Smooth operator. I always wanted to say that on the radio."
+      },
+      {
+        "file": "score-85-smooth-operator-thats-you-today.m4a",
+        "seconds": 4.5,
+        "text": "Smooth operator, that's you today. Not a drop spilled."
+      },
+      {
+        "file": "score-85-your-score-smooth-operator-dont.m4a",
+        "seconds": 6.4,
+        "text": "Your score, smooth operator. Don't let it go to your head. Let it go to your feet."
+      },
+      {
+        "file": "score-85-smooth-operator-i-pulled-wire.m4a",
+        "seconds": 5.9,
+        "text": "Smooth operator. I pulled wire for forty years and never got called that once."
+      },
+      {
+        "file": "score-85-smooth-operator-my-wife-called.m4a",
+        "seconds": 6.8,
+        "text": "Smooth operator. My wife called me that one time. She was talking about the sander."
+      }
+    ],
+    "score.95": [
+      {
+        "file": "score-95-professional-chauffeur-thats-your-score.m4a",
+        "seconds": 5.8,
+        "text": "Professional chauffeur. That's your score. I should be sitting in the back."
+      },
+      {
+        "file": "score-95-professional-chauffeur-somebody-get-this.m4a",
+        "seconds": 4.1,
+        "text": "Professional chauffeur! Somebody get this driver a little hat."
+      },
+      {
+        "file": "score-95-the-score-says-professional-chauffeur.m4a",
+        "seconds": 6.5,
+        "text": "The score says professional chauffeur. I've known chauffeurs. They should take notes."
+      },
+      {
+        "file": "score-95-top-of-the-list-professional.m4a",
+        "seconds": 5.9,
+        "text": "Top of the list. Professional chauffeur. I'm a little choked up."
+      },
+      {
+        "file": "score-95-professional-chauffeur-my-grandmother-could.m4a",
+        "seconds": 4.5,
+        "text": "Professional chauffeur. My grandmother could have done her knitting back there."
+      }
+    ],
+    "smooth": [
+      {
+        "file": "smooth-you-feel-that-nothing-thats.m4a",
+        "seconds": 5.4,
+        "text": "You feel that? Nothing. That's what good driving feels like. Nothing."
+      },
+      {
+        "file": "smooth-you-drive-like-my-father.m4a",
+        "seconds": 4.8,
+        "text": "You drive like my father poured coffee. Not one drop on the saucer."
+      },
+      {
+        "file": "smooth-smooth-very-smooth-if-i.m4a",
+        "seconds": 6.3,
+        "text": "Smooth, very smooth. If I had soup, I'd be eating soup."
+      },
+      {
+        "file": "smooth-i-used-to-carry-a.m4a",
+        "seconds": 6.2,
+        "text": "I used to carry a box of light bulbs on my lap in the van. With you, I'd have both hands free."
+      },
+      {
+        "file": "smooth-whoever-taught-you-to-drive.m4a",
+        "seconds": 3.7,
+        "text": "Whoever taught you to drive, tell them Ray said thank you."
+      },
+      {
+        "file": "smooth-i-almost-fell-asleep-back.m4a",
+        "seconds": 6.9,
+        "text": "I almost fell asleep back there. That's a compliment. That's the highest one I have."
+      },
+      {
+        "file": "smooth-nice-and-easy-on-the.m4a",
+        "seconds": 4.4,
+        "text": "Nice and easy on the pedals. The brakes don't even know we left."
+      },
+      {
+        "file": "smooth-smooth-isnt-slow-smooth-is.m4a",
+        "seconds": 5.8,
+        "text": "Smooth isn't slow. Smooth is when you decided before you had to. You got that."
+      },
+      {
+        "file": "smooth-i-was-going-to-give.m4a",
+        "seconds": 6.9,
+        "text": "I was going to give you advice about your driving. I got nothing. I'm a little annoyed."
+      },
+      {
+        "file": "smooth-see-i-coughed-and-that.m4a",
+        "seconds": 5.1,
+        "text": "See, I coughed, and that was the roughest thing in this car."
+      },
+      {
+        "file": "smooth-i-drove-my-wife-to.m4a",
+        "seconds": 13.2,
+        "text": "I drove my wife to the hospital the night our daughter was born. I never drove so smooth in my life. Like the road was glass. She says I was doing nine miles an hour. It felt right."
+      },
+      {
+        "file": "smooth-my-foreman-used-to-put.m4a",
+        "seconds": 13.4,
+        "text": "My foreman used to put a full cup of coffee on the dashboard and say, drive. If it spilled, you bought lunch. I bought a lot of lunch. You, you'd eat free."
+      },
+      {
+        "file": "smooth-very-nice-i-moved-a.m4a",
+        "seconds": 13.6,
+        "text": "Very nice. I moved a wedding cake in the van once. Four layers. I took every corner like I was carrying a baby. The bride cried, the baker cried. You could've driven that cake."
+      },
+      {
+        "file": "smooth-you-hear-that-nothing-no.m4a",
+        "seconds": 12.4,
+        "text": "You hear that? Nothing. No squeaking, no tools rolling around back there. That's good driving. My van sounded like a kitchen falling down the stairs, and I thought that was normal."
+      },
+      {
+        "file": "smooth-oye-that-was-smooth-i.m4a",
+        "seconds": 10.7,
+        "text": "Oye, that was smooth. I had an apprentice, Manny, he braked like he was killing a cockroach. You, you drive like you got a cake on the back seat."
+      }
+    ],
+    "story": [
+      {
+        "file": "story-in-the-old-cigar-factories.m4a",
+        "seconds": 17.8,
+        "text": "In the old cigar factories in Ybor, they had a man who sat up on a platform and read out loud all day. Newspapers in the morning, novels after lunch. My father never went to high school, but he knew Don Quixote by heart. He'd quote it at you when you forgot to take out the garbage."
+      },
+      {
+        "file": "story-you-know-about-the-chickens.m4a",
+        "seconds": 17.6,
+        "text": "You know about the chickens in Ybor? They just walk around. They own the place. One time I had a panel open on Seventh Avenue, and a rooster came over and looked inside. He looked at the wires, he looked at me, and he walked away. That was my toughest inspection."
+      },
+      {
+        "file": "story-my-first-week-as-an.m4a",
+        "seconds": 16.6,
+        "text": "My first week as an apprentice, they sent me to the supply house for a bucket of spare volts. I went. I asked for it, too. The man behind the counter didn't even smile. He says, what size bucket?"
+      },
+      {
+        "file": "story-i-met-my-wife-because.m4a",
+        "seconds": 18.1,
+        "text": "I met my wife because the lights went out. It was a dance hall, everything went dark, everybody's yelling. I found the fuse box with a cigarette lighter. Lights come on, and there she is, looking right at me. Forty-four years. I never told her I was the one who overloaded it."
+      },
+      {
+        "file": "story-a-lady-calls-me-she.m4a",
+        "seconds": 19.3,
+        "text": "A lady calls me, she says, Ray, my house is haunted. The lights blink every night at nine. I sat in her kitchen till nine. Blink. It was the neighbor's water heater. She was so disappointed. I told her, I can leave it broken if you want."
+      },
+      {
+        "file": "story-okay-the-chandelier-big-fancy.m4a",
+        "seconds": 22.7,
+        "text": "Okay, the chandelier. Big fancy house, three hundred crystals. I took a picture of every single one so I could put them back. My finger was over the lens. Every picture, my finger. It took me two days. To this day it hangs a little different. Nobody's ever said a word."
+      },
+      {
+        "file": "story-when-i-was-a-kid.m4a",
+        "seconds": 13.9,
+        "text": "When I was a kid, my grandfather took me fishing off the bridge at night. We never caught much. He'd put the line in the water, and then he'd just talk. I was grown before I understood we weren't there for the fish."
+      },
+      {
+        "file": "story-i-had-an-inspector-thirty.m4a",
+        "seconds": 15.5,
+        "text": "I had an inspector, thirty years, same fella. He never once told me good job. When I retired, he came to the party, shook my hand, looked me in the eye, and said, that box by the door is crooked. I almost cried."
+      },
+      {
+        "file": "story-mannys-first-day-i-told.m4a",
+        "seconds": 14.4,
+        "text": "Manny's first day, I told him, never touch a wire until you know it's dead. So he stands there, very respectful, and he takes off his hat. I said, not that kind of dead, Manny!"
+      },
+      {
+        "file": "story-after-one-of-the-big.m4a",
+        "seconds": 20.6,
+        "text": "After one of the big storms we had no power for eleven days. I hooked up what I could for people. Nobody had money, so they paid me in food. I gained nine pounds in a disaster. Best neighbors I ever had, those eleven days. You could hear everybody laughing with the windows open."
+      },
+      {
+        "file": "story-my-granddaughter-set-up-my.m4a",
+        "seconds": 14.1,
+        "text": "My granddaughter set up my phone for me. Now it talks to me. It says, you walked four hundred steps today. I didn't ask. So I tied it to the dog. Now it says, great job, Ray."
+      },
+      {
+        "file": "story-we-used-to-relamp-the.m4a",
+        "seconds": 15.1,
+        "text": "We used to relamp the ballpark, way up on the poles. You'd get to the top just as the sun went down, and the whole city's turning its lights on, one little piece at a time. I knew which ones were mine. I'd just hang there a minute and count them."
+      },
+      {
+        "file": "story-before-all-this-you-know.m4a",
+        "seconds": 18.1,
+        "text": "Before all this, you know how we found a job? A paper map, a flashlight in your teeth, and a fella named Eddie who was never right. Eddie would say, turn where the bakery used to be. Used to be! I'm supposed to remember a bakery that isn't there?"
+      },
+      {
+        "file": "story-i-opened-a-panel-once.m4a",
+        "seconds": 16.4,
+        "text": "I opened a panel once and there was a snake in it. Just living there. Warm, dry, good location. I closed the panel. I went to lunch. I'm not proud. When I came back, he'd moved out. He probably saw my wiring."
+      },
+      {
+        "file": "story-my-mother-kept-a-radio.m4a",
+        "seconds": 13.8,
+        "text": "My mother kept a radio on top of the icebox, and she'd dance while she cooked. She'd dance with the spoon, with the broom, with whoever walked in. The mailman knew three boleros. That's how you got your letters in our house."
+      },
+      {
+        "file": "story-my-fathers-hands-were-always.m4a",
+        "seconds": 20.2,
+        "text": "My father's hands were always brown from the tobacco. I was embarrassed, when I was little. Kids are stupid. Then I started working, and my hands got black from the wire. And one day he looked at them, and he just nodded. That's the only diploma I ever cared about."
+      },
+      {
+        "file": "story-a-customer-followed-me-around.m4a",
+        "seconds": 20.0,
+        "text": "A customer followed me around all day, telling me how to do it. Every wire. So at the end I give him the bill, and it's double. He says, why? I say, it's one price if I do it. It's double if you help. He paid it, too."
+      },
+      {
+        "file": "story-we-wired-a-pet-store.m4a",
+        "seconds": 19.2,
+        "text": "We wired a pet store one time. They had a parrot by the back door. All day long, he's listening. By four o'clock, every time I dropped a screwdriver, the parrot says, ay, ay, ay. In my voice! The owner had to live with me for another twenty years."
+      },
+      {
+        "file": "story-you-know-what-i-liked.m4a",
+        "seconds": 11.3,
+        "text": "You know what I liked about the work? You flip the switch, and it's either yes or no. It works or it doesn't. Nothing else in life was ever that polite about it."
+      },
+      {
+        "file": "story-i-taught-my-granddaughter-to.m4a",
+        "seconds": 17.8,
+        "text": "I taught my granddaughter to change an outlet when she was fifteen. Power off, check it, check it again. She does it perfect. Then she looks at me and says, Grandpa, yours is upside down. It was. It's been upside down since nineteen ninety-four."
+      },
+      {
+        "file": "story-my-first-van-had-no.m4a",
+        "seconds": 18.3,
+        "text": "My first van had no heat, no radio, and a hole in the floor. When it rained, my left foot got a bath. I loved that van. I cried when they towed it. The tow truck driver cried too, but that was from the smell."
+      },
+      {
+        "file": "story-there-was-an-old-man.m4a",
+        "seconds": 15.9,
+        "text": "There was an old man who called me every couple of months to fix a lamp. Same lamp. Nothing wrong with it. I'd tighten a screw, he'd make coffee, we'd talk for an hour. I never charged him, and he never asked me why. Sometimes that's the job."
+      },
+      {
+        "file": "story-my-brother-decided-to-do.m4a",
+        "seconds": 15.9,
+        "text": "My brother decided to do his own wiring. One Sunday. He's very proud. He turns on the bathroom light, and the garage door opens. He turns it off, and the garage closes. He says, leave it. It's a feature."
+      },
+      {
+        "file": "story-in-the-summer-the-ice.m4a",
+        "seconds": 13.9,
+        "text": "In the summer the ice cream man came down our street at three o'clock. The whole block would hear the bell and start running. My father included. In his undershirt. He'd buy everybody one and tell my mother it was the kids' idea."
+      },
+      {
+        "file": "story-dominoes-in-the-park-there.m4a",
+        "seconds": 15.7,
+        "text": "Dominoes in the park. There was a man named Chago, ninety years old, couldn't see the tiles. He'd run his thumb over them. He never lost. One day the wind took his hat, and there were six dominoes in it."
+      },
+      {
+        "file": "story-i-had-a-customer-who.m4a",
+        "seconds": 16.8,
+        "text": "I had a customer who paid me in mangoes. Two hundred dollar job, two hundred dollars of mangoes. Do you know how many mangoes that is? We had mango everything. My wife put it in the rice. We don't talk about the rice."
+      },
+      {
+        "file": "story-when-my-daughter-was-little.m4a",
+        "seconds": 13.0,
+        "text": "When my daughter was little, she thought I lived in the ceiling. Every time she came to work with me, all she saw was my legs. In kindergarten they said, draw your father. She drew a ladder with shoes."
+      },
+      {
+        "file": "story-one-time-im-in-a.m4a",
+        "seconds": 15.0,
+        "text": "One time I'm in a crawl space, dark, tight, and I feel a hand on my ankle. I said every word I know in two languages. It was Manny. He wanted to know if I wanted a soda."
+      },
+      {
+        "file": "story-the-quietest-place-i-ever.m4a",
+        "seconds": 16.0,
+        "text": "The quietest place I ever worked was a church, on a Tuesday. Just me and the old lady changing the flowers. She never said a word for three days. Last day, I turn the new lights on, and she says, now I can see the dust."
+      },
+      {
+        "file": "story-i-bought-my-wife-a.m4a",
+        "seconds": 17.2,
+        "text": "I bought my wife a dishwasher for our anniversary. I installed it myself. Beautiful job. She looked at it, she looked at me. The next year I bought earrings. A smart man only needs to get electrocuted one time."
+      },
+      {
+        "file": "story-everybody-has-a-drawer-with.m4a",
+        "seconds": 16.1,
+        "text": "Everybody has a drawer with mystery keys. I had a jar with mystery screws. Forty years. When I retired I sat down and matched every one. I have eleven doors in this city that are being held on by hope."
+      },
+      {
+        "file": "story-my-father-had-one-suit.m4a",
+        "seconds": 13.1,
+        "text": "My father had one suit. Weddings, funerals, and voting. That was it. He'd say, if it's important, you iron. I still iron a shirt to vote. My granddaughter thinks I'm going to court."
+      },
+      {
+        "file": "story-theres-a-tall-building-downtown.m4a",
+        "seconds": 13.5,
+        "text": "There's a tall building downtown with one floor that's always a little warmer than the others. I'm not saying I know why. I'm saying I've sent them a Christmas card every year, out of guilt."
+      },
+      {
+        "file": "story-my-grandson-asked-me-grandpa.m4a",
+        "seconds": 14.1,
+        "text": "My grandson asked me, Grandpa, what did you do before the internet? I said, we were bored. He said, how did you know you were bored? I had to go sit down."
+      },
+      {
+        "file": "story-we-had-a-dog-named.m4a",
+        "seconds": 17.2,
+        "text": "We had a dog named Fusible. That's fuse, in Spanish. Because any little thing, and he'd go. The doorbell, the mailman, a leaf. Best dog I ever had. He's buried under the lemon tree, and that tree has an attitude."
+      },
+      {
+        "file": "story-you-know-what-i-miss.m4a",
+        "seconds": 12.7,
+        "text": "You know what I miss? Phone booths. I wired a lot of phone booths. You'd close that little door, and the light came on just for you. Everybody looked important in a phone booth."
+      },
+      {
+        "file": "story-the-old-men-at-the.m4a",
+        "seconds": 14.1,
+        "text": "The old men at the coffee window could tell you everything. Who got married, who got fired, who should've. Nobody had a phone. You just needed one coffee and a little patience, and you had the whole newspaper."
+      },
+      {
+        "file": "story-i-have-been-shocked-seven.m4a",
+        "seconds": 12.5,
+        "text": "I have been shocked seven times in forty years. Six of them were by electricity. The other one was my daughter's phone bill. Collect calls. To Orlando."
+      },
+      {
+        "file": "story-i-worked-with-a-man.m4a",
+        "seconds": 15.7,
+        "text": "I worked with a man named Big Tony, five foot two. He could thread a wire through anything. He'd close his eyes and hum. I asked him what he was thinking about. He said, nothing. That's the trick, Ray. Smartest thing anybody ever told me."
+      },
+      {
+        "file": "story-my-wife-learned-to-drive.m4a",
+        "seconds": 13.2,
+        "text": "My wife learned to drive in a cemetery. My idea. I said, everybody here's very calm, nobody's in a hurry. She did beautiful. She waved at all of them."
+      },
+      {
+        "file": "story-a-fella-hired-me-to.m4a",
+        "seconds": 18.4,
+        "text": "A fella hired me to put a light in his closet. That's all, one light. I open the closet, and there's another door. I open that, there's another closet. It was all shoes. I charged him for two lights. He tipped me for keeping quiet."
+      },
+      {
+        "file": "story-when-i-was-sixteen-i.m4a",
+        "seconds": 18.3,
+        "text": "When I was sixteen I wanted to be a singer. I had the hair, I had the shoes. I got up at my cousin's wedding, first note, and the power went out. So I fixed the power. And everybody clapped for that. Sometimes life is not subtle."
+      },
+      {
+        "file": "story-theres-a-trick-to-patience.m4a",
+        "seconds": 14.6,
+        "text": "There's a trick to patience. You don't wait for the thing. You do the next small thing, and the big thing gets tired of hiding. I learned that looking for a short in a bowling alley. Two days. It was behind the shoes."
+      },
+      {
+        "file": "story-we-rewired-a-bakery-at.m4a",
+        "seconds": 13.1,
+        "text": "We rewired a bakery at night, so they could open in the morning. Every night, the baker says, take what you want. Six weeks. I had to buy a longer belt. The tool belt, too."
+      },
+      {
+        "file": "story-my-neighbor-put-up-a.m4a",
+        "seconds": 13.1,
+        "text": "My neighbor put up a motion light for the raccoons. All it did was help them see. You'd look out at two in the morning, and there's three of them at the trash can, under the light, like they're having a meeting."
+      },
+      {
+        "file": "story-the-night-i-retired-i.m4a",
+        "seconds": 14.8,
+        "text": "The night I retired, I drove around for an hour before I went home. All the buildings I worked in. Nobody knows who wired them, and that's how it should be. But I knew. I honked at one. Just a little honk."
+      },
+      {
+        "file": "story-you-want-marriage-advice-never.m4a",
+        "seconds": 13.8,
+        "text": "You want marriage advice? Never fix something while she's telling you about it. Put the screwdriver down. Look at her. Then you fix it later and pretend it was hard. Forty-four years."
+      },
+      {
+        "file": "story-excuse-me-my-doctor-says.m4a",
+        "seconds": 14.1,
+        "text": "Excuse me. My doctor says, Ray, that cough sounds like an old engine. I said, does it start every morning? He says yes. I said, then leave it alone."
+      },
+      {
+        "file": "story-i-tried-golf-when-i.m4a",
+        "seconds": 14.0,
+        "text": "I tried golf when I retired. Everybody said, Ray, it's relaxing. I have hung off a building by one arm in the rain, and I was more relaxed than that. I left the clubs there. On purpose."
+      },
+      {
+        "file": "story-my-mother-used-to-fold.m4a",
+        "seconds": 13.4,
+        "text": "My mother used to fold one extra plate into the table every Sunday. We'd say, who's that for? She'd say, whoever's late. And you know, somebody always showed up. I don't know how she did it."
+      },
+      {
+        "file": "story-manny-got-married-on-a.m4a",
+        "seconds": 15.0,
+        "text": "Manny got married on a Saturday, and he forgot the ring in the van. So he used a brass locknut. Half inch. It fit perfect. She still wears it. She says the diamond is for company."
+      },
+      {
+        "file": "story-a-man-once-asked-me.m4a",
+        "seconds": 13.5,
+        "text": "A man once asked me, can you make the lights in here more romantic? I put in a dimmer. Nine dollars. They named the baby Raymond. I don't ask questions."
+      },
+      {
+        "file": "story-people-throw-out-a-lamp.m4a",
+        "seconds": 11.4,
+        "text": "People throw out a lamp because it stopped working. Ninety percent of the time it's a dollar part. I've got fourteen lamps at home. My wife calls it the orphanage."
+      },
+      {
+        "file": "story-they-put-me-in-a.m4a",
+        "seconds": 17.7,
+        "text": "They put me in a safety video, once. The company did. I had one line. Lift with your legs. I bent down to pick up the box, and my pants said something too. They used it for years. Everybody remembered to lift with their legs."
+      },
+      {
+        "file": "story-my-grandfather-planted-an-avocado.m4a",
+        "seconds": 15.0,
+        "text": "My grandfather planted an avocado tree the week he bought the house. He was seventy. My father said, Papa, that takes ten years. He said, then I better plant it today. I ate from that tree until I was forty."
+      },
+      {
+        "file": "story-my-wife-and-i-drove.m4a",
+        "seconds": 13.3,
+        "text": "My wife and I drove to Miami one time without the radio. It broke. Four hours. By the end we had named every cow. You know what, that was a good trip. We still ask about the cows."
+      },
+      {
+        "file": "story-oh-i-just-remembered-something.m4a",
+        "seconds": 19.8,
+        "text": "Oh, I just remembered something. Manny's in the attic, and he puts his foot through the ceiling. Just the one foot. And the lady downstairs, she looks up, and she hangs a towel on it! Oh, that was a good job."
+      },
+      {
+        "file": "story-my-doctor-asked-me-ray.m4a",
+        "seconds": 15.7,
+        "text": "My doctor asked me, Ray, do you exercise? I said, I get up to change the channel. He said, you have a remote. I said, I know where it is, doctor. It's under the dog. Nobody moves the dog."
+      },
+      {
+        "file": "story-my-wife-still-writes-me.m4a",
+        "seconds": 14.5,
+        "text": "My wife still writes me notes. Forty-four years. In the lunch box, in my shoe, one time inside the breaker panel. It said, don't touch anything till you eat. I still have that one. I laminated it."
+      },
+      {
+        "file": "story-my-wifes-cousin-hired-me.m4a",
+        "seconds": 15.7,
+        "text": "My wife's cousin hired me to hide the wires behind his television. Beautiful job, you couldn't see a thing. He couldn't see the remote, either. I'd closed it up in the wall. For two weeks he thought the house was picking the channel."
+      },
+      {
+        "file": "story-my-apprentices-always-asked-me.m4a",
+        "seconds": 14.3,
+        "text": "My apprentices always asked me, Ray, what's the secret? I said, put your tools back in the same place every night. They wanted something deeper. It took me thirty years to see how deep that is."
+      },
+      {
+        "file": "story-we-wired-a-funeral-home.m4a",
+        "seconds": 15.4,
+        "text": "We wired a funeral home once. I'm up on the ladder, testing the doorbell. Ding, dong. And a voice behind me says, I'll get it. It was the owner! I came down that ladder without using it."
+      },
+      {
+        "file": "story-my-father-never-said-i.m4a",
+        "seconds": 10.5,
+        "text": "My father never said I love you. He'd check my tires. Every Sunday, he'd walk around the van and kick each one. I check my daughter's tires now. She knows."
+      }
+    ],
+    "thanksgiving": [
+      {
+        "file": "thanksgiving-happy-thanksgiving-in-my-house.m4a",
+        "seconds": 6.9,
+        "text": "Happy Thanksgiving. In my house the turkey had mojo on it, and the rice and beans sat right next to it."
+      },
+      {
+        "file": "thanksgiving-thanksgiving-one-year-the-whole.m4a",
+        "seconds": 10.2,
+        "text": "Thanksgiving. One year the whole block lost power at noon. I cooked four turkeys off one generator. I was mayor for a day."
+      },
+      {
+        "file": "thanksgiving-every-thanksgiving-somebody-asks-the.m4a",
+        "seconds": 9.2,
+        "text": "Every Thanksgiving, somebody asks the electrician to look at something after dinner. Eat slow. It's a trap."
+      },
+      {
+        "file": "thanksgiving-thanksgiving-at-our-house-there.m4a",
+        "seconds": 10.7,
+        "text": "Thanksgiving. At our house there was a turkey, and next to the turkey, black beans and rice, in case the turkey didn't work out. The turkey never had a chance."
+      }
+    ],
+    "tight": [
+      {
+        "file": "tight-its-going-to-be-close.m4a",
+        "seconds": 5.5,
+        "text": "It's going to be close on what we've got left. A little slower helps more than you'd think."
+      },
+      {
+        "file": "tight-im-watching-the-gauge-and.m4a",
+        "seconds": 6.8,
+        "text": "I'm watching the gauge, and it's tight. Ease off a bit, and think about a stop on the way."
+      },
+      {
+        "file": "tight-were-cutting-it-close-ive.m4a",
+        "seconds": 7.1,
+        "text": "We're cutting it close. I've worked with no margin before, and I never once enjoyed it. Let's find a stop."
+      },
+      {
+        "file": "tight-we-dont-have-much-extra.m4a",
+        "seconds": 5.8,
+        "text": "We don't have much extra today. No shame in stopping early. I'd rather be late than walking."
       }
     ],
     "traffic": [
       {
         "file": "traffic-traffics-thick-up-ahead.m4a",
+        "seconds": 7.1,
         "text": "Traffic's thick up ahead, I can feel it in my knees. Take your time, you'll get there."
+      },
+      {
+        "file": "traffic-ay-this-traffic-at-least.m4a",
+        "seconds": 5.0,
+        "text": "Ay, this traffic. At least the company's good."
+      },
+      {
+        "file": "traffic-you-could-get-out-buy.m4a",
+        "seconds": 5.6,
+        "text": "You could get out, buy a coffee, come back, and still be behind the same car."
+      },
+      {
+        "file": "traffic-i-once-finished-a-whole.m4a",
+        "seconds": 8.0,
+        "text": "I once finished a whole crossword in traffic. I was the passenger. That's the only seat for a crossword."
+      },
+      {
+        "file": "traffic-excuse-me-everybodys-exhaust-nobodys.m4a",
+        "seconds": 4.9,
+        "text": "Excuse me. Everybody's exhaust, nobody's manners."
+      },
+      {
+        "file": "traffic-leave-a-little-room-in.m4a",
+        "seconds": 5.0,
+        "text": "Leave a little room in front. Somebody will take it. That's fine. Make a little more."
+      },
+      {
+        "file": "traffic-we-are-now-traveling-at.m4a",
+        "seconds": 3.7,
+        "text": "We are now traveling at the speed of paperwork."
+      },
+      {
+        "file": "traffic-my-father-would-turn-off.m4a",
+        "seconds": 6.2,
+        "text": "My father would turn off the radio in traffic. Like the car needed to concentrate."
+      },
+      {
+        "file": "traffic-the-other-lane-is-faster.m4a",
+        "seconds": 6.0,
+        "text": "The other lane is faster. No, it isn't. It's never the other lane."
+      },
+      {
+        "file": "traffic-nobody-here-is-winning-so.m4a",
+        "seconds": 7.3,
+        "text": "Nobody here is winning. So breathe. We all get there at the same time, angry or not."
+      },
+      {
+        "file": "traffic-i-ran-conduit-through-a.m4a",
+        "seconds": 7.8,
+        "text": "I ran conduit through a hospital ceiling slower than this. On my back. With a nurse asking me to hurry."
+      },
+      {
+        "file": "traffic-stop-go-stop-go-its.m4a",
+        "seconds": 5.8,
+        "text": "Stop, go, stop, go. It's like working with my cousin."
+      },
+      {
+        "file": "traffic-look-at-everybody-all-dressed.m4a",
+        "seconds": 4.2,
+        "text": "Look at everybody. All dressed up, nowhere moving."
+      },
+      {
+        "file": "traffic-we-used-to-get-stuck.m4a",
+        "seconds": 8.9,
+        "text": "We used to get stuck on the Gandy Bridge, windows down, everybody playing a different radio. Best concert I ever went to."
+      },
+      {
+        "file": "traffic-loosen-your-hands-a-little.m4a",
+        "seconds": 5.4,
+        "text": "Loosen your hands a little. The wheel isn't going anywhere. Neither are we."
+      },
+      {
+        "file": "traffic-one-time-big-traffic-on.m4a",
+        "seconds": 19.9,
+        "text": "One time, big traffic on the bridge, nobody moving, two hours. A man in front of us opens his trunk, and he's got a cooler and a guitar. By the end there was a line for sandwiches, and somebody's aunt was dancing. When it finally cleared, nobody wanted to leave."
+      },
+      {
+        "file": "traffic-you-know-what-traffic-is.m4a",
+        "seconds": 14.0,
+        "text": "You know what traffic is? It's a parking lot with hope. My father said, don't be angry at it, you're part of it. I hated that. He was right, but I hated it."
+      },
+      {
+        "file": "traffic-i-was-late-to-my.m4a",
+        "seconds": 15.8,
+        "text": "I was late to my own wedding rehearsal because of traffic. I come running in, sweating, and the priest says, Ray, relax. She's stuck in it too. Same road. We were four cars apart the whole time, and we didn't know."
+      },
+      {
+        "file": "traffic-in-traffic-like-this-i.m4a",
+        "seconds": 14.4,
+        "text": "In traffic like this, I used to look at people and guess what they do. That one, dentist. That one, sells boats. One fella looked back at me and mouthed, electrician. I had a wire nut in my hair."
+      },
+      {
+        "file": "traffic-ay-look-at-this-traffic.m4a",
+        "seconds": 13.2,
+        "text": "Ay, look at this traffic. One time on the Howard Frankland I sat so long, the fella next to me got out and offered me half a Cuban sandwich. We still send Christmas c"
       }
     ],
     "tunnel": [
       {
         "file": "tunnel-long-tunnel-coming-recirculate.m4a",
+        "seconds": 3.9,
         "text": "Long tunnel coming. Recirculate is your friend in there."
       }
+    ],
+    "twoHours": [
+      {
+        "file": "twohours-thats-two-hours-behind-the.m4a",
+        "seconds": 5.0,
+        "text": "That's two hours behind the wheel. Next good stop, let's take ten minutes."
+      },
+      {
+        "file": "twohours-two-hours-of-driving-i.m4a",
+        "seconds": 6.9,
+        "text": "Two hours of driving. I know you feel fine. Everybody feels fine. Stop and stretch anyway."
+      },
+      {
+        "file": "twohours-two-hours-now-find-a.m4a",
+        "seconds": 6.6,
+        "text": "Two hours now. Find a place, walk a little, drink something cold. The road will wait."
+      },
+      {
+        "file": "twohours-two-hours-even-the-van.m4a",
+        "seconds": 7.1,
+        "text": "Two hours. Even the van got a break after two hours. Find us a nice spot to stop."
+      },
+      {
+        "file": "twohours-weve-been-at-it-two.m4a",
+        "seconds": 7.2,
+        "text": "We've been at it two hours. My old foreman had a rule. Tired hands, tools down. Let's find a stop."
+      },
+      {
+        "file": "twohours-two-hours-this-is-where.m4a",
+        "seconds": 15.5,
+        "text": "Two hours. This is where my wife would say, Ray, pull over, I need to stretch my legs. It was never her legs. It was mine. She just knew I wouldn't say it. So, I'm saying it. Find a nice place and stretch."
+      },
+      {
+        "file": "twohours-two-hours-at-the-wheel.m4a",
+        "seconds": 14.8,
+        "text": "Two hours at the wheel. My first foreman made us come down off the ladder every two hours. I said, I'm not tired. He said, that's when you fall. Take ten minutes. The road will hold your place."
+      },
+      {
+        "file": "twohours-oh-that-one-got-out.m4a",
+        "seconds": 12.5,
+        "text": "Oh, that one got out. Two hours will do that. When you see a good spot, let's stop. Walk around, get a coffee, look at something that isn't a road."
+      },
+      {
+        "file": "twohours-we-stopped-one-time-after.m4a",
+        "seconds": 16.4,
+        "text": "We stopped one time, after two hours, at a little place with a sign. Best pie in Florida. It wasn't. But my daughter still talks about that pie. That's the thing about stopping. You get a story. Or bad pie."
+      }
+    ],
+    "uphill": [
+      {
+        "file": "uphill-come-on-come-on-up.m4a",
+        "seconds": 6.0,
+        "text": "Come on, come on, up we go. I'm leaning forward. It helps."
+      },
+      {
+        "file": "uphill-a-hill-in-tampa-we.m4a",
+        "seconds": 5.2,
+        "text": "A hill! In Tampa, we call a parking garage a hill."
+      },
+      {
+        "file": "uphill-climbing-its-using-a-little.m4a",
+        "seconds": 7.2,
+        "text": "Climbing. It's using a little more power now. That's normal. You'd breathe hard too."
+      },
+      {
+        "file": "uphill-im-tired-just-watching-this.m4a",
+        "seconds": 3.3,
+        "text": "I'm tired just watching this hill."
+      },
+      {
+        "file": "uphill-up-we-go-my-knees.m4a",
+        "seconds": 5.8,
+        "text": "Up we go. My knees hated hills. Your car doesn't complain at all."
+      },
+      {
+        "file": "uphill-look-at-us-climbing-the.m4a",
+        "seconds": 14.2,
+        "text": "Look at us, climbing. The first real hill I ever saw, I was twenty-two years old. I pulled over and took a picture of it. A man stopped to see if I was all right. I said, look at it! It goes up!"
+      },
+      {
+        "file": "uphill-up-up-up-my-old.m4a",
+        "seconds": 13.2,
+        "text": "Up, up, up. My old van went up hills like me getting off the couch. A lot of noise, a little smoke. And then we'd sit at the top and be proud."
+      }
+    ],
+    "weekend": [
+      {
+        "file": "weekend-its-the-weekend-somewhere-theres.m4a",
+        "seconds": 7.2,
+        "text": "It's the weekend. Somewhere there's a man on a ladder who told his wife it would take ten minutes."
+      },
+      {
+        "file": "weekend-sundays-my-grandmother-cooked-for.m4a",
+        "seconds": 8.6,
+        "text": "Sundays, my grandmother cooked for twenty people. We were nine. Nobody ever went home hungry, or on time."
+      },
+      {
+        "file": "weekend-weekend-traffics-different-same-cars.m4a",
+        "seconds": 5.3,
+        "text": "Weekend traffic's different. Same cars. Worse sunglasses."
+      },
+      {
+        "file": "weekend-weekend-calls-were-time-and.m4a",
+        "seconds": 6.5,
+        "text": "Weekend calls were time and a half. You'd be amazed how many things can wait until Monday."
+      },
+      {
+        "file": "weekend-when-youre-retired-you-know.m4a",
+        "seconds": 7.3,
+        "text": "When you're retired, you know what a weekend is? It's when everybody else gets in my way."
+      },
+      {
+        "file": "weekend-its-the-weekend-i-hope.m4a",
+        "seconds": 6.3,
+        "text": "It's the weekend. I hope this is a fun one. And if it's errands, I hope it's a short list."
+      },
+      {
+        "file": "weekend-my-neighbor-starts-a-project.m4a",
+        "seconds": 11.4,
+        "text": "My neighbor starts a project every Saturday. By Sunday night, he's at my door with a flashlight and a face. I don't even ask anymore. I just get my shoes."
+      },
+      {
+        "file": "weekend-saturdays-wed-wash-the-van.m4a",
+        "seconds": 14.6,
+        "text": "Saturdays, we'd wash the van. All the kids, one hose. The van never got clean, but everybody got wet. You drive by that house today, there's still a clean spot on the driveway. Shaped like nineteen eighty-five."
+      },
+      {
+        "file": "weekend-on-the-weekend-id-tell.m4a",
+        "seconds": 13.3,
+        "text": "On the weekend, I'd tell my wife, today I'm not fixing anything. She'd say, of course not. And then the lamp would start blinking. Forty-four years. I think she has a switch."
+      },
+      {
+        "file": "weekend-weekends-the-whole-family-came.m4a",
+        "seconds": 12.8,
+        "text": "Weekends, the whole family came to my mother's. Twenty people, six chairs. You ate in shifts, and if you got up for water, your chair was gone. I still take my glass with me before I sit down."
+      }
+    ],
+    "windy": [
+      {
+        "file": "windy-winds-up-today-both-hands.m4a",
+        "seconds": 4.5,
+        "text": "Wind's up today. Both hands, and give the big trucks some room."
+      },
+      {
+        "file": "windy-windy-i-lost-a-hat.m4a",
+        "seconds": 6.0,
+        "text": "Windy! I lost a hat on a day like this. I'm still mad at the wind."
+      },
+      {
+        "file": "windy-you-feel-it-pushing-slow.m4a",
+        "seconds": 5.2,
+        "text": "You feel it pushing? Slow down a little, and the wind pushes less."
+      },
+      {
+        "file": "windy-windy-out-my-wifes-laundry.m4a",
+        "seconds": 6.9,
+        "text": "Windy out. My wife's laundry went to three different houses on a day like this. We met the neighbors."
+      },
+      {
+        "file": "windy-one-windy-day-im-carrying.m4a",
+        "seconds": 17.1,
+        "text": "One windy day, I'm carrying a big sheet of plywood across a parking lot. I say carrying. It was more like sailing. Manny's running next to me, yelling, let go, Ray! I said, I can't, it's a rental!"
+      },
+      {
+        "file": "windy-my-mother-loved-a-windy.m4a",
+        "seconds": 15.5,
+        "text": "My mother loved a windy day. She'd open every window in the house and let it clean for her. Papers everywhere, curtains on the ceiling. She'd sit in the middle of it with her coffee, like a queen. Both hands on the wheel, now."
+      },
+      {
+        "file": "windy-my-father-wore-his-good.m4a",
+        "seconds": 14.6,
+        "text": "My father wore his good hat on a windy day exactly once. We chased it four blocks. It went in the river. He stood there, he took a moment, and he said, it never fit."
+      },
+      {
+        "file": "windy-wed-never-go-up-a.m4a",
+        "seconds": 13.8,
+        "text": "We'd never go up a pole in wind like this. We'd sit in the van and play cards, and the van would rock like a boat. Manny got seasick in a parking lot. Hold her steady."
+      }
     ]
-  }
+  },
+  "model": "eleven_v4",
+  "name": "Ray",
+  "speaksStreetNames": true,
+  "voiceID": "DESKFuIe2uBJLpPcYIAH"
 }

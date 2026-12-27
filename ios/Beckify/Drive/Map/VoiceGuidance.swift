@@ -76,6 +76,9 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
         }
         let highest = ([current] + waiting).map(\.priority).max { $0.rawValue < $1.rawValue } ?? current.priority
         if priority.interrupts(highest) {
+            #if DEBUG
+            if current.priority == .chatter { NSLog("CoDriver cut off by: %@", text) }
+            #endif
             waiting = []
             abandonStep()
             start(job)
