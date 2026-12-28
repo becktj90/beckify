@@ -18,10 +18,29 @@ public struct CarPlayGuidance: Equatable, Sendable {
         }
     }
 
+    /// One live reading: "72%" over "Charge".
+    public struct Reading: Equatable, Sendable {
+        public let kind: DriveCarPlayTile.Kind
+        public let value: String
+        public let name: String
+        public let symbol: String
+
+        public init(_ tile: DriveCarPlayTile) {
+            kind = tile.kind
+            name = tile.title
+            symbol = tile.symbol
+            let attached = tile.unit == "%" || tile.unit.hasPrefix("°")
+            value = tile.unit.isEmpty || tile.value == DriveCarPlayTiles.missing ? tile.value : tile.value + (attached ? "" : " ") + tile.unit
+        }
+    }
+
     public let rows: [Row]
+    /// Speed and the readings the driver picked for the map.
+    public let readings: [Reading]
     public let hasArrived: Bool
 
-    public init(engine: NavigationEngine, isRerouting: Bool, destination: String, arrival: String, units: DriveUnitPreference) {
+    public init(engine: NavigationEngine, isRerouting: Bool, destination: String, arrival: String, units: DriveUnitPreference, readings: [DriveCarPlayTile] = []) {
+        self.readings = readings.map(Reading.init)
         hasArrived = engine.phase == .arrived
         if engine.phase == .arrived {
             rows = [Row("You've arrived", destination, symbol: "flag.checkered")]

@@ -125,3 +125,52 @@ final class CarPlayGuidanceTests: XCTestCase {
         XCTAssertEqual(pins.map(\.routeID), [2, 0])
     }
 }
+
+/// The driver's readings beside the directions.
+final class CarPlayGuidanceReadingsTests: XCTestCase {
+    private let us = DriveUnitPreference(speed: .mph, temperature: .fahrenheit)
+    private let bolt = DriveCarPlayTileInputs(layout: .ev, socPercent: 72, powerKW: 18, speedKph: 72.4, speedSource: "OBD", rangeMiles: 171)
+
+    func testSpeedComesFirstThenTheDriversPicksInOrder() {
+        let tiles = MapReadings(saved: "range,charge").carTiles(bolt, units: us)
+        XCTAssertEqual(tiles.map(\.kind), [.speed, .range, .charge])
+    }
+
+    func testNothingPickedShowsAFewLiveOnes() {
+        let tiles = MapReadings().carTiles(bolt, units: us)
+        XCTAssertEqual(tiles.first?.kind, .speed)
+        XCTAssertEqual(tiles.count, 4)
+        XCTAssertEqual(Set(tiles.map(\.kind)).count, 4)
+        XCTAssertTrue(tiles.contains { $0.kind == .charge }, "\(tiles.map(\.kind))")
+    }
+
+    func testAReadingIsItsValueWithItsNameBelow() {
+        let reading = CarPlayGuidance.Reading(MapReadings(saved: "charge").carTiles(bolt, units: us)[1])
+        XCTAssertEqual(reading.value, "72%")
+        XCTAssertEqual(reading.kind, .charge)
+        XCTAssertFalse(reading.name.isEmpty)
+        let speed = CarPlayGuidance.Reading(MapReadings().carTiles(bolt, units: us)[0])
+        XCTAssertEqual(speed.value, "45 mph")
+    }
+
+    func testAMissingReadingIsADashWithoutAUnit() {
+        let tile = MapReadings(saved: "packTemp").carTiles(DriveCarPlayTileInputs(layout: .ev), units: us)[1]
+        XCTAssertEqual(CarPlayGuidance.Reading(tile).value, DriveCarPlayTiles.missing)
+    }
+
+    func testNewReadingsAloneRefreshTheScreenOnTheSameCadence() {
+        let line = [NavCoordinate(latitude: 28, longitude: -80), NavCoordinate(latitude: 28.1, longitude: -80)]
+        let engine = NavigationEngine(route: NavRoutePlan(points: line, steps: [NavRouteStep(instructions: "Head north on A1A", distanceMeters: 11_000)], expectedTravelTime: 600))
+        func screen(_ charge: Double) -> CarPlayGuidance {
+            var input = bolt
+            input.socPercent = charge
+            return CarPlayGuidance(engine: engine, isRerouting: false, destination: "Home", arrival: "3:40 PM", units: us,
+                                   readings: MapReadings(saved: "charge").carTiles(input, units: us))
+        }
+        var clock = CarPlayGuidanceClock()
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertNotNil(clock.publish(screen(72), now: start))
+        XCTAssertNil(clock.publish(screen(71), now: start.addingTimeInterval(9)))
+        XCTAssertEqual(clock.publish(screen(71), now: start.addingTimeInterval(10))?.readings.last?.value, "71%")
+    }
+}

@@ -383,7 +383,8 @@ final class DriveMapModel: ObservableObject {
         let arrival = Date.now.addingTimeInterval(engine.estimatedTimeRemaining).formatted(date: .omitted, time: .shortened)
         return CarPlayGuidance(
             engine: engine, isRerouting: isRerouting, destination: destinationName ?? "Destination",
-            arrival: arrival, units: .region
+            arrival: arrival, units: .region,
+            readings: DashboardPreferences.shared.mapReadings.carTiles(CarPlayCopySource.tileInputs(), units: .region)
         )
     }
 
@@ -664,6 +665,12 @@ final class DriveMapModel: ObservableObject {
         model.phase = .guiding
         model.followsUser = true
         return model
+    }
+
+    func runCarPlayDemo() {
+        guard phase == .browsing else { return }
+        destinationName = "Melbourne Beach"
+        runVoiceScript(start: NavCoordinate(latitude: 28.0836, longitude: -80.6081))
     }
 
     /// A scripted drive for listening to guidance: departure, every announce

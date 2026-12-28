@@ -51,6 +51,13 @@ enum CarPlayTileRenderer {
 
     private static var drawnCards: [DriveCarPlayTile.Kind: DrawnCard] = [:]
 
+    /// A plain symbol, for CarPlay rows that write the reading themselves.
+    static func symbolImage(_ name: String, size: CGSize) -> UIImage {
+        let side = max(1, min(size.width, size.height))
+        let symbol = UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: side * 0.6, weight: .semibold))
+        return (symbol ?? UIImage()).withTintColor(UIColor(DriveTheme.accent), renderingMode: .alwaysOriginal)
+    }
+
     static func clearCache() {
         drawnCards = [:]
     }
