@@ -121,7 +121,7 @@ final class CarPlayGuidanceTests: XCTestCase {
             CarPlayMap.RouteChoice(name: "US-1", detail: "", isFastest: true, isMostEfficient: false, pin: via, via: nil, routeID: 0),
             CarPlayMap.RouteChoice(name: "A1A", detail: "", isFastest: false, isMostEfficient: true, pin: via, via: via, routeID: 2),
         ]
-        let pins = CarPlayMap.pins(current: place, recents: [], routes: routes, progress: nil, car: nil)
+        let pins = CarPlayMap.pins(current: place, recents: [], routes: routes, isGuiding: false, car: nil)
         XCTAssertEqual(pins.map(\.routeID), [2, 0])
     }
 }
@@ -194,5 +194,26 @@ final class CarPlayGuidanceReadingsTests: XCTestCase {
         _ = clock.publish(screen, now: start)
         XCTAssertEqual(clock.nextCheck(now: start.addingTimeInterval(1)), start.addingTimeInterval(10))
         XCTAssertNil(clock.nextCheck(now: start.addingTimeInterval(10)))
+    }
+
+    // MARK: While the route is found
+
+    /// Go has to answer at once: finding a route can take seconds.
+    func testGoShowsThatTheRouteIsBeingFound() {
+        let screen = CarPlayGuidance(findingRouteTo: "Publix")
+        XCTAssertEqual(screen.rows.map(\.title), ["Finding your route"])
+        XCTAssertEqual(screen.rows.map(\.detail), ["Publix"])
+        XCTAssertFalse(screen.hasArrived)
+        XCTAssertTrue(screen.isFindingRoute)
+    }
+
+    /// The driver's own tap is not a periodic refresh, so the first turn does
+    /// not wait ten seconds behind "Finding your route".
+    func testTheFirstTurnReplacesFindingARouteAtOnce() {
+        var clock = CarPlayGuidanceClock()
+        let start = Date(timeIntervalSince1970: 1_000)
+        XCTAssertNotNil(clock.publish(CarPlayGuidance(findingRouteTo: "Publix"), now: start))
+        let turn = CarPlayGuidance(findingRouteTo: "Home")
+        XCTAssertNotNil(clock.publish(turn, now: start.addingTimeInterval(1)))
     }
 }

@@ -43,6 +43,17 @@ public struct MapDestination: Codable, Hashable, Sendable {
 /// show Apple's map with pins, so each pin is a place to go to: with Beckify's
 /// own directions (see `CarPlayGuidance`), or handed to Apple Maps.
 public enum CarPlayMap {
+    /// What a button on an opened pin does. CarPlay finds a tapped button by
+    /// the one it drew, so the screen keeps one button per action across
+    /// refreshes; a new one each time left the open card's buttons dead.
+    public enum Button: Hashable, Sendable {
+        case go(MapDestination, routeID: Int?)
+        case compare(MapDestination)
+        case appleMaps(MapDestination, via: NavCoordinate?)
+        case end
+        case speak
+    }
+
     public struct Pin: Equatable, Sendable {
         public let title: String
         public let subtitle: String
@@ -58,6 +69,18 @@ public enum CarPlayMap {
         public var routeID: Int?
         /// Opens the microphone, to say where to go.
         public var speaks = false
+        /// Set while Beckify is giving directions to this place.
+        public var isGuided = false
+
+        /// At most two, the first one prominent. `canCompare` is whether this
+        /// iOS can hand Apple Maps a chosen route.
+        public func buttons(canCompare: Bool) -> [Button] {
+            if speaks { return [.speak] }
+            guard let destination else { return [] }
+            if isGuided { return [.end, .appleMaps(destination, via: nil)] }
+            return [.go(destination, routeID: routeID),
+                    offersComparison && canCompare ? .compare(destination) : .appleMaps(destination, via: via)]
+        }
     }
 
     public struct RouteChoice: Equatable, Sendable {
@@ -109,6 +132,7 @@ public enum CarPlayMap {
     public static let recentsKept = 6
     /// Apple's driving-task rule for refreshing pins.
     public static let minimumInterval: TimeInterval = 60
+    static let cardReadingTime: TimeInterval = 120
 
     /// Routes to choose between, or the current destination, then Home, Work,
     /// saying an address, other saved places and recent ones. With none, the
@@ -117,7 +141,7 @@ public enum CarPlayMap {
         current: MapDestination?,
         recents: [MapDestination],
         routes: [RouteChoice],
-        progress: String?,
+        isGuiding: Bool,
         car: NavCoordinate?,
         note: String = "",
         saved: SavedPlaces = SavedPlaces(),
@@ -134,11 +158,11 @@ public enum CarPlayMap {
         }
         pins += offer(saved.others) + offer(recents.filter { !saved.contains($0) })
         if let current {
-            let plain = Pin(title: current.name, subtitle: progress ?? current.address,
+            let plain = Pin(title: current.name, subtitle: current.address,
                             coordinate: current.coordinate, destination: current,
-                            offersComparison: progress == nil && routes.isEmpty, note: note)
+                            offersComparison: !isGuiding && routes.isEmpty, note: note, isGuided: isGuiding)
             // A route is worth offering when Apple Maps would not take it anyway.
-            if progress == nil, routes.contains(where: { $0.via != nil }) {
+            if !isGuiding, routes.contains(where: { $0.via != nil }) {
                 func offer(_ choices: [RouteChoice]) -> [Pin] {
                     choices.map {
                         Pin(title: $0.title, subtitle: $0.detail, coordinate: $0.pin, destination: current, via: $0.via, note: $0.summary, routeID: $0.routeID)
@@ -171,9 +195,12 @@ public enum CarPlayMap {
     }
 
     /// The minute applies to routine refreshes. Choosing a place is the
-    /// driver's own action and shows at once.
-    public static func shouldPublish(since last: Date?, now: Date, placesChanged: Bool) -> Bool {
+    /// driver's own action and shows at once. A routine refresh would close
+    /// the card being read, and CarPlay reports a card opening but not closing,
+    /// so it waits until the driver has had time with the last one opened.
+    public static func shouldPublish(since last: Date?, now: Date, placesChanged: Bool, cardOpened: Date? = nil) -> Bool {
         guard let last, !placesChanged else { return true }
+        if let cardOpened, (0..<cardReadingTime).contains(now.timeIntervalSince(cardOpened)) { return false }
         let elapsed = now.timeIntervalSince(last)
         return elapsed < 0 || elapsed >= minimumInterval
     }
