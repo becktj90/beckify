@@ -47,7 +47,7 @@ All are drafts waiting for Glimmer's review. Merge in the order 581, 582, 583, 5
 
 **How it behaves.** A prompt plays from the pack only when every part of it is recorded. Otherwise, or if playback fails, the system voice reads the whole prompt. Phones not set to English always get the system voice.
 
-**Street names.** Kept: the system voice says them straight after Ray on advance notices, and the turn itself is the maneuver alone. The stitched audio transcribed correctly, but nobody has listened to it. If the change of voice sounds broken, set `speaksStreetNames` to `false` in `pack.json` for maneuver-only.
+**Street names.** Removed on 2026-12-27 after the owner heard them in the car: a second voice was not cohesive, so `speaksStreetNames` is now `false`. Originally kept: the system voice says them straight after Ray on advance notices, and the turn itself is the maneuver alone. The stitched audio transcribed correctly, but nobody has listened to it. If the change of voice sounds broken, set `speaksStreetNames` to `false` in `pack.json` for maneuver-only.
 
 **Choices to check**
 

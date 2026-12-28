@@ -78,7 +78,13 @@ struct DashboardSettingsSheet: View {
                             }
                         }
                     } footer: {
-                        Text("A recorded voice reads directions in English, and can chat about the trip in between. Directions always come first. The system voice reads street names and anything not recorded.")
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("A recorded voice reads directions in English, and can chat about the trip in between. Directions always come first. Street names show on the screen. The system voice reads anything not recorded.")
+                            // An app can't download a voice, only say where to.
+                            if SystemGuidanceVoice.isUsed, SystemGuidanceVoice.shared.best == nil {
+                                Text("For a better system voice, download an Enhanced or Premium English voice, such as Evan or Nathan: in iOS Settings, open Accessibility, then Read & Speak (Spoken Content before iOS 26), then Voices. Beckify uses it automatically.")
+                            }
+                        }
                     }
                 }
 

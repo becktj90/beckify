@@ -3027,6 +3027,6 @@
   },
   "model": "eleven_v4",
   "name": "Ray",
-  "speaksStreetNames": true,
+  "speaksStreetNames": false,
   "voiceID": "DESKFuIe2uBJLpPcYIAH"
 }
