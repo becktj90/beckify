@@ -1,7 +1,7 @@
 import Foundation
 
-/// A place the driver routed to, offered again until the app closes.
-public struct MapDestination: Hashable, Sendable {
+/// A place to drive to.
+public struct MapDestination: Codable, Hashable, Sendable {
     public let name: String
     public let address: String
     public let latitude: Double
@@ -56,6 +56,8 @@ public enum CarPlayMap {
         public var note = ""
         /// The route this pin starts, when it is one of several.
         public var routeID: Int?
+        /// Opens the microphone, to say where to go.
+        public var speaks = false
     }
 
     public struct RouteChoice: Equatable, Sendable {
@@ -108,18 +110,29 @@ public enum CarPlayMap {
     /// Apple's driving-task rule for refreshing pins.
     public static let minimumInterval: TimeInterval = 60
 
-    /// Routes to choose between, or the current destination, then recent ones. With none, the car, so the
-    /// tab still shows where you are and says how to pick a place.
+    /// Routes to choose between, or the current destination, then Home, Work,
+    /// saying an address, other saved places and recent ones. With none, the
+    /// car, so the tab still shows where you are and says how to pick a place.
     public static func pins(
         current: MapDestination?,
         recents: [MapDestination],
         routes: [RouteChoice],
         progress: String?,
         car: NavCoordinate?,
-        note: String = ""
+        note: String = "",
+        saved: SavedPlaces = SavedPlaces(),
+        canSpeak: Bool = false
     ) -> [Pin] {
-        let others = recents.filter { place in current.map { !place.isSamePlace(as: $0) } ?? true }
-        var pins = others.map { Pin(title: $0.name, subtitle: $0.address, coordinate: $0.coordinate, destination: $0, offersComparison: true) }
+        func offer(_ places: [MapDestination]) -> [Pin] {
+            places.filter { place in current.map { !place.isSamePlace(as: $0) } ?? true }.map {
+                Pin(title: $0.name, subtitle: $0.address, coordinate: $0.coordinate, destination: $0, offersComparison: true)
+            }
+        }
+        var pins = offer([saved.home, saved.work].compactMap { $0 })
+        if canSpeak, let car {
+            pins.append(Pin(title: "Say an address", subtitle: "Or a place, or a business", coordinate: car, destination: nil, speaks: true))
+        }
+        pins += offer(saved.others) + offer(recents.filter { !saved.contains($0) })
         if let current {
             let plain = Pin(title: current.name, subtitle: progress ?? current.address,
                             coordinate: current.coordinate, destination: current,
@@ -139,7 +152,7 @@ public enum CarPlayMap {
             }
         }
         if pins.isEmpty, let car {
-            pins = [Pin(title: "You are here", subtitle: "Choose one on your iPhone",
+            pins = [Pin(title: "You are here", subtitle: "Set Home on your iPhone",
                         coordinate: car, destination: nil)]
         }
         return Array(pins.prefix(maximumPins))
@@ -149,7 +162,7 @@ public enum CarPlayMap {
     public static func title(_ pins: [Pin], isRouting: Bool) -> String {
         if isRouting { return "Finding routes…" }
         if pins.contains(where: { $0.via != nil }) { return "Choose a route" }
-        return pins.contains { $0.destination != nil } ? "Where to?" : "No destination"
+        return pins.contains { $0.destination != nil || $0.speaks } ? "Where to?" : "No destination"
     }
 
     /// Newest first, no repeats.

@@ -92,8 +92,8 @@ final class CrewTalkOnlineConsentTests: XCTestCase {
             "NSLocationWhenInUseUsageDescription": ["Drive", "Wi-Fi", "Solar", "Open-Meteo", "National Weather Service", "Apple Maps"],
             "NSLocalNetworkUsageDescription": ["Wi-Fi Path", "Cellular Path"],
             "NSCameraUsageDescription": ["nameplate", "panel", "Analyze"],
-            "NSMicrophoneUsageDescription": ["Crew Talk", "Noise Meter", "Auto-detect", "api.beckify.com", "OpenAI"],
-            "NSSpeechRecognitionUsageDescription": ["Crew Talk"],
+            "NSMicrophoneUsageDescription": ["Crew Talk", "CarPlay", "Noise Meter", "Auto-detect", "api.beckify.com", "OpenAI"],
+            "NSSpeechRecognitionUsageDescription": ["Crew Talk", "CarPlay"],
             "NSMotionUsageDescription": ["Barometer", "Drive", "Level"],
         ]
         for (key, names) in mustName {
@@ -116,7 +116,7 @@ final class CrewTalkOnlineConsentTests: XCTestCase {
         for phrase in ["this branch", "drive-merge-108", "This checkout"] {
             XCTAssertFalse(policy.contains(phrase), phrase)
         }
-        for name in ["OpenAI", "ElevenLabs", "asks before"] {
+        for name in ["OpenAI", "ElevenLabs", "asks before", "Home, Work", "Say an address"] {
             XCTAssertTrue(policy.contains(name), name)
         }
     }

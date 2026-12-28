@@ -87,6 +87,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var guideClock = CarPlayGuidanceClock()
     private var guideChanges: AnyCancellable?
     private var routeErrors: AnyCancellable?
+    private var listening: Task<Void, Never>?
+    /// Held here: the recognizer only keeps a weak hold on it.
+    private let listener = PlaceListener()
     /// Opens Apple Maps on the car's screen rather than the phone's.
     private weak var scene: CPTemplateApplicationScene?
     /// Per-tile detail screen (iOS 26 card row) and which tile it opened on.
@@ -127,6 +130,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         #endif
         mapChanges = map.$recents.map { _ in () }
             .merge(with: map.$destination.map { _ in () }, map.$routes.map { _ in () }, map.$isRouting.map { _ in () })
+            .merge(with: map.$saved.map { _ in () })
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.updateMap() }
         // Every GPS fix moves the engine; `CarPlayGuidanceClock` decides
@@ -168,6 +172,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         guideTemplate = nil
         guideClock = CarPlayGuidanceClock()
         tabBar = nil
+        listening?.cancel()
         gaugeTemplate = nil
         gaugeFocus = nil
         clock = CarPlayPublishClock()
@@ -192,7 +197,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func armTimer() {
         let surfaces: [Surface] = gaugeIsOpen || detailsAreOpen ? [.home, .detail] : [.home]
-        refreshTimer.schedule(at: clock.nextCheck(for: surfaces, now: Date())) { [weak self] in
+        let now = Date()
+        let next = [clock.nextCheck(for: surfaces, now: now), guideClock.nextCheck(now: now)].compactMap { $0 }.min() ?? now
+        refreshTimer.schedule(at: next) { [weak self] in
             self?.publish(force: false)
             self?.updateMap()
             self?.updateGuide()
@@ -499,6 +506,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         // when the driver picks something.
         let placesChanged = pins.map(\.destination) != mapPins.map(\.destination)
             || pins.map(\.via) != mapPins.map(\.via)
+            || pins.map(\.speaks) != mapPins.map(\.speaks)
         guard CarPlayMap.shouldPublish(since: mapPublishedAt, now: Date(), placesChanged: placesChanged) else { return }
         // A routine refresh keeps the place the driver has open.
         let selected = placesChanged ? Self.preselected : mapTemplate.selectedIndex
@@ -515,7 +523,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             routes: Self.canSendRoute ? map.carPlayRoutes : [],
             progress: map.progressText(units: .region),
             car: DashboardModel.shared.sensors.coordinate.map { NavCoordinate(latitude: $0.latitude, longitude: $0.longitude) },
-            note: map.carPlayNote
+            note: map.carPlayNote,
+            saved: map.saved,
+            canSpeak: PlaceListener.isSupported
         )
     }
 
@@ -548,6 +558,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             detailSummary: nil,
             pinImage: nil
         )
+        if pin.speaks {
+            point.primaryButton = CPTextButton(title: "Speak", textStyle: .confirm) { [weak self] _ in
+                self?.askForPlace()
+            }
+        }
         if let destination = pin.destination {
             point.primaryButton = CPTextButton(title: "Go", textStyle: .confirm) { _ in
                 DriveMapModel.shared.go(to: destination, routeID: pin.routeID)
@@ -598,6 +613,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             return
         }
         guard let shown = guideClock.publish(screen, now: Date()) else { return }
+        // Wake when the next change may show. GPS stops asking on arrival.
+        armTimer()
         let sections = guideSections(shown)
         if let guideTemplate {
             guideTemplate.updateSections(sections)
@@ -670,6 +687,108 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             detailText: readings.map(\.name).joined(separator: "  ·  "),
             image: UIImage(systemName: "gauge.with.dots.needle.67percent")
         )]
+    }
+
+    // MARK: Saying an address
+
+    /// A driving-task app may not show a keyboard search in the car, so the
+    /// driver says the place and picks from what Apple Maps finds.
+    private func askForPlace() {
+        guard listening == nil else { return }
+        switch PlaceListener.access {
+        case .denied:
+            tell(["Turn on Microphone and Speech Recognition for Beckify in iPhone Settings", "Turn on the microphone in iPhone Settings"])
+        case .notAsked:
+            tell(["When parked, allow the microphone on your iPhone, then try again", "Allow the microphone on your iPhone"])
+            Task { _ = await PlaceListener.requestAccess() }
+        case .allowed:
+            listening = Task { [weak self] in
+                await self?.listenForPlace()
+                self?.listening = nil
+            }
+        }
+    }
+
+    private func listenForPlace() async {
+        guard let interfaceController else { return }
+        let screen = voiceScreen()
+        guard (try? await interfaceController.presentTemplate(screen, animated: true)) == true else { return }
+        let map = DriveMapModel.shared
+        map.isListening = true
+        let heard = try? await listener.listen()
+        map.isListening = false
+        // Cancel, or the car going away, has already closed the screen.
+        guard !Task.isCancelled else { return }
+        var found: [MapDestination]?
+        let meant = heard.map { SpokenPlace.interpret($0, saved: map.saved) }
+        if case .search(let words) = meant {
+            screen.activateVoiceControlState(withIdentifier: "searching")
+            found = try? await map.places(matching: words)
+            guard !Task.isCancelled else { return }
+        }
+        _ = try? await interfaceController.dismissTemplate(animated: true)
+        guard !Task.isCancelled else { return }
+        switch meant {
+        case nil: tell(["The microphone isn't available right now", "Microphone unavailable"])
+        case .nothing: tell(["I didn't hear a place. Try again.", "Didn't hear a place"])
+        case .notSet(let slot): tell(["Set \(slot.rawValue) on your iPhone first", "\(slot.rawValue) isn't set"])
+        case .place(let place): map.choose(recent: place)
+        case .search(let words):
+            guard let found else { return tell(["Couldn't search. Check your connection.", "Couldn't search"]) }
+            guard !found.isEmpty else { return tell(["Nothing found for “\(words)”", "Nothing found"]) }
+            offer(found, for: words)
+        }
+    }
+
+    private func voiceScreen() -> CPVoiceControlTemplate {
+        func symbol(_ name: String) -> UIImage? {
+            UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: 70))?
+                .withTintColor(UIColor(DriveTheme.accent), renderingMode: .alwaysOriginal)
+        }
+        let states = [
+            CPVoiceControlState(identifier: "listening", titleVariants: ["Say an address or a place", "Where to?"],
+                                image: symbol("mic.fill"), repeats: false),
+            CPVoiceControlState(identifier: "searching", titleVariants: ["Searching…"],
+                                image: symbol("magnifyingglass"), repeats: false),
+        ]
+        // Older Xcodes, still used by some checks, do not know these buttons.
+        #if compiler(>=6.3)
+        if #available(iOS 26.4, *), let close = symbol("xmark") {
+            for state in states {
+                let cancel = CPButton(image: close) { [weak self] _ in
+                    self?.listening?.cancel()
+                    self?.interfaceController?.dismissTemplate(animated: true) { _, _ in }
+                }
+                cancel.title = "Cancel"
+                state.actionButtons = [cancel]
+            }
+        }
+        #endif
+        return CPVoiceControlTemplate(voiceControlStates: states)
+    }
+
+    private func offer(_ places: [MapDestination], for words: String) {
+        guard let interfaceController else { return }
+        let here = DashboardModel.shared.sensors.coordinate.map { NavCoordinate(latitude: $0.latitude, longitude: $0.longitude) }
+        let units = DriveUnitPreference.region
+        let items = places.prefix(min(6, Int(CPListTemplate.maximumItemCount))).map { place in
+            let away = here.map {
+                let distance = units.distance(fromKilometers: NavGeometry.distanceMeters(from: $0, to: place.coordinate) / 1_000)
+                return "\(String(format: "%.1f", distance)) \(units.distanceLabel)"
+            }
+            let item = CPListItem(
+                text: place.name, detailText: [away, place.address].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "),
+                image: UIImage(systemName: "mappin.circle.fill")?.withTintColor(UIColor(DriveTheme.accent), renderingMode: .alwaysOriginal)
+            )
+            item.handler = { _, completion in
+                // Back on the map, the place opens ready to start.
+                DriveMapModel.shared.choose(recent: place)
+                interfaceController.popToRootTemplate(animated: true) { _, _ in completion() }
+            }
+            return item
+        }
+        let list = CPListTemplate(title: "“\(words)”", sections: [CPListSection(items: Array(items))])
+        interfaceController.pushTemplate(list, animated: true) { _, _ in }
     }
 
     // MARK: Car

@@ -27,7 +27,8 @@ public struct CarPlayGuidance: Equatable, Sendable {
 
         public init(_ tile: DriveCarPlayTile) {
             kind = tile.kind
-            name = tile.title
+            // The word goes first, where a long name can't cut it off.
+            name = tile.isEstimate ? "Est. " + tile.title : tile.title
             symbol = tile.symbol
             let attached = tile.unit == "%" || tile.unit.hasPrefix("°")
             value = tile.unit.isEmpty || tile.value == DriveCarPlayTiles.missing ? tile.value : tile.value + (attached ? "" : " ") + tile.unit
@@ -106,6 +107,13 @@ public struct CarPlayGuidanceClock {
     private var at: Date?
 
     public init() {}
+
+    /// When a screen held back now may show. Nil when nothing is held to the
+    /// cadence, so the screen's own timer is soon enough.
+    public func nextCheck(now: Date) -> Date? {
+        guard let due = at?.addingTimeInterval(CarPlayPublishPolicy.minimumInterval), due > now else { return nil }
+        return due
+    }
 
     /// The screen to show now, or nil to leave the last one up.
     public mutating func publish(_ screen: CarPlayGuidance, now: Date) -> CarPlayGuidance? {

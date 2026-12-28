@@ -248,8 +248,13 @@ export default function PrivacyPage() {
               turn off Air suggestions in Drive settings.
             </p>
             <p className="text-base leading-relaxed">
-              Map searches, your starting point, and routes go to Apple Maps, not to Beckify. Searches, places, and
-              routes are forgotten when Beckify closes.
+              Map searches, your starting point, and routes go to Apple Maps, not to Beckify. Searches and
+              routes are forgotten when Beckify closes. Home, Work, and places you star are kept on your phone until
+              you remove them.
+            </p>
+            <p className="text-base leading-relaxed">
+              Say an address in CarPlay uses the microphone only after you tap Speak. Your phone writes out the
+              words, or Apple does if your phone can’t. Beckify never receives them, and the sound is not kept.
             </p>
           </section>
 

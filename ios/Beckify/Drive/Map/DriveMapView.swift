@@ -106,12 +106,8 @@ private struct DriveMapContent: View {
         }
         .onAppear {
             mapModel.connect(to: model)
-            mapModel.units = preferences.units
         }
         .activeWhileVisible { model.attach(.phoneMap) } stop: { model.detach(.phoneMap) }
-        .onChange(of: preferences.units) { _, units in
-            mapModel.units = units
-        }
         .sheet(isPresented: $mapModel.showingSearch) {
             MapSearchSheet(model: mapModel)
         }

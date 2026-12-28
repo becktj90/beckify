@@ -31,8 +31,10 @@
 		BDCF000000000000000000CD /* VoiceGuidance.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000CB /* VoiceGuidance.swift */; };
 		BDCF000000000000000000CE /* MapStepsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000CC /* MapStepsSheet.swift */; };
 		BED1000000000000000000C5 /* MapSearchSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000C8 /* MapSearchSheet.swift */; };
+		BED10000000000000000F1C5 /* PlaceListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF0000000000000000F1C8 /* PlaceListener.swift */; };
 		BDCF000000000000000000C9 /* DriveMapModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000C7 /* DriveMapModel.swift */; };
 		BDCF000000000000000000CA /* MapSearchSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000C8 /* MapSearchSheet.swift */; };
+		BDCF0000000000000000F1CA /* PlaceListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF0000000000000000F1C8 /* PlaceListener.swift */; };
 		BED1000000000000000000C2 /* MapSurfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000C2 /* MapSurfaceView.swift */; };
 		BED1000000000000000000C3 /* MapTelemetryRibbon.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000C3 /* MapTelemetryRibbon.swift */; };
 		BDCF000000000000000000C4 /* DriveMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCF000000000000000000C1 /* DriveMapView.swift */; };
@@ -355,6 +357,7 @@
 		BDCF00000000000000000A10 /* MapReadingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapReadingsSheet.swift; sourceTree = "<group>"; };
 		BDCF000000000000000000CC /* MapStepsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapStepsSheet.swift; sourceTree = "<group>"; };
 		BDCF000000000000000000C8 /* MapSearchSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSearchSheet.swift; sourceTree = "<group>"; };
+		BDCF0000000000000000F1C8 /* PlaceListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceListener.swift; sourceTree = "<group>"; };
 		BDCF000000000000000000C2 /* MapSurfaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSurfaceView.swift; sourceTree = "<group>"; };
 		BDCF000000000000000000C3 /* MapTelemetryRibbon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapTelemetryRibbon.swift; sourceTree = "<group>"; };
 		BDCF00000000000000000032 /* DashboardLayoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardLayoutStore.swift; sourceTree = "<group>"; };
@@ -527,6 +530,7 @@
 				BDCF000000000000000000C3 /* MapTelemetryRibbon.swift */,
 				BDCF000000000000000000C7 /* DriveMapModel.swift */,
 				BDCF000000000000000000C8 /* MapSearchSheet.swift */,
+				BDCF0000000000000000F1C8 /* PlaceListener.swift */,
 				BDCF000000000000000000CB /* VoiceGuidance.swift */,
 				BDCF000000000000000000CC /* MapStepsSheet.swift */,
 				BDCF000000000000000000CF /* VehicleSelectionStore.swift */,
@@ -1008,6 +1012,7 @@
 				BED100000000000000000A19 /* MapReadingsSheet.swift in Sources */,
 				BED1000000000000000000C7 /* MapStepsSheet.swift in Sources */,
 				BED1000000000000000000C5 /* MapSearchSheet.swift in Sources */,
+				BED10000000000000000F1C5 /* PlaceListener.swift in Sources */,
 				BED1000000000000000000C2 /* MapSurfaceView.swift in Sources */,
 				BED1000000000000000000C3 /* MapTelemetryRibbon.swift in Sources */,
 			);
@@ -1058,6 +1063,7 @@
 				BDCF00000000000000000A12 /* MapReadingsSheet.swift in Sources */,
 				BDCF000000000000000000CE /* MapStepsSheet.swift in Sources */,
 				BDCF000000000000000000CA /* MapSearchSheet.swift in Sources */,
+				BDCF0000000000000000F1CA /* PlaceListener.swift in Sources */,
 				BDCF000000000000000000C5 /* MapSurfaceView.swift in Sources */,
 				BDCF000000000000000000C6 /* MapTelemetryRibbon.swift in Sources */,
 			);
@@ -1162,8 +1168,8 @@
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Beckify uses your location for speed, trips and maps in Drive, and for Position, Ground Speed, Wi-Fi Path and Solar Design. Drive sends it, rounded to about 1 km, to Open-Meteo for weather and air quality and, in the US, to the National Weather Service for smoke alerts. Map searches and routes go to Apple Maps.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Beckify times the connection to a router or device you choose in Wi-Fi Path and Cellular Path. The results stay on this device.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Beckify uses the camera to photograph a motor nameplate or a panel schedule and read its text on this device. A photo is sent only if you tap Analyze.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Beckify uses the microphone for sound readings in tools like Noise Meter and RigScope, which stay on this device, and for speech in Crew Talk. In Crew Talk’s Auto-detect, if you allow online translation, a short recording goes to api.beckify.com and OpenAI to be written out. Beckify doesn’t keep it.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Beckify turns what you say in Crew Talk into text so it can be translated. This runs on your device when it supports your language, and otherwise through Apple.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Beckify uses the microphone for sound readings in tools like Noise Meter and RigScope, which stay on this device, for speech in Crew Talk, and for saying where to go in CarPlay. In Crew Talk’s Auto-detect, if you allow online translation, a short recording goes to api.beckify.com and OpenAI to be written out. Beckify doesn’t keep it.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Beckify turns what you say into text, to translate it in Crew Talk or to find a place you name in CarPlay. This runs on your device when it supports your language, and otherwise through Apple.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Beckify uses the motion and pressure sensors for Barometer, Bubble Level, Magnetometer, g-Force, Stillness, Coupled Vibration, Solar Design and the barometer in Drive. Readings stay on this device.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Trevor Beck";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -1207,8 +1213,8 @@
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Beckify uses your location for speed, trips and maps in Drive, and for Position, Ground Speed, Wi-Fi Path and Solar Design. Drive sends it, rounded to about 1 km, to Open-Meteo for weather and air quality and, in the US, to the National Weather Service for smoke alerts. Map searches and routes go to Apple Maps.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Beckify times the connection to a router or device you choose in Wi-Fi Path and Cellular Path. The results stay on this device.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Beckify uses the camera to photograph a motor nameplate or a panel schedule and read its text on this device. A photo is sent only if you tap Analyze.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Beckify uses the microphone for sound readings in tools like Noise Meter and RigScope, which stay on this device, and for speech in Crew Talk. In Crew Talk’s Auto-detect, if you allow online translation, a short recording goes to api.beckify.com and OpenAI to be written out. Beckify doesn’t keep it.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Beckify turns what you say in Crew Talk into text so it can be translated. This runs on your device when it supports your language, and otherwise through Apple.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Beckify uses the microphone for sound readings in tools like Noise Meter and RigScope, which stay on this device, for speech in Crew Talk, and for saying where to go in CarPlay. In Crew Talk’s Auto-detect, if you allow online translation, a short recording goes to api.beckify.com and OpenAI to be written out. Beckify doesn’t keep it.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Beckify turns what you say into text, to translate it in Crew Talk or to find a place you name in CarPlay. This runs on your device when it supports your language, and otherwise through Apple.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Beckify uses the motion and pressure sensors for Barometer, Bubble Level, Magnetometer, g-Force, Stillness, Coupled Vibration, Solar Design and the barometer in Drive. Readings stay on this device.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Trevor Beck";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

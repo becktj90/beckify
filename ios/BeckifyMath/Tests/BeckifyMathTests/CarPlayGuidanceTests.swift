@@ -173,4 +173,26 @@ final class CarPlayGuidanceReadingsTests: XCTestCase {
         XCTAssertNil(clock.publish(screen(71), now: start.addingTimeInterval(9)))
         XCTAssertEqual(clock.publish(screen(71), now: start.addingTimeInterval(10))?.readings.last?.value, "71%")
     }
+
+    func testAnEstimateSaysSo() {
+        var tile = MapReadings(saved: "range").carTiles(bolt, units: us)[1]
+        tile.isEstimate = true
+        XCTAssertEqual(CarPlayGuidance.Reading(tile).name, "Est. " + tile.title)
+        tile.isEstimate = false
+        XCTAssertEqual(CarPlayGuidance.Reading(tile).name, tile.title)
+    }
+
+    /// An arrival held back by the cadence must show the moment it may, not
+    /// at the gauges' next refresh.
+    func testTheClockSaysWhenAHeldBackScreenMayShow() {
+        let line = [NavCoordinate(latitude: 28, longitude: -80), NavCoordinate(latitude: 28.1, longitude: -80)]
+        let engine = NavigationEngine(route: NavRoutePlan(points: line, steps: [NavRouteStep(instructions: "Head north on A1A", distanceMeters: 11_000)], expectedTravelTime: 600))
+        let screen = CarPlayGuidance(engine: engine, isRerouting: false, destination: "Home", arrival: "3:40 PM", units: us)
+        var clock = CarPlayGuidanceClock()
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertNil(clock.nextCheck(now: start))
+        _ = clock.publish(screen, now: start)
+        XCTAssertEqual(clock.nextCheck(now: start.addingTimeInterval(1)), start.addingTimeInterval(10))
+        XCTAssertNil(clock.nextCheck(now: start.addingTimeInterval(10)))
+    }
 }
