@@ -69,6 +69,8 @@ final class DriveMapModel: ObservableObject {
     @Published var routeError: String?
     private(set) var routeErrorTitle = "No route found"
     private var destinationItem: MKMapItem?
+    /// Set when the driver pressed Go in the car before the route was known.
+    private(set) var startsWhenRouted = false
     /// Where the driver is going, in the form CarPlay and recents use.
     @Published private(set) var destination: MapDestination?
     /// Places routed to before, newest first. In memory only: the
@@ -343,6 +345,7 @@ final class DriveMapModel: ObservableObject {
         selectedRouteID = nil
         routeRevision += 1
         destination = place
+        startsWhenRouted = false
         recents = CarPlayMap.recents(recents, adding: place)
         calculateRoutes()
     }
@@ -361,6 +364,29 @@ final class DriveMapModel: ObservableObject {
         setDestination(item, as: place)
     }
 
+    /// Go, from the car's screen. Starts at once when the route is known,
+    /// otherwise as soon as it is found. CarPlay offers no Start button
+    /// afterwards, and the driver has already said where to go.
+    func go(to place: MapDestination, routeID: Int? = nil) {
+        if place == destination, phase != .guiding, phase != .arrived, !routes.isEmpty {
+            selectedRouteID = routeID ?? selectedRouteID
+            startGuidance()
+        } else {
+            choose(recent: place)
+            startsWhenRouted = true
+        }
+    }
+
+    /// What the car's Directions tab shows. Nil when nothing is being guided.
+    var carPlayGuidance: CarPlayGuidance? {
+        guard phase == .guiding || phase == .arrived, let engine else { return nil }
+        let arrival = Date.now.addingTimeInterval(engine.estimatedTimeRemaining).formatted(date: .omitted, time: .shortened)
+        return CarPlayGuidance(
+            engine: engine, isRerouting: isRerouting, destination: destinationName ?? "Destination",
+            arrival: arrival, units: .region
+        )
+    }
+
     func clearRecents() {
         recents = []
     }
@@ -371,6 +397,10 @@ final class DriveMapModel: ObservableObject {
         let distance = units.distance(fromKilometers: engine.distanceRemainingMeters / 1_000)
         let arrival = Date.now.addingTimeInterval(engine.estimatedTimeRemaining).formatted(date: .omitted, time: .shortened)
         return "\(String(format: "%.1f", distance)) \(units.distanceLabel), arrive \(arrival)"
+    }
+
+    func routeErrorShownInCar() {
+        startsWhenRouted = false
     }
 
     /// Apple Maps has taken over the directions, so stop ours: two voices
@@ -400,6 +430,10 @@ final class DriveMapModel: ObservableObject {
                 self.routeRevision += 1
                 self.isRouting = false
                 if self.phase == .browsing { self.phase = .planning }
+                if self.startsWhenRouted {
+                    self.startsWhenRouted = false
+                    self.startGuidance()
+                }
             } catch {
                 if Task.isCancelled { return }
                 self.routes = []
@@ -515,7 +549,8 @@ final class DriveMapModel: ObservableObject {
                 note: [
                     DashboardPreferences.shared.costText(insight, units: .region).map { "Costs about \($0)" },
                     note(insight.check),
-                ].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
+                ].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n"),
+                routeID: route.id
             )
         }
     }
