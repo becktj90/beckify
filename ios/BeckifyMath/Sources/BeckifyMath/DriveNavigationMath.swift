@@ -18,7 +18,7 @@ import Foundation
 // MARK: - Geometry
 
 /// A latitude/longitude pair, degrees.
-public struct NavCoordinate: Equatable, Sendable {
+public struct NavCoordinate: Hashable, Sendable {
     public var latitude: Double
     public var longitude: Double
 

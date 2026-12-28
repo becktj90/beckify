@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the CarPlay Directions tab shows while Beckify guides a trip.
+/// What the CarPlay Turns tab shows while Beckify guides a trip.
 ///
 /// Apple's maneuver cards and its moving map belong to apps with the CarPlay
 /// navigation permission. A driving-task app may show a list, so this is the
@@ -39,9 +39,19 @@ public struct CarPlayGuidance: Equatable, Sendable {
     /// Speed and the readings the driver picked for the map.
     public let readings: [Reading]
     public let hasArrived: Bool
+    public let isFindingRoute: Bool
+
+    /// Shown from the moment the driver taps Go: a route can take seconds.
+    public init(findingRouteTo destination: String) {
+        rows = [Row("Finding your route", destination, symbol: "arrow.triangle.turn.up.right.diamond")]
+        readings = []
+        hasArrived = false
+        isFindingRoute = true
+    }
 
     public init(engine: NavigationEngine, isRerouting: Bool, destination: String, arrival: String, units: DriveUnitPreference, readings: [DriveCarPlayTile] = []) {
         self.readings = readings.map(Reading.init)
+        isFindingRoute = false
         hasArrived = engine.phase == .arrived
         if engine.phase == .arrived {
             rows = [Row("You've arrived", destination, symbol: "flag.checkered")]
@@ -99,7 +109,7 @@ public struct CarPlayGuidance: Equatable, Sendable {
     }
 }
 
-/// Holds the Directions tab to the cadence every other CarPlay screen keeps:
+/// Holds the Turns tab to the cadence every other CarPlay screen keeps:
 /// Apple allows a driving-task app one refresh every 10 seconds. The voice is
 /// what calls a turn on time; this can trail it by up to that long.
 public struct CarPlayGuidanceClock {
@@ -117,7 +127,9 @@ public struct CarPlayGuidanceClock {
 
     /// The screen to show now, or nil to leave the last one up.
     public mutating func publish(_ screen: CarPlayGuidance, now: Date) -> CarPlayGuidance? {
-        guard screen != shown, CarPlayPublishPolicy.shouldPublish(since: at, now: now) else { return nil }
+        // Go and the route it finds are the driver's own action, not a refresh.
+        let answersGo = screen.isFindingRoute || shown?.isFindingRoute == true
+        guard screen != shown, answersGo || CarPlayPublishPolicy.shouldPublish(since: at, now: now) else { return nil }
         shown = screen
         at = now
         return screen

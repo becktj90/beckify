@@ -24,7 +24,7 @@ The chain broke in three places:
 ## What changed
 
 - **Go** on a pin starts Beckify's directions.
-- While they run, a **Directions** tab takes the Map tab's place. It lists the next turn with its distance, the turn after that, the current road, and the distance left with the arrival time. It also shows "Finding a new route" and "You've arrived".
+- While they run, a **Turns** tab opens beside the Map tab, which stays (Apple allows a driving-task app five tabs). It appears as soon as the driver taps Go, while the route is still being found. It lists the next turn with its distance, the turn after that, the current road, and the distance left with the arrival time. It also shows "Finding a new route" and "You've arrived".
 - The driver can end directions or hand the trip to Apple Maps from that tab.
 - It refreshes on the same 10-second cadence as the other CarPlay screens.
 

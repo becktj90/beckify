@@ -71,7 +71,7 @@ final class DriveMapModel: ObservableObject {
     private(set) var routeErrorTitle = "No route found"
     private var destinationItem: MKMapItem?
     /// Set when the driver pressed Go in the car before the route was known.
-    private(set) var startsWhenRouted = false
+    @Published private(set) var startsWhenRouted = false
     /// Where the driver is going, in the form CarPlay and recents use.
     @Published private(set) var destination: MapDestination?
     /// Places routed to before, newest first. In memory only: the
@@ -441,17 +441,23 @@ final class DriveMapModel: ObservableObject {
     /// otherwise as soon as it is found. CarPlay offers no Start button
     /// afterwards, and the driver has already said where to go.
     func go(to place: MapDestination, routeID: Int? = nil) {
-        if place == destination, phase != .guiding, phase != .arrived, !routes.isEmpty {
+        // Already on the way there.
+        if place == destination, phase == .guiding { return }
+        if place == destination, phase != .arrived, !routes.isEmpty {
             selectedRouteID = routeID ?? selectedRouteID
             startGuidance()
+        } else if place == destination, isRouting {
+            // A second tap must not throw away the search and begin again.
+            startsWhenRouted = true
         } else {
             choose(recent: place)
             startsWhenRouted = true
         }
     }
 
-    /// What the car's Directions tab shows. Nil when nothing is being guided.
+    /// What the car's Turns tab shows. Nil when nothing is being guided.
     var carPlayGuidance: CarPlayGuidance? {
+        if startsWhenRouted { return CarPlayGuidance(findingRouteTo: destinationName ?? "Destination") }
         guard phase == .guiding || phase == .arrived, let engine else { return nil }
         let arrival = Date.now.addingTimeInterval(engine.estimatedTimeRemaining).formatted(date: .omitted, time: .shortened)
         return CarPlayGuidance(
@@ -463,14 +469,6 @@ final class DriveMapModel: ObservableObject {
 
     func clearRecents() {
         recents = []
-    }
-
-    /// "12.3 mi, arrive 3:40 PM" while guiding.
-    func progressText(units: DriveUnitPreference) -> String? {
-        guard phase == .guiding, let engine else { return nil }
-        let distance = units.distance(fromKilometers: engine.distanceRemainingMeters / 1_000)
-        let arrival = Date.now.addingTimeInterval(engine.estimatedTimeRemaining).formatted(date: .omitted, time: .shortened)
-        return "\(String(format: "%.1f", distance)) \(units.distanceLabel), arrive \(arrival)"
     }
 
     func routeErrorShownInCar() {
@@ -850,6 +848,7 @@ final class DriveMapModel: ObservableObject {
     #endif
 
     func cancelPlanning() {
+        startsWhenRouted = false
         searchGeneration += 1
         searchTask?.cancel()
         activeSearch?.cancel()

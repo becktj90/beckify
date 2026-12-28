@@ -136,7 +136,7 @@ final class RouteEfficiencyTests: XCTestCase {
             CarPlayMap.RouteChoice(name: "Via I-95", detail: "22 mi", isFastest: true, isMostEfficient: false, pin: at, via: nil),
             CarPlayMap.RouteChoice(name: "Via US-1", detail: "18 mi", isFastest: false, isMostEfficient: true, pin: at, via: at, note: "arrive with 62%"),
         ]
-        let pins = CarPlayMap.pins(current: place, recents: [place, other], routes: routes, progress: nil, car: nil)
+        let pins = CarPlayMap.pins(current: place, recents: [place, other], routes: routes, isGuiding: false, car: nil)
         XCTAssertEqual(pins.map(\.title), ["Most efficient", "Fastest", "Home"])
         XCTAssertEqual(pins[0].subtitle, "18 mi")
         XCTAssertEqual(pins[0].via, at)
@@ -144,7 +144,7 @@ final class RouteEfficiencyTests: XCTestCase {
         XCTAssertFalse(pins[0].offersComparison)
         XCTAssertTrue(pins[2].offersComparison)
         // Once driving, the choice is made.
-        let driving = CarPlayMap.pins(current: place, recents: [], routes: routes, progress: "3 mi", car: nil)
+        let driving = CarPlayMap.pins(current: place, recents: [], routes: routes, isGuiding: true, car: nil)
         XCTAssertEqual(driving.map(\.title), ["Work"])
     }
 

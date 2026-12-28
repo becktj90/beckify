@@ -48,7 +48,7 @@ final class SavedPlacesTests: XCTestCase {
         saved.set(place("a"), as: .home)
         saved.set(place("b", 28.2), as: .work)
         saved.add(place("Gym", 28.4))
-        let pins = CarPlayMap.pins(current: nil, recents: [place("Cafe", 28.5)], routes: [], progress: nil, car: car, saved: saved, canSpeak: true)
+        let pins = CarPlayMap.pins(current: nil, recents: [place("Cafe", 28.5)], routes: [], isGuiding: false, car: car, saved: saved, canSpeak: true)
         XCTAssertEqual(pins.map(\.title), ["Home", "Work", "Say an address", "Gym", "Cafe"])
         XCTAssertEqual(pins.map(\.speaks), [false, false, true, false, false])
         XCTAssertTrue(pins[0].offersComparison)
@@ -59,12 +59,12 @@ final class SavedPlacesTests: XCTestCase {
         var saved = SavedPlaces()
         saved.set(place("a"), as: .home)
         let home = saved.home!
-        let pins = CarPlayMap.pins(current: home, recents: [home], routes: [], progress: nil, car: car, saved: saved)
+        let pins = CarPlayMap.pins(current: home, recents: [home], routes: [], isGuiding: false, car: car, saved: saved)
         XCTAssertEqual(pins.map(\.title), ["Home"])
     }
 
     func testSpeakingIsOfferedAtTheCarEvenWithNothingSaved() {
-        let pins = CarPlayMap.pins(current: nil, recents: [], routes: [], progress: nil, car: car, canSpeak: true)
+        let pins = CarPlayMap.pins(current: nil, recents: [], routes: [], isGuiding: false, car: car, canSpeak: true)
         XCTAssertEqual(pins.map(\.speaks), [true])
         XCTAssertEqual(pins[0].coordinate, car)
         XCTAssertNil(pins[0].destination)
@@ -73,7 +73,7 @@ final class SavedPlacesTests: XCTestCase {
     }
 
     func testWithoutSpeechTheHintSaysWhatToDoOnThePhone() {
-        let pins = CarPlayMap.pins(current: nil, recents: [], routes: [], progress: nil, car: car)
+        let pins = CarPlayMap.pins(current: nil, recents: [], routes: [], isGuiding: false, car: car)
         XCTAssertEqual(pins[0].subtitle, "Set Home on your iPhone")
         XCTAssertFalse(pins[0].speaks)
     }
