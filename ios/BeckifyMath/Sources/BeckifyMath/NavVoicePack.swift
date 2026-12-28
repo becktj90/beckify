@@ -176,7 +176,12 @@ public enum NavVoicePlanner {
             case .smoke, .traffic, .longRecirculation, .fogRisk, .hotCabin: return nil
             }
         case .maneuver(let instruction, let distance):
-            guard let found = maneuver(in: instruction), let turn = clips(found.phrases, pack) else { return nil }
+            guard var found = maneuver(in: instruction) else { return nil }
+            if pack.speaksStreetNames == false, found.exitDesignator != nil {
+                // "42B" is not recorded, and "exit 42" could mean 42A.
+                found = Maneuver(phrases: ["take the exit"], rest: found.rest)
+            }
+            guard let turn = clips(found.phrases, pack) else { return nil }
             var pieces = turn
             if let designator = found.exitDesignator { pieces.append(.speech(designator)) }
             if let distance {
@@ -310,6 +315,10 @@ public enum NavVoicePlanner {
                 return Maneuver(phrases: ["take exit"] + spoken, rest: tail)
             }
             return Maneuver(phrases: ["take exit"], exitDesignator: exit, rest: tail)
+        }
+        // The road changes its name; nothing turns.
+        if lower.hasPrefix("continue onto ") || lower.hasPrefix("continue on ") {
+            return Maneuver(phrases: ["continue straight"], rest: String(text.dropFirst("continue ".count)))
         }
         for (wording, phrase) in wordings where lower.hasPrefix(wording) {
             if let rest = rest(after: wording.count) { return Maneuver(phrases: [phrase], rest: rest) }

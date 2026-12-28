@@ -22,6 +22,56 @@ enum NavVoiceLibrary {
     }()
 }
 
+/// The installed system voice for prompts no recording covers.
+/// Chosen once and kept until iOS says the installed voices changed.
+/// Used on the main thread only, like `VoiceGuidance`.
+final class SystemGuidanceVoice {
+    static let shared = SystemGuidanceVoice()
+
+    /// Only American English gets a chosen voice. Elsewhere iOS picks one
+    /// with the driver's own accent, so advice to download these would mislead.
+    static var isUsed: Bool { Locale.preferredLanguages.first?.hasPrefix("en-US") == true }
+
+    private var chosen: NavSystemVoice??
+    private var observer: NSObjectProtocol?
+
+    private init() {
+        observer = NotificationCenter.default.addObserver(
+            forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.chosen = nil }
+    }
+
+    /// Nil when only standard voices are installed: iOS then uses its own default.
+    var best: NavSystemVoice? {
+        if let chosen { return chosen }
+        let found = NavSystemVoice.best(of: AVSpeechSynthesisVoice.speechVoices().map(NavSystemVoice.init))
+        chosen = .some(found)
+        #if DEBUG
+        NSLog("NavVoice system voice: %@", found.map { "\($0.name), \($0.tier)" } ?? "system default, nothing better installed")
+        #endif
+        return found
+    }
+
+    var voice: AVSpeechSynthesisVoice? {
+        best.flatMap { AVSpeechSynthesisVoice(identifier: $0.id) }
+    }
+}
+
+private extension NavSystemVoice {
+    init(_ voice: AVSpeechSynthesisVoice) {
+        let tier: Tier
+        switch voice.quality {
+        case .premium: tier = .premium
+        case .enhanced: tier = .enhanced
+        default: tier = .standard
+        }
+        self.init(
+            id: voice.identifier, name: voice.name, language: voice.language, tier: tier, isMale: voice.gender == .male,
+            isNoveltyOrPersonal: !voice.voiceTraits.isDisjoint(with: [.isNoveltyVoice, .isPersonalVoice])
+        )
+    }
+}
+
 /// Spoken guidance prompts. Uses the voice-prompt audio mode so prompts
 /// duck music and podcasts instead of talking over them at full volume,
 /// and `NavVoicePriority` decides whether a new prompt cuts off the one being
@@ -29,7 +79,8 @@ enum NavVoiceLibrary {
 /// distance notice for the turn after it.
 ///
 /// A prompt is played from the chosen voice pack when every word of it is
-/// recorded, with the system voice for street names. Otherwise, or if playback
+/// recorded. Ray leaves street names to the screen, because in a second
+/// voice they did not sound like one person. Otherwise, or if playback
 /// fails, the system voice reads the whole prompt.
 final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
     private enum Step {
@@ -143,12 +194,21 @@ final class VoiceGuidance: NSObject, AVSpeechSynthesizerDelegate {
         }
     }
 
+    private static func utterance(_ text: String) -> AVSpeechUtterance {
+        // Prompts are in the phone's language; the voice and the
+        // abbreviations are for English.
+        let language = Locale.preferredLanguages.first ?? ""
+        let utterance = AVSpeechUtterance(string: language.hasPrefix("en") ? SpokenRoad.text(text) : text)
+        if SystemGuidanceVoice.isUsed, let voice = SystemGuidanceVoice.shared.voice { utterance.voice = voice }
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+        return utterance
+    }
+
     private func say(_ text: String) {
         #if DEBUG
         NSLog("NavVoice system: %@", text)
         #endif
-        let next = AVSpeechUtterance(string: text)
-        next.rate = AVSpeechUtteranceDefaultSpeechRate
+        let next = Self.utterance(text)
         utterance = next
         synthesizer.speak(next)
         // A lost callback must not leave later prompts waiting forever.

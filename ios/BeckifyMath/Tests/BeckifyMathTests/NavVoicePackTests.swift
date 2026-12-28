@@ -11,6 +11,13 @@ final class NavVoicePackTests: XCTestCase {
         try JSONDecoder().decode(NavVoicePack.self, from: Data(contentsOf: Self.folder.appendingPathComponent("pack.json")))
     }
 
+    /// The same recordings, in a pack that hands street names to the system voice.
+    private func naming() throws -> NavVoicePack {
+        var pack = try ray()
+        pack.speaksStreetNames = true
+        return pack
+    }
+
     private func said(_ announcement: NavAnnouncement, _ pack: NavVoicePack, variation: Int = 0) -> [String]? {
         NavVoicePlanner.pieces(for: announcement, pack: pack, variation: variation)?.map {
             switch $0 {
@@ -85,7 +92,7 @@ final class NavVoicePackTests: XCTestCase {
     }
 
     func testStreetNameFollowsTheRecordingUntilTheTurnItself() throws {
-        let pack = try ray()
+        let pack = try naming()
         XCTAssertEqual(said(advance("Turn left onto S Patrick Dr"), pack),
                        ["in-five-hundred-feet", "turn-left", "onto", "“S Patrick Dr”"])
         XCTAssertEqual(said(.maneuver(instruction: "Turn left onto S Patrick Dr", distance: nil), pack), ["turn-left"])
@@ -95,7 +102,7 @@ final class NavVoicePackTests: XCTestCase {
     }
 
     func testManeuverWordings() throws {
-        let pack = try ray()
+        let pack = try naming()
         let now: [String: [String]] = [
             "Turn right onto Main St": ["turn-right"],
             "Slight left onto Oak Ave": ["turn-slightly-left"],
@@ -118,7 +125,7 @@ final class NavVoicePackTests: XCTestCase {
 
     /// Anything not fully understood goes to the system voice whole.
     func testFallsBackRatherThanDropWords() throws {
-        let pack = try ray()
+        let pack = try naming()
         for instruction in ["Proceed to the route", "Take the ferry", "Turn left, then turn right", "Turn leftward",
                             "Keep right to take exit 9", "At the roundabout, take the 5th exit", "Gira a la izquierda", "", "Take exit"] {
             XCTAssertNil(said(.maneuver(instruction: instruction, distance: nil), pack), instruction)
@@ -166,7 +173,7 @@ final class NavVoicePackTests: XCTestCase {
     }
 
     func testFramingLinesRotateAndArrivalNamesTheSide() throws {
-        let pack = try ray()
+        let pack = try naming()
         let departure = NavAnnouncement.departure(instruction: nil)
         let count = try XCTUnwrap(pack.lines["departure"]?.count)
         let each = (0..<count).map { said(departure, pack, variation: $0) }
