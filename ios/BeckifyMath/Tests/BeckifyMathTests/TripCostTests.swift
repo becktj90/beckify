@@ -45,6 +45,17 @@ final class TripCostTests: XCTestCase {
         XCTAssertNil(unknown.cost(EnergyPrices(perKWh: 0.2, perFuelUnit: 3.5), units: us))
     }
 
+    func testFinalApproachDoesNotDisplayZeroConsumption() {
+        let leg = RouteEfficiency.Route(id: 0, distanceMeters: 100, travelTime: 8)
+        let ev = RouteEfficiency.Economy(shape: .electric, wattHoursPerMile: 280)
+        let gas = RouteEfficiency.Economy(shape: .engine, milesPerGallon: 30)
+        let battery = RouteEfficiency.compare([leg], economy: ev, supply: nil)[0]
+        let tank = RouteEfficiency.compare([leg], economy: gas, supply: nil)[0]
+        XCTAssertEqual(battery.useText(units: us), "<0.1 kWh est.")
+        XCTAssertEqual(tank.useText(units: us), "<0.01 gal est.")
+        XCTAssertEqual(tank.useText(units: metric), "<0.1 L est.")
+    }
+
     func testFuelUseFollowsTheUnits() throws {
         let car = RouteEfficiency.Economy(shape: .engine, milesPerGallon: 25)
         let route = RouteEfficiency.compare(routes, economy: car, supply: nil)[0]

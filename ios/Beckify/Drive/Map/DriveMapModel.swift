@@ -749,6 +749,9 @@ final class DriveMapModel: ObservableObject {
 
     func runCarPlayDemo() {
         guard phase == .browsing else { return }
+        // The route and its reserve must use the same sample car as the
+        // gauges, even if this phone is paired to a real adapter.
+        connect(to: MapFixtureView.carPlayDemo)
         destinationName = "Melbourne Beach"
         runVoiceScript(start: NavCoordinate(latitude: 28.0836, longitude: -80.6081))
     }
