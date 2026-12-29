@@ -35,6 +35,63 @@ public struct CarPlayGuidance: Equatable, Sendable {
         }
     }
 
+    /// Reserve space for the way out before filling the list with optional data.
+    public enum Item: Equatable, Sendable {
+        case information(Row), gauges, voice, appleMaps, end, cancel, done
+    }
+
+    public func items(limit: Int, canOpenMaps: Bool) -> [Item] {
+        guard limit > 0 else { return [] }
+        let exit: Item = hasArrived ? .done : isFindingRoute ? .cancel : .end
+        guard limit > 1 else { return [exit] }
+        var items: [Item] = [.information(rows[0])]
+        if hasArrived || isFindingRoute { return items + [exit] }
+        let budget = limit - 1
+        if !readings.isEmpty && items.count < budget { items.append(.gauges) }
+        if let outlook, items.count < budget { items.append(.information(outlook)) }
+        // Keep the trip summary ahead of secondary turns when space runs out.
+        let extra = rows.dropFirst()
+        if let trip = extra.last, items.count < budget {
+            items += extra.dropLast().prefix(budget - items.count - 1).map(Item.information)
+            items.append(.information(trip))
+        }
+        if items.count < budget { items.append(.voice) }
+        items.append(exit)
+        if canOpenMaps && items.count < limit { items.append(.appleMaps) }
+        return items
+    }
+
+    /// Use the remaining leg, the car's adjusted economy and the driver's own
+    /// prices. A level sensor is optional. Never guess the reserve without it.
+    public static func remainingTrip(
+        engine: NavigationEngine, economy: RouteEfficiency.Economy?, supply: RouteEfficiency.Supply?,
+        units: DriveUnitPreference, costText: (RouteEfficiency.Insight) -> String?
+    ) -> Row? {
+        guard engine.phase == .enRoute, let economy,
+              engine.distanceRemainingMeters > 0, engine.estimatedTimeRemaining > 0 else { return nil }
+        let leg = RouteEfficiency.Route(id: 0, distanceMeters: engine.distanceRemainingMeters,
+                                        travelTime: engine.estimatedTimeRemaining)
+        guard let insight = RouteEfficiency.compare([leg], economy: economy, supply: supply).first,
+              let amount = insight.amount, amount.isFinite, amount > 0,
+              let use = insight.useText(units: units) else { return nil }
+        let electric = economy.wattHoursPerMile != nil
+        let detail = [use, costText(insight)].compactMap { $0 }.joined(separator: " · ")
+        let symbol = electric ? "bolt.fill" : "fuelpump.fill"
+        guard let check = insight.check else {
+            return Row(electric ? "Energy to destination" : "Fuel to destination", detail, symbol: symbol)
+        }
+        if check.answer == .no {
+            return Row(electric ? "Charge may fall short" : "Fuel may fall short", detail, symbol: "exclamationmark.triangle.fill")
+        }
+        let left = electric ? String(format: "%.0f%%", check.arrivalPercent)
+            : units.speed == .mph ? String(format: "%.1f gal", check.arrivalAmount)
+            : String(format: "%.1f L", check.arrivalAmount * FuelFigures.litersPerGallon)
+        let tight = check.answer == .tight
+        return Row((tight ? "Tight · " : "") + "Est. \(left) on arrival", detail,
+                   symbol: tight ? "exclamationmark.triangle.fill" : symbol)
+    }
+
+    public let outlook: Row?
     public let rows: [Row]
     /// Speed and the readings the driver picked for the map.
     public let readings: [Reading]
@@ -44,12 +101,14 @@ public struct CarPlayGuidance: Equatable, Sendable {
     /// Shown from the moment the driver taps Go: a route can take seconds.
     public init(findingRouteTo destination: String) {
         rows = [Row("Finding your route", destination, symbol: "arrow.triangle.turn.up.right.diamond")]
+        outlook = nil
         readings = []
         hasArrived = false
         isFindingRoute = true
     }
 
-    public init(engine: NavigationEngine, isRerouting: Bool, destination: String, arrival: String, units: DriveUnitPreference, readings: [DriveCarPlayTile] = []) {
+    public init(engine: NavigationEngine, isRerouting: Bool, destination: String, arrival: String, units: DriveUnitPreference, readings: [DriveCarPlayTile] = [], outlook: Row? = nil) {
+        self.outlook = engine.phase == .enRoute && !isRerouting ? outlook : nil
         self.readings = readings.map(Reading.init)
         isFindingRoute = false
         hasArrived = engine.phase == .arrived
@@ -125,11 +184,16 @@ public struct CarPlayGuidanceClock {
         return due
     }
 
+    /// Skip formatting all the readings on every GPS callback while the
+    /// screen is rate limited. A tap on Go and its result bypass the wait.
+    public func shouldPrepare(findingRoute: Bool, now: Date) -> Bool {
+        findingRoute || shown?.isFindingRoute == true || CarPlayPublishPolicy.shouldPublish(since: at, now: now)
+    }
+
     /// The screen to show now, or nil to leave the last one up.
     public mutating func publish(_ screen: CarPlayGuidance, now: Date) -> CarPlayGuidance? {
         // Go and the route it finds are the driver's own action, not a refresh.
-        let answersGo = screen.isFindingRoute || shown?.isFindingRoute == true
-        guard screen != shown, answersGo || CarPlayPublishPolicy.shouldPublish(since: at, now: now) else { return nil }
+        guard screen != shown, shouldPrepare(findingRoute: screen.isFindingRoute, now: now) else { return nil }
         shown = screen
         at = now
         return screen

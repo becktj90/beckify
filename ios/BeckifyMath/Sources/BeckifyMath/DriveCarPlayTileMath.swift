@@ -1483,12 +1483,13 @@ public enum DriveCarPlayReadings {
     public static func makePhoneFirst(
         _ input: DriveCarPlayTileInputs,
         units: DriveUnitPreference,
-        link: String
+        link: String,
+        tiles: [DriveCarPlayTile]? = nil
     ) -> [DriveCarPlayReadingSection] {
         let phoneKinds: [DriveCarPlayTile.Kind] = [
             .speed, .diminishingReturn, .pace, .zeroToSixty, .cabinAir, .gForce, .trip, .heading, .grade, .altitude, .bestRangeSpeed,
         ]
-        let rows = DriveCarPlayTiles.makePhoneFirst(input, units: units)
+        let rows = (tiles ?? DriveCarPlayTiles.makePhoneFirst(input, units: units))
             .filter { phoneKinds.contains($0.kind) }
             .map { tile in
                 DriveCarPlayReading(

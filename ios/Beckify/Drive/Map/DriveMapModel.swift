@@ -67,6 +67,7 @@ final class DriveMapModel: ObservableObject {
     @Published private(set) var destinationName: String?
     @Published private(set) var isRouting = false
     @Published var routeError: String?
+    let carPlayRouteError = PassthroughSubject<String, Never>()
     @Published var saveError: String?
     private(set) var routeErrorTitle = "No route found"
     private var destinationItem: MKMapItem?
@@ -319,6 +320,7 @@ final class DriveMapModel: ObservableObject {
         let generation = searchGeneration
         searchTask?.cancel()
         activeSearch?.cancel()
+        startsWhenRouted = false
         // Show progress from the tap, not only once the place is resolved.
         routingTask?.cancel()
         isRouting = true
@@ -409,7 +411,7 @@ final class DriveMapModel: ObservableObject {
         routeError = message
     }
 
-    private func setDestination(_ item: MKMapItem, as known: MapDestination? = nil) {
+    private func setDestination(_ item: MKMapItem, as known: MapDestination? = nil, fromCar: Bool = false) {
         destinationItem = item
         destinationName = item.name
         let place = known ?? Self.place(item)
@@ -420,11 +422,11 @@ final class DriveMapModel: ObservableObject {
         destination = place
         startsWhenRouted = false
         recents = CarPlayMap.recents(recents, adding: place)
-        calculateRoutes()
+        calculateRoutes(fromCar: fromCar)
     }
 
     /// Route to a place chosen before, without searching again.
-    func choose(recent place: MapDestination) {
+    func choose(recent place: MapDestination, fromCar: Bool = false) {
         // CarPlay can ask for a new place while the phone is guiding.
         if phase == .guiding || phase == .arrived { endGuidance() }
         showingSearch = false
@@ -434,7 +436,7 @@ final class DriveMapModel: ObservableObject {
         let coordinate = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
         let item = MKMapItem(placemark: MKPlacemark(coordinate: coordinate))
         item.name = place.name
-        setDestination(item, as: place)
+        setDestination(item, as: place, fromCar: fromCar)
     }
 
     /// Go, from the car's screen. Starts at once when the route is known,
@@ -450,7 +452,7 @@ final class DriveMapModel: ObservableObject {
             // A second tap must not throw away the search and begin again.
             startsWhenRouted = true
         } else {
-            choose(recent: place)
+            choose(recent: place, fromCar: true)
             startsWhenRouted = true
         }
     }
@@ -463,16 +465,16 @@ final class DriveMapModel: ObservableObject {
         return CarPlayGuidance(
             engine: engine, isRerouting: isRerouting, destination: destinationName ?? "Destination",
             arrival: arrival, units: .region,
-            readings: DashboardPreferences.shared.mapReadings.carTiles(CarPlayCopySource.tileInputs(), units: .region)
+            readings: DashboardPreferences.shared.mapReadings.carTiles(CarPlayCopySource.tileInputs(), units: .region),
+            outlook: isRerouting ? nil : CarPlayGuidance.remainingTrip(
+                engine: engine, economy: economy, supply: supply, units: .region,
+                costText: { DashboardPreferences.shared.costText($0, units: .region) }
+            )
         )
     }
 
     func clearRecents() {
         recents = []
-    }
-
-    func routeErrorShownInCar() {
-        startsWhenRouted = false
     }
 
     /// Apple Maps has taken over the directions, so stop ours: two voices
@@ -483,11 +485,12 @@ final class DriveMapModel: ObservableObject {
         if phase == .guiding { endGuidance() }
     }
 
-    func calculateRoutes() {
+    private func calculateRoutes(fromCar: Bool) {
         guard let destinationItem else { return }
         isRouting = true
         routeError = nil
         routingTask?.cancel()
+        directions?.cancel()
         routingTask = Task { [weak self] in
             guard let self else { return }
             do {
@@ -496,6 +499,7 @@ final class DriveMapModel: ObservableObject {
                 let built = response.routes.enumerated().map { index, route in
                     MapRoute(id: index, route: route, plan: Self.plan(for: route))
                 }
+                guard !built.isEmpty else { throw MKError(.directionsNotFound) }
                 // Hold the route overview: while following, the next GPS fix
                 // would zoom straight back to the driver.
                 self.followsUser = false
@@ -517,6 +521,9 @@ final class DriveMapModel: ObservableObject {
                     self.fail("No route found", "No route could be calculated. Check your connection and try again.")
                 }
                 if self.phase == .planning { self.phase = .browsing }
+                let notifyCar = fromCar || self.startsWhenRouted
+                self.startsWhenRouted = false
+                if notifyCar { self.carPlayRouteError.send(self.routeErrorTitle) }
             }
         }
     }
@@ -561,7 +568,7 @@ final class DriveMapModel: ObservableObject {
     private var supply: RouteEfficiency.Supply? {
         let dashboard = dashboard ?? .shared
         let isElectric = economy?.wattHoursPerMile != nil
-        let percent = dashboard.value(isElectric ? .displayedSocPercent : .fuelLevelPercent).value
+        let percent = dashboard.liveReading(isElectric ? .displayedSocPercent : .fuelLevelPercent)
         let full = isElectric ? dashboard.effectivePlanning.inputs.usableKWh : dashboard.tankGallons
         guard let percent, let full else { return nil }
         return .init(percent: percent, fullAmount: full)

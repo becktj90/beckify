@@ -96,6 +96,86 @@ final class CarPlayGuidanceTests: XCTestCase {
         XCTAssertTrue(arrived?.hasArrived ?? false)
     }
 
+    func testLimitedDisplaysKeepTheNextInstructionAndAnExit() {
+        var engine = engine()
+        engine.update(coordinate: fix(before: 900))
+        let gauges = MapReadings().carTiles(.init(layout: .ev, socPercent: 72), units: units)
+        let active = CarPlayGuidance(engine: engine, isRerouting: false, destination: "Beach House",
+                                     arrival: "3:40 PM", units: units, readings: gauges,
+                                     outlook: .init("Est. 70% on arrival", symbol: "bolt.fill"))
+        let finding = CarPlayGuidance(findingRouteTo: "Beach House")
+        engine.update(coordinate: end)
+        let arrived = screen(engine)
+        for (state, exit) in [(active, CarPlayGuidance.Item.end), (finding, .cancel), (arrived, .done)] {
+            XCTAssertTrue(state.items(limit: 0, canOpenMaps: true).isEmpty)
+            for limit in 1...12 {
+                let items = state.items(limit: limit, canOpenMaps: true)
+                XCTAssertLessThanOrEqual(items.count, limit)
+                XCTAssertEqual(items.filter { $0 == exit }.count, 1)
+                if limit > 1 { XCTAssertEqual(items.first, .information(state.rows[0])) }
+            }
+        }
+        let full = active.items(limit: 12, canOpenMaps: true)
+        XCTAssertEqual(full[1], .gauges)
+        XCTAssertEqual(full[2], .information(active.outlook!))
+        XCTAssertTrue(full.contains(.voice))
+        XCTAssertEqual(full.last, .appleMaps)
+        XCTAssertFalse(active.items(limit: 12, canOpenMaps: false).contains(.appleMaps))
+        XCTAssertEqual(arrived.items(limit: 12, canOpenMaps: true), [.information(arrived.rows[0]), .done])
+    }
+
+    func testRemainingEnergyUsesOnlyTheUntraveledLegAndRequiresALevelForReserve() throws {
+        var engine = engine()
+        let economy = RouteEfficiency.Economy(shape: .electric, wattHoursPerMile: 300)
+        func estimate(_ level: Double?) -> CarPlayGuidance.Row? {
+            CarPlayGuidance.remainingTrip(engine: engine, economy: economy,
+                supply: level.map { .init(percent: $0, fullAmount: 60) }, units: units, costText: { _ in "$0.20" })
+        }
+        let start = try XCTUnwrap(estimate(nil))
+        XCTAssertEqual(start.title, "Energy to destination")
+        XCTAssertTrue(start.detail.hasSuffix("kWh est. · $0.20"))
+        engine.update(coordinate: fix(before: 100))
+        XCTAssertNotEqual(estimate(nil)?.detail, start.detail)
+        XCTAssertTrue(try XCTUnwrap(estimate(80)).title.contains("% on arrival"))
+        XCTAssertTrue(try XCTUnwrap(estimate(10)).title.hasPrefix("Tight"))
+        XCTAssertEqual(estimate(0)?.title, "Charge may fall short")
+        XCTAssertEqual(estimate(101)?.title, start.title)
+        engine.update(coordinate: end)
+        XCTAssertNil(estimate(80))
+    }
+
+    func testRemainingFuelUsesRegionalUnitsAndDisappearsDuringRerouting() throws {
+        let engine = engine()
+        func fuel(_ units: DriveUnitPreference) -> CarPlayGuidance.Row? {
+            CarPlayGuidance.remainingTrip(engine: engine, economy: .init(shape: .engine, milesPerGallon: 30),
+                supply: .init(percent: 80, fullAmount: 12), units: units, costText: { _ in nil })
+        }
+        let metric = try XCTUnwrap(fuel(.init(speed: .kmh, temperature: .celsius)))
+        XCTAssertTrue(metric.title.contains(" L on arrival"))
+        XCTAssertTrue(metric.detail.hasSuffix(" L est."))
+        XCTAssertTrue(try XCTUnwrap(fuel(units)).title.contains(" gal on arrival"))
+        XCTAssertNil(CarPlayGuidance.remainingTrip(engine: engine, economy: .init(shape: .engine),
+                                                   supply: nil, units: units, costText: { _ in nil }))
+        let rerouting = CarPlayGuidance(engine: engine, isRerouting: true, destination: "Home",
+                                        arrival: "3 PM", units: units, outlook: metric)
+        XCTAssertNil(rerouting.outlook)
+    }
+
+    func testPreparationSkipsIntermediateFixesButIsImmediateForGoAndItsActualResult() {
+        var clock = CarPlayGuidanceClock()
+        let active = screen(engine())
+        XCTAssertNotNil(clock.publish(active, now: noon))
+        for second in 1..<10 {
+            XCTAssertFalse(clock.shouldPrepare(findingRoute: false, now: noon.addingTimeInterval(Double(second))))
+        }
+        XCTAssertTrue(clock.shouldPrepare(findingRoute: false, now: noon.addingTimeInterval(10)))
+        XCTAssertTrue(clock.shouldPrepare(findingRoute: false, now: noon.addingTimeInterval(-1)))
+        XCTAssertNotNil(clock.publish(.init(findingRouteTo: "Beach House"), now: noon.addingTimeInterval(2)))
+        XCTAssertTrue(clock.shouldPrepare(findingRoute: false, now: noon.addingTimeInterval(3)))
+        XCTAssertNotNil(clock.publish(active, now: noon.addingTimeInterval(3)))
+        XCTAssertFalse(clock.shouldPrepare(findingRoute: false, now: noon.addingTimeInterval(12)))
+    }
+
     func testRoadNames() {
         XCTAssertEqual(CarPlayGuidance.road(in: "Turn left onto S Patrick Dr"), "S Patrick Dr")
         XCTAssertEqual(CarPlayGuidance.road(in: "Take exit 42B onto I-95 N toward Jacksonville"), "I-95 N")
