@@ -121,7 +121,12 @@ fi
 
 # --- Check 2: entitlements signed into the app binary ------------------------
 
-codesign -d --entitlements "$WORK_DIR/binary-entitlements.plist" "$APP_PATH" 2>/dev/null || true
+# codesign defaults to a human-readable dictionary on newer macOS.
+# Request XML explicitly and normalize compact, single-line output.
+if ! codesign -d --entitlements - --xml "$APP_PATH" 2>/dev/null |
+    plutil -convert xml1 -o "$WORK_DIR/binary-entitlements.plist" -; then
+  fail_env "could not decode the signed app entitlements."
+fi
 
 BINARY_OK=0
 if entitlement_is_true "$WORK_DIR/binary-entitlements.plist"; then

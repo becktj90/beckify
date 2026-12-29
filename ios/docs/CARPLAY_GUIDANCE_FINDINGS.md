@@ -64,3 +64,16 @@ Not requested here. This is for Trevor and Glimmer to decide.
 - Reviewers would hold directions to the standard of a full navigation app. Beckify has no lane data, and MapKit's routes don't include it.
 - The driving-task screens would need rework around a map as the base view.
 - Until approval, nothing changes: the present build keeps its driving-task entitlement.
+
+## Remaining trip and controls
+
+Turns uses the same vehicle economy and prices as route comparison. It applies them to the distance and estimated time left on the current route. The amount and optional cost are estimates. A fresh battery or fuel level and known capacity are required to show the arrival reserve. During a reroute the estimate disappears until a route is available again.
+
+A voice toggle controls the same setting as the iPhone map. Its label responds to a tap immediately. Periodic sensor updates still follow the ten-second interval. The list reserves room for Cancel, End directions or Done before adding optional rows.
+
+### Repeating the Device Hub check
+
+1. Build Beckify for a connected iPhone. Run `scripts/verify_carplay_entitlement.sh` on the signed app.
+2. Launch the Debug build with `-BeckifyCarPlayDemo YES`. In Xcode’s Device Hub, select the USB-connected phone and choose Device → CarPlay Simulator. Open Beckify.
+3. Confirm that Turns opens alongside Map. Tap the charge tile and return. Check the decreasing distance and energy estimate, toggle voice twice, and check the change of route followed by arrival and Done. The script feeds sample positions and gauge readings. It does not exercise a live MapKit route calculation or an adapter.
+4. Relaunch without the argument. Check the live gauges, Map, Readings and Car. With an adapter, compare the arrival estimate against the phone and verify that losing the level reading removes the reserve on the next eligible refresh.

@@ -31,11 +31,17 @@ extension RouteEfficiency.Insight {
     }
 
     public func useText(units: DriveUnitPreference) -> String? {
-        amount.map {
-            guard isFuel else { return String(format: "%.1f kWh est.", $0) }
-            return units.speed == .mph
-                ? String(format: "%.2f gal est.", $0)
-                : String(format: "%.1f L est.", $0 * FuelFigures.litersPerGallon)
+        amount.map { amount in
+            // A short remaining leg can still use energy even when it
+            // rounds to zero at the precision of a route comparison.
+            if !isFuel {
+                return amount > 0 && amount < 0.05 ? "<0.1 kWh est." : String(format: "%.1f kWh est.", amount)
+            }
+            if units.speed == .mph {
+                return amount > 0 && amount < 0.005 ? "<0.01 gal est." : String(format: "%.2f gal est.", amount)
+            }
+            let liters = amount * FuelFigures.litersPerGallon
+            return liters > 0 && liters < 0.05 ? "<0.1 L est." : String(format: "%.1f L est.", liters)
         }
     }
 }

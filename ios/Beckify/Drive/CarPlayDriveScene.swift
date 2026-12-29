@@ -26,7 +26,6 @@ private final class CarPlayRefreshTimer {
 
 /// Everything one CarPlay screen shows, taken at one moment.
 private struct CarPlaySnapshot: Equatable {
-    let copy: DriveCarPlayCopy
     let tiles: [DriveCarPlayTile]
     let readings: [DriveCarPlayReadingSection]
     let headline: String
@@ -37,13 +36,13 @@ private struct CarPlaySnapshot: Equatable {
 
     static func current() -> CarPlaySnapshot {
         let units = DriveUnitPreference.region
-        let copy = CarPlayCopySource.current().copy
+        let link = OBDBluetoothSession.shared.carPlayLink
         let inputs = CarPlayCopySource.tileInputs()
+        let tiles = DriveCarPlayTiles.makePhoneFirst(inputs, units: units)
         return CarPlaySnapshot(
-            copy: copy,
-            tiles: DriveCarPlayTiles.makePhoneFirst(inputs, units: units),
-            readings: DriveCarPlayReadings.makePhoneFirst(inputs, units: units, link: copy.link),
-            headline: DriveCarPlayTiles.headline(flow: DashboardModel.shared.flow, link: copy.link, speedSource: inputs.speedSource),
+            tiles: tiles,
+            readings: DriveCarPlayReadings.makePhoneFirst(inputs, units: units, link: link, tiles: tiles),
+            headline: DriveCarPlayTiles.headline(flow: inputs.flow, link: link, speedSource: inputs.speedSource),
             car: chosenCar,
             assumedCar: namedProfile
         )
@@ -89,6 +88,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var guideTemplate: CPListTemplate?
     private var guideClock = CarPlayGuidanceClock()
     private var guideChanges: AnyCancellable?
+    private var voiceChanges: AnyCancellable?
+    private weak var voiceItem: CPListItem?
+    private var rootReady = false
     private var routeErrors: AnyCancellable?
     private var listening: Task<Void, Never>?
     /// Held here: the recognizer only keeps a weak hold on it.
@@ -142,14 +144,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             .merge(with: map.$phase.map { _ in () }, map.$isRerouting.map { _ in () }, map.$startsWhenRouted.map { _ in () })
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.updateGuide() }
-        routeErrors = map.$routeError
+        voiceChanges = map.$voiceEnabled.removeDuplicates()
+            .sink { [weak self] enabled in self?.updateVoiceItem(enabled: enabled) }
+        routeErrors = map.carPlayRouteError
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] error in
-                // Only for a trip started in the car: the phone shows its own.
-                guard error != nil, map.startsWhenRouted else { return }
-                map.routeErrorShownInCar()
-                self?.tell([map.routeErrorTitle])
-            }
+            .sink { [weak self] title in self?.tell([title]) }
     }
 
     func templateApplicationScene(
@@ -173,6 +172,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         mapButtons = [:]
         mapChanges = nil
         guideChanges = nil
+        voiceChanges = nil
+        voiceItem = nil
+        rootReady = false
+        scene = nil
         routeErrors = nil
         guideTemplate = nil
         guideClock = CarPlayGuidanceClock()
@@ -239,10 +242,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func updateHome(_ snapshot: CarPlaySnapshot, replacing previous: CarPlaySnapshot?, interfaceController: CPInterfaceController) {
         let tiles = snapshot.tiles
         let headline = snapshot.headline
-        let sections = readingSections(snapshot.readings, usedItems: 0, usedSections: 0, linkWhenTruncated: false)
+        let sections = previous?.readings == snapshot.readings ? nil
+            : readingSections(snapshot.readings, usedItems: 0, usedSections: 0, linkWhenTruncated: false)
         guard rootTemplate != nil || summaryTemplate != nil else {
             let home = makeHome(tiles: tiles, headline: headline, interfaceController: interfaceController)
-            let list = CPListTemplate(title: "All readings", sections: sections)
+            let list = CPListTemplate(title: "All readings", sections: sections ?? [])
             list.tabTitle = "Readings"
             list.tabImage = UIImage(systemName: "list.bullet")
             readingsTemplate = list
@@ -252,19 +256,23 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             carTemplate = car
             let tabs = CPTabBarTemplate(templates: Array([home, makeMap(), list, car].prefix(Int(CPTabBarTemplate.maximumTabCount))))
             tabBar = tabs
-            interfaceController.setRootTemplate(tabs, animated: false) { [weak self] _, _ in self?.updateGuide() }
+            interfaceController.setRootTemplate(tabs, animated: false) { [weak self] success, _ in
+                guard let self, self.tabBar === tabs else { return }
+                self.rootReady = success
+                self.updateGuide()
+            }
             return
         }
-        if let rootTemplate {
-            rootTemplate.updateTitle(headline)
+        if let rootTemplate, previous?.headline != headline { rootTemplate.updateTitle(headline) }
+        if let rootTemplate, previous?.tiles != tiles {
             rootTemplate.updateGridButtons(gridButtons(tiles: tiles, interfaceController: interfaceController))
         }
         #if compiler(>=6.2)
-        if #available(iOS 26.0, *), let summaryTemplate {
+        if #available(iOS 26.0, *), let summaryTemplate, previous?.tiles != tiles {
             summaryTemplate.updateSections(summarySections(tiles: tiles, interfaceController: interfaceController))
         }
         #endif
-        readingsTemplate?.updateSections(sections)
+        if let sections { readingsTemplate?.updateSections(sections) }
         if previous?.car != snapshot.car || previous?.assumedCar != snapshot.assumedCar {
             carTemplate?.updateSections(carSections(snapshot))
         }
@@ -417,6 +425,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     /// "Power 54 hp est. Peak 82 hp, torque 200 lb-ft, HV amps 115 A."
     private static func spokenCard(_ tile: DriveCarPlayTile) -> String {
+        if tile.value == DriveCarPlayTiles.missing, !tile.note.isEmpty {
+            return tile.spoken + ". " + tile.note
+        }
         let extras = tile.readouts
             .filter { $0.value != DriveCarPlayTiles.missing }
             .map { "\($0.label.capitalized) \($0.value)" }
@@ -588,7 +599,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         case .go(let place, let routeID):
             button = CPTextButton(title: "Go", textStyle: .confirm) { _ in map.go(to: place, routeID: routeID) }
         case .compare(let place):
-            button = CPTextButton(title: "Compare routes", textStyle: .normal) { _ in map.choose(recent: place) }
+            button = CPTextButton(title: "Compare routes", textStyle: .normal) { _ in map.choose(recent: place, fromCar: true) }
         case .appleMaps(let place, let via):
             button = CPTextButton(title: "Apple Maps", textStyle: .normal) { [weak self] _ in self?.openDirections(to: place, via: via) }
         case .end:
@@ -624,8 +635,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     /// The next turn and its distance, beside the Map tab while guiding.
     private func updateGuide() {
-        guard let tabBar, let mapTemplate else { return }
-        guard let screen = DriveMapModel.shared.carPlayGuidance else {
+        guard rootReady, let tabBar, let mapTemplate else { return }
+        let map = DriveMapModel.shared
+        let now = Date()
+        if !map.startsWhenRouted && map.phase != .guiding && map.phase != .arrived {
             guard let guide = guideTemplate else { return }
             guideTemplate = nil
             guideClock = CarPlayGuidanceClock()
@@ -635,7 +648,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             if wasShowing { tabBar.select(mapTemplate) }
             return
         }
-        guard let shown = guideClock.publish(screen, now: Date()) else { return }
+        guard guideClock.shouldPrepare(findingRoute: map.startsWhenRouted, now: now),
+              let screen = map.carPlayGuidance,
+              let shown = guideClock.publish(screen, now: now) else { return }
         // Wake when the next change may show. GPS stops asking on arrival.
         armTimer()
         let sections = guideSections(shown)
@@ -669,23 +684,43 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             return item
         }
         let map = DriveMapModel.shared
-        var items = screen.rows.map { item($0.title, $0.detail, $0.symbol) }
-        if screen.hasArrived {
-            items.append(item("Done", "", "checkmark.circle.fill") { map.dismissArrival() })
-        } else if screen.isFindingRoute {
-            items.append(item("Cancel", "", "xmark.circle.fill") { map.cancelPlanning() })
-        } else {
-            items.append(item("End directions", "", "xmark.circle.fill") { map.endGuidance() })
-            if let destination = map.destination {
+        let destination = map.destination
+        let plan = screen.items(limit: Int(CPListTemplate.maximumItemCount), canOpenMaps: destination != nil)
+        var items: [CPListTemplateItem] = []
+        voiceItem = nil
+        for entry in plan {
+            switch entry {
+            case .information(let row):
+                items.append(item(row.title, row.detail, row.symbol))
+            case .gauges:
+                items += readingItems(screen.readings)
+            case .voice:
+                let voice = item("", "", "speaker.wave.2.fill") { map.voiceEnabled.toggle() }
+                voiceItem = voice
+                updateVoiceItem(enabled: map.voiceEnabled)
+                items.append(voice)
+            case .done:
+                items.append(item("Done", "", "checkmark.circle.fill") { map.dismissArrival() })
+            case .cancel:
+                items.append(item("Cancel", "", "xmark.circle.fill") { map.cancelPlanning() })
+            case .end:
+                items.append(item("End directions", "", "xmark.circle.fill") {
+                    if map.phase == .arrived { map.dismissArrival() } else { map.endGuidance() }
+                })
+            case .appleMaps:
                 items.append(item("Use Apple Maps instead", "", "map.fill") { [weak self] in
-                    self?.openDirections(to: destination, via: nil)
+                    if let destination { self?.openDirections(to: destination, via: nil) }
                 })
             }
         }
-        // Under the next turn, where they can be read without scrolling.
-        var templates: [CPListTemplateItem] = items
-        templates.insert(contentsOf: readingItems(screen.readings), at: min(1, items.count))
-        return [CPListSection(items: Array(templates.prefix(Int(CPListTemplate.maximumItemCount))))]
+        return [CPListSection(items: items)]
+    }
+
+    // Changing voice is a direct tap on either screen. Update only this
+    // control, without refreshing the readings or moving their deadline.
+    private func updateVoiceItem(enabled: Bool) {
+        voiceItem?.setText(enabled ? "Mute directions" : "Unmute directions")
+        voiceItem?.setImage(UIImage(systemName: enabled ? "speaker.slash.fill" : "speaker.wave.2.fill"))
     }
 
     /// The driver's map readings as one row of small tiles. Before iOS 26,
@@ -759,7 +794,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         case nil: tell(["The microphone isn't available right now", "Microphone unavailable"])
         case .nothing: tell(["I didn't hear a place. Try again.", "Didn't hear a place"])
         case .notSet(let slot): tell(["Set \(slot.rawValue) on your iPhone first", "\(slot.rawValue) isn't set"])
-        case .place(let place): map.choose(recent: place)
+        case .place(let place): map.choose(recent: place, fromCar: true)
         case .search(let words):
             guard let found else { return tell(["Couldn't search. Check your connection.", "Couldn't search"]) }
             guard !found.isEmpty else { return tell(["Nothing found for “\(words)”", "Nothing found"]) }
@@ -809,7 +844,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             )
             item.handler = { _, completion in
                 // Back on the map, the place opens ready to start.
-                DriveMapModel.shared.choose(recent: place)
+                DriveMapModel.shared.choose(recent: place, fromCar: true)
                 interfaceController.popToRootTemplate(animated: true) { _, _ in completion() }
             }
             return item
@@ -945,12 +980,6 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
     private var dashboardController: CPDashboardController?
     private enum Surface { case shortcuts }
     private var clock = CarPlayPublishClock<Surface>()
-    private var lastCopy: DriveCarPlayCopy?
-    /// The button titles as last published. The change check compares
-    /// these — the phone-derived values actually on the buttons — and not
-    /// only the OBD-derived copy (Codex P2 on #552): on a GPS-only drive
-    /// the copy never changes, so comparing it alone left the shortcuts
-    /// frozen at their first values.
     private var lastShown: [String]?
     /// GPS speed and the phone estimators change without an OBD callback,
     /// so a timer republishes too (still held to 10 s by
@@ -982,7 +1011,6 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
         DashboardModel.shared.detach(.carPlayDashboard)
         self.dashboardController = nil
         clock = CarPlayPublishClock()
-        lastCopy = nil
         lastShown = nil
     }
 
@@ -1001,7 +1029,6 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
         guard let dashboardController else { return }
         let now = Date()
         guard force || clock.isDue(.shortcuts, now: now) else { return }
-        let copy = CarPlayCopySource.current().copy
         // Rebuild (Dec 20, 2026): the dashboard shortcuts are the phone-first
         // pair — GPS speed and the diminishing-return gauge — so they work
         // in any car, with or without an OBD adapter.
@@ -1013,8 +1040,7 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
         let speedTitle = tiles.first { $0.kind == .speed }?.spoken ?? "Waiting for GPS fix"
         let returnTitle = tiles.first { $0.kind == .diminishingReturn }?.spoken ?? "Waiting for GPS fix"
         let shown = [speedTitle, returnTitle]
-        guard force || copy != lastCopy || shown != lastShown else { return }
-        lastCopy = copy
+        guard force || shown != lastShown else { return }
         lastShown = shown
         clock.mark(.shortcuts, at: now)
         let speedButton = CPDashboardButton(
@@ -1041,21 +1067,6 @@ final class CarPlayDashboardSceneDelegate: UIResponder, CPTemplateApplicationDas
 /// & Region), read on every publish so a region change shows up within 10 s.
 /// The phone dashboard's own unit toggles do not apply here.
 enum CarPlayCopySource {
-    static func current() -> (copy: DriveCarPlayCopy, extras: DriveCarPlayExtras) {
-        let units = DriveUnitPreference.region
-        let session = OBDBluetoothSession.shared
-        let copy = DrivePresentationBuilder.make(
-            profile: session.profile,
-            book: session.book,
-            now: Date(),
-            planning: session.planning,
-            trip: session.trip,
-            link: session.carPlayLink,
-            units: units
-        ).carPlay
-        return (copy, DashboardModel.shared.carPlayExtras(units: units))
-    }
-
     /// Numbers behind the CarPlay gauge tiles, from the shared dashboard model.
     static func tileInputs() -> DriveCarPlayTileInputs {
         #if DEBUG
@@ -1070,27 +1081,35 @@ enum CarPlayCopySource {
     static func tileInputs(from model: DashboardModel) -> DriveCarPlayTileInputs {
         let speed = model.liveSpeed
         let energy = model.insights.energy
+        // The phone can badge a last-known reading as stale. The car's
+        // compact tiles cannot, so gate both the source and its estimates.
+        let charge = model.liveReading(.displayedSocPercent)
+        let fuel = model.liveReading(.fuelLevelPercent)
+        let amps = model.liveReading(.hvCurrentAmps)
+        let electricRange = charge == nil ? nil : model.planningRangeMiles
+        let fuelRange = fuel == nil ? nil : model.fuelRangeMiles
+        let band = charge == nil ? nil : model.rangeBandMiles
         return DriveCarPlayTileInputs(
             layout: model.layout,
-            socPercent: model.value(.displayedSocPercent).value,
-            powerKW: model.powerKW,
+            socPercent: charge,
+            powerKW: model.livePackKW,
             peakPowerKW: model.insights.peakPowerKW,
-            flow: model.flow,
+            flow: amps == nil ? nil : model.flow,
             speedKph: speed?.kph,
             speedSource: speed?.source.rawValue,
             // Charge when the car reports it, else fuel.
-            rangeMiles: model.planningRangeMiles ?? model.fuelRangeMiles,
-            weatherRangeMiles: model.weatherAdjustment?.adjustedMiles,
+            rangeMiles: electricRange ?? fuelRange,
+            weatherRangeMiles: electricRange == nil ? nil : model.weatherAdjustment?.adjustedMiles,
             // Same figure range uses: typed, else measured this trip, else the profile default.
             whPerMile: model.effectivePlanning.inputs.whPerMile,
-            packTempC: model.value(.packTempC).value,
-            rpm: model.value(.rpm).value,
-            coolantC: model.value(.coolantC).value,
-            fuelPercent: model.value(.fuelLevelPercent).value,
-            moduleVolts: model.value(.moduleVolts).value,
-            ambientC: model.value(.ambientC).value,
-            hvCurrentAmps: model.value(.hvCurrentAmps).value,
-            torqueNm: model.torqueNm,
+            packTempC: model.liveReading(.packTempC),
+            rpm: model.liveReading(.rpm),
+            coolantC: model.liveReading(.coolantC),
+            fuelPercent: fuel,
+            moduleVolts: model.liveReading(.moduleVolts),
+            ambientC: model.liveReading(.ambientC),
+            hvCurrentAmps: amps,
+            torqueNm: amps != nil && model.liveReading(.speedKph) != nil ? model.torqueNm : nil,
             tripKm: model.trip.startedAt == nil
                 ? (model.insights.gpsTrip.distanceKilometers > 0 ? model.insights.gpsTrip.distanceKilometers : nil)
                 : model.trip.distanceKilometers,
@@ -1099,24 +1118,24 @@ enum CarPlayCopySource {
             regenKWh: energy.isEmpty ? nil : energy.regenKWh,
             netKWh: energy.isEmpty ? nil : energy.netKWh,
             regenScore: model.insights.regen.score,
-            motorTempC: model.value(.motorTempC).value,
+            motorTempC: model.liveReading(.motorTempC),
             // Fuel range always rests on the chosen vehicle's published figures.
-            planningUsesDefaults: model.planningRangeMiles != nil
+            planningUsesDefaults: electricRange != nil
                 ? model.effectivePlanning.usesDefaults
-                : model.fuelRangeMiles != nil,
+                : fuelRange != nil,
             // Efficiency provenance on its own (Codex P2 on #552): the
             // best-range-speed tile calibrates from the Wh/mi whenever the
             // Wh/mi itself is typed or measured, even when the pack size
             // still comes from the profile defaults.
             efficiencyUsesDefaults: model.effectivePlanning.whPerMileUsesDefaults,
-            rangeLowMiles: model.rangeBandMiles?.low,
-            rangeHighMiles: model.rangeBandMiles?.high,
+            rangeLowMiles: band?.low,
+            rangeHighMiles: band?.high,
             driveSkillScore: model.insights.skill.score,
             driveSkillTier: model.insights.skill.tier?.title,
             harshBrakes: model.insights.skill.harshBrakes,
             harshAccels: model.insights.skill.harshAccels,
             hardCorners: model.insights.skill.hardCorners,
-            weatherRangeHint: model.weatherRangeHint,
+            weatherRangeHint: model.layout == .ev && charge == nil ? "No charge data" : model.weatherRangeHint,
             weatherRangeTempOnly: model.weatherAdjustmentIsTempOnly,
             gpsSpeedKph: model.hasLiveFix ? model.gpsSpeed?.value : nil,
             gradePercent: model.hasLiveFix ? model.insights.grade.gradePercent : nil,
@@ -1136,12 +1155,12 @@ enum CarPlayCopySource {
                     courseDegrees: model.sensors.courseDegrees
                 )
             },
-            engineLoadPercent: model.value(.engineLoadPercent).value,
-            throttlePercent: model.value(.throttlePercent).value,
+            engineLoadPercent: model.liveReading(.engineLoadPercent),
+            throttlePercent: model.liveReading(.throttlePercent),
             remainingLifePercent: model.layout == .ev
-                ? model.value(.hybridRemainingLifeHDPercent).value
-                : model.value(.hybridRemainingLifePercent).value,
-            capacityAh: model.value(.capacityAh).value,
+                ? model.liveReading(.hybridRemainingLifeHDPercent)
+                : model.liveReading(.hybridRemainingLifePercent),
+            capacityAh: model.liveReading(.capacityAh),
             // The shared 0–60 timer, snapshotted with the model's clock —
             // the same pairing the phone card renders.
             zeroToSixty: model.insights.zeroToSixty,
