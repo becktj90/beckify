@@ -21,6 +21,11 @@ public struct CarPlayCardFace: Equatable, Sendable {
     public init(_ tile: DriveCarPlayTile) {
         label = Self.shortLabels[tile.kind] ?? tile.title
         value = tile.value
+        if tile.kind == .weatherRange && tile.value == DriveCarPlayTiles.missing {
+            unit = ""
+            footer = .words(tile.note)
+            return
+        }
         unit = [tile.unit, tile.isEstimate ? "est." : ""].filter { !$0.isEmpty }.joined(separator: " ")
         footer = Self.footer(tile)
     }

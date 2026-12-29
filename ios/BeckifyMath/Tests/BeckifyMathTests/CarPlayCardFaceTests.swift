@@ -53,6 +53,17 @@ final class CarPlayCardFaceTests: XCTestCase {
         XCTAssertEqual(CarPlayCardFace(tile(.cabinAir, title: "Air tip")).label, "Air tip")
     }
 
+    func testMissingWeatherRangeExplainsWhyInsteadOfLabelingADashAsAnEstimate() throws {
+        var input = bolt
+        input.weatherRangeMiles = nil
+        input.weatherRangeHint = "No charge data"
+        let tiles = DriveCarPlayTiles.makePhoneFirst(input, units: us)
+        let face = CarPlayCardFace(try XCTUnwrap(tiles.first { $0.kind == .weatherRange }))
+        XCTAssertEqual(face.value, DriveCarPlayTiles.missing)
+        XCTAssertTrue(face.unit.isEmpty)
+        XCTAssertEqual(face.footer, .words("No charge data"))
+    }
+
     func testEstimatesAreMarked() {
         XCTAssertEqual(CarPlayCardFace(tile(.range, value: "135", unit: "mi", estimate: true)).unit, "mi est.")
         XCTAssertEqual(CarPlayCardFace(tile(.charge, value: "52", unit: "%")).unit, "%")

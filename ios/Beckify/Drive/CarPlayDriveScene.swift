@@ -425,6 +425,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     /// "Power 54 hp est. Peak 82 hp, torque 200 lb-ft, HV amps 115 A."
     private static func spokenCard(_ tile: DriveCarPlayTile) -> String {
+        if tile.value == DriveCarPlayTiles.missing, !tile.note.isEmpty {
+            return tile.spoken + ". " + tile.note
+        }
         let extras = tile.readouts
             .filter { $0.value != DriveCarPlayTiles.missing }
             .map { "\($0.label.capitalized) \($0.value)" }
@@ -1132,7 +1135,7 @@ enum CarPlayCopySource {
             harshBrakes: model.insights.skill.harshBrakes,
             harshAccels: model.insights.skill.harshAccels,
             hardCorners: model.insights.skill.hardCorners,
-            weatherRangeHint: model.layout == .ev && charge == nil ? "Needs charge" : model.weatherRangeHint,
+            weatherRangeHint: model.layout == .ev && charge == nil ? "No charge data" : model.weatherRangeHint,
             weatherRangeTempOnly: model.weatherAdjustmentIsTempOnly,
             gpsSpeedKph: model.hasLiveFix ? model.gpsSpeed?.value : nil,
             gradePercent: model.hasLiveFix ? model.insights.grade.gradePercent : nil,
